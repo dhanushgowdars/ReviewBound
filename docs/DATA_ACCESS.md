@@ -1,6 +1,6 @@
 # IEEE-CIS data access gate
 
-**Status (26 November 2026): BLOCKED — no accepted-rules evidence or local data files have been supplied.** Do not train or report measured dataset statistics until this gate is complete.
+**Status (26 November 2026): P0-T2 access gate passed.** The owner reports accepting the IEEE-CIS competition terms through Kaggle's Late Submission flow. Both required training CSV paths are present locally and ignored by Git. This establishes permitted local access; dataset contents and integrity remain for P0-T3.
 
 ## Source and permitted use
 
@@ -21,10 +21,11 @@
 
 | Item | Current state |
 | --- | --- |
-| Owner accepted current competition rules | Not confirmed |
-| `train_transaction.csv` acquired under those rules | Not present |
-| `train_identity.csv` acquired under those rules | Not present |
-| SHA-256 hashes and row counts | Not measured |
-| Raw data and credentials excluded from Git | `.gitignore` pattern present; staging check pending a repository |
+| Owner accepted current competition rules | Owner confirmed acceptance through Kaggle's Late Submission flow by 26 November 2026 |
+| `train_transaction.csv` acquired under those rules | `data/raw/train_transaction.csv` exists locally (`Test-Path -PathType Leaf`: `True`) |
+| `train_identity.csv` acquired under those rules | `data/raw/train_identity.csv` exists locally (`Test-Path -PathType Leaf`: `True`) |
+| Source | Official [IEEE-CIS Fraud Detection competition data page](https://www.kaggle.com/competitions/ieee-fraud-detection/data); only the two training CSVs above are used |
+| SHA-256 hashes, row counts, schema, joins, labels, and relative time bounds | Not inspected or measured; P0-T3 will inventory them without committing raw rows |
+| Raw data excluded from Git | `git check-ignore -v -- data/raw/train_transaction.csv data/raw/train_identity.csv` matched `.gitignore:11:data/raw/` for both; `git ls-files --` for both returned no paths; `git status --short` was empty before this documentation update |
 
-**Next:** after the owner confirms rules acceptance and places the files locally, run P0-T3. The access gate stays blocked until actual permitted bytes are verified. If access cannot be obtained, propose an alternative evidence source before changing the benchmark.
+**Next:** run P0-T3 on these local files to record source hashes and the aggregate inventory. No CSV rows or credentials belong in Git or chat.
