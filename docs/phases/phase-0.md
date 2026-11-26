@@ -18,6 +18,13 @@ Each task should fit a focused 1–2 hour session; split a task if its actual sc
 - **Checks:** `git status --short` is clean after commit; `git remote -v` names the intended repo; `git ls-remote origin HEAD` succeeds; SHA-256 of the copy matches the supplied blueprint; ignored raw data and `.env` cannot be staged accidentally.
 - **Out of scope:** modifying the blueprint, any ML training, downloading data into Git, publishing a website.
 
+## P0-T1a — make inventory test fixtures portable
+
+- **Allowed files:** `tests/test_dataset_inventory.py`, `docs/phases/phase-0.md`, `docs/PROGRESS.md`.
+- **Work:** replace the inventory tests' unwritable Windows `TemporaryDirectory` fixture with a locally writable, automatically cleaned fixture directory. Keep all three test cases and their assertions.
+- **Checks:** `python -m unittest discover -s tests -p test_dataset_inventory.py -v` passes normally with three tests and no runtime monkeypatch; the blueprint checksum matches; the diff contains only the allowed files and no weakened assertions.
+- **Out of scope:** changing inventory behavior, acquiring data, changing the blueprint, or adding product features.
+
 ## P0-T2 — data-access gate
 
 - **Allowed files:** `docs/DATA_ACCESS.md`, `docs/PROGRESS.md`, `.gitignore` if needed.

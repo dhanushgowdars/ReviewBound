@@ -1,11 +1,26 @@
 import csv
 import hashlib
 import json
+import shutil
+from contextlib import contextmanager
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from typing import Iterator
 from unittest import TestCase
+from uuid import uuid4
 
 from scripts.inspect_dataset import inspect_files
+
+
+@contextmanager
+def fixture_directory() -> Iterator[Path]:
+    parent = Path(__file__).resolve().parents[1] / "data" / "processed"
+    parent.mkdir(parents=True, exist_ok=True)
+    directory = parent / f"inventory-test-{uuid4().hex}"
+    directory.mkdir()
+    try:
+        yield directory
+    finally:
+        shutil.rmtree(directory)
 
 
 def write_csv(path: Path, rows: list[dict[str, str]]) -> None:
@@ -17,9 +32,9 @@ def write_csv(path: Path, rows: list[dict[str, str]]) -> None:
 
 class DatasetInventoryTests(TestCase):
     def test_left_join_preserves_rows_without_identity_and_records_manifest(self) -> None:
-        with TemporaryDirectory() as directory:
-            transactions = Path(directory) / "train_transaction.csv"
-            identity = Path(directory) / "train_identity.csv"
+        with fixture_directory() as directory:
+            transactions = directory / "train_transaction.csv"
+            identity = directory / "train_identity.csv"
             write_csv(
                 transactions,
                 [
@@ -47,9 +62,9 @@ class DatasetInventoryTests(TestCase):
             self.assertNotIn('"10"', json.dumps(manifest))  # no transaction IDs or raw rows
 
     def test_duplicate_identity_key_is_rejected_instead_of_multiplying_rows(self) -> None:
-        with TemporaryDirectory() as directory:
-            transactions = Path(directory) / "train_transaction.csv"
-            identity = Path(directory) / "train_identity.csv"
+        with fixture_directory() as directory:
+            transactions = directory / "train_transaction.csv"
+            identity = directory / "train_identity.csv"
             write_csv(transactions, [{"TransactionID": "10", "TransactionDT": "5", "isFraud": "0"}])
             write_csv(identity, [{"TransactionID": "10", "DeviceType": "a"}, {"TransactionID": "10", "DeviceType": "b"}])
 
@@ -57,9 +72,9 @@ class DatasetInventoryTests(TestCase):
                 inspect_files(transactions, identity)
 
     def test_missing_required_transaction_column_fails_closed(self) -> None:
-        with TemporaryDirectory() as directory:
-            transactions = Path(directory) / "train_transaction.csv"
-            identity = Path(directory) / "train_identity.csv"
+        with fixture_directory() as directory:
+            transactions = directory / "train_transaction.csv"
+            identity = directory / "train_identity.csv"
             write_csv(transactions, [{"TransactionID": "10", "TransactionDT": "5"}])
             write_csv(identity, [{"TransactionID": "10", "DeviceType": "a"}])
 
