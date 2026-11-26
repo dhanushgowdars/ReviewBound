@@ -1,7 +1,7 @@
 # Progress
 
-**Phase:** 1 — reproducible evidence core. **Next task:** P1-T2 point-in-time features. **Code status:** frozen temporal split manifest implemented and run on permitted local data; no model run or final-test label inspection.
-**Working branch:** `phase1/evidence-core`. The owner chose one commit and push per Phase 1 task, with one PR at the phase gate; do not open a PR for P1-T1.
+**Phase:** 1 — reproducible evidence core. **Next task:** P1-T3 preprocessing and rule baseline. **Code status:** frozen temporal split and point-in-time feature builder implemented; no model run or final-test label inspection.
+**Working branch:** `phase1/evidence-core`. The owner chose one commit and push per Phase 1 task, with one PR at the phase gate; no PR is open for P1-T2.
 
 ## Done
 
@@ -24,10 +24,11 @@
 - P0-T5: the owner confirmed on 26 November 2026 that Test Mode is enabled and the API keys, Webhooks, and Capture and refund settings links are visible in the dashboard. Current official Razorpay webhook setup and endpoint restrictions were checked and recorded in `docs/RAZORPAY_TEST_MODE.md`. This verifies settings access, not key values, capture policy, webhook setup, or event handling. Task commit reference: `docs: record Test Mode feasibility boundary` on `phase0/finish-feasibility`.
 - PR #4 merged the Phase 0 branch into `main` as `8b0e2c202b18ca8c38b1a350cd005f44496ad80f`. A fresh fetch found clean local `main` equal to `origin/main` (`0 0`) before branching for Phase 1.
 - P1-T1 implemented `pipeline/split.py` and six meaningful split tests. The split uses only relative `TransactionDT`, keeps all equal-time rows in one period, checks the frozen source hash against the written inventory and split boundaries/counts against the evaluation contract, and writes only an aggregate manifest under ignored `data/processed/`. The permitted local run returned 354,324 train, 118,108 validation, and 118,108 final-test rows with disjoint time ranges. No real-file `isFraud` values were used or inspected. Task commit reference: `feat: add frozen temporal split manifest` on `phase1/evidence-core`.
+- P1-T2 implemented `core/features.py` with `FeatureReplay.process_timestamp(complete_group)` and `batch_features(rows)`. Both use the same current-row allowlist and strictly earlier transaction history for nonmissing `card1` and complete `(card1, addr1, P_emaildomain)` keys. A whole timestamp group scores against one history snapshot; batch output is returned in input order after deterministic time/ID ordering. Missing keys have missing history; a present key with no prior rows has count 0 and mean missing; prior missing amounts increment transaction count without affecting the observed-amount mean, while a real zero amount yields mean 0.0. Seven synthetic timeline tests passed. No labels, identity fields, raw time, or transaction IDs enter model features. Task commit reference: `feat: add point-in-time feature replay` on `phase1/evidence-core`.
 
 ## Next
 
-1. Implement point-in-time features and timeline tests (`P1-T2`) on `phase1/evidence-core`, with a separate commit and push.
+1. Implement train-only preprocessing and a reproducible rule baseline (`P1-T3`) on `phase1/evidence-core`, with a separate commit and push.
 2. Keep Phase 1 validation work separate from the unopened final test and request one PR at the Phase 1 gate.
 
 ## Open blockers
@@ -67,6 +68,7 @@ The written Phase 0 evidence gate was reviewed and merged through PR #4. It does
 - P1-T1 `python -m unittest discover -s tests -p test_split.py -v`: 6 tests passed, covering boundaries, ties, nonoverlap, changed source, contract drift, and label independence.
 - P1-T1 `python -m pipeline.split`: wrote `data/processed/split_manifest.json`; source SHA-256 `3a5c83ab6b3cc13dcabe5ffa9f522307fd5f7f7b6e6f6a60c32284ca6283d642`, cutoffs 8,745,772 / 12,192,842, counts 354,324 / 118,108 / 118,108, and disjoint relative-time ranges. No row-level output.
 - P1-T1 `python -m unittest discover -s tests -v`: all 9 repository tests passed. Blueprint checksum matched; both raw CSVs and the split manifest matched `.gitignore` and were untracked.
+- P1-T2 test-first check: `python -m unittest discover -s tests -p test_feature_timeline.py -v` initially failed to import the missing `core.features` module; after implementation, all 7 timeline tests passed (`OK`). `python -m unittest discover -s tests -v`: all 16 repository tests passed (`OK`). Tests use synthetic in-memory rows only; no final-test labels were opened.
 - P0-T1 remote is configured as `origin` at `https://github.com/dhanushgowdars/ReviewBound.git`; P0-T1a was merged through PR #1.
 - Phase 0 and 1 task files exist; each task has allowed files, acceptance checks and out-of-scope items.
 - The inventory report uses real permitted files; the three unit tests still use synthetic fixtures. No integration checks have run.
