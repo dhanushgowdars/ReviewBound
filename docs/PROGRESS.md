@@ -1,9 +1,13 @@
 # Progress
 
-**Phase:** 1 — reproducible evidence core. **Next task:** P1-T6 integration check and phase gate. **Code status:** frozen temporal split, approved complete-day cohorts, point-in-time features, train-fitted preprocessing, fixed rules, three converged logistic candidates, and equal-capacity validation results implemented; final-test labels remain unopened.
+**Phase:** 1 — reproducible evidence core. **Next task:** owner review of the completed Phase 1 gate; do not open a PR, merge or tag until that review. **Code status:** P1-T6 integration verification passed from a clean checkout with a separate pinned environment; frozen temporal split, approved complete-day cohorts, point-in-time features, train-fitted preprocessing, fixed rules, three converged logistic candidates, equal-capacity validation results and artifact reload evidence are reproducible; final-test labels remain unopened.
 **Working branch:** `phase1/evidence-core`. The owner chose one commit and push per Phase 1 task, with one PR at the phase gate; no PR is opened or merged for P1-T4.
 
 ## Done
+
+- P1-T6 closed the integration and provenance gaps. A synthetic CSV acceptance test now exercises the real `stream_run_data` path with explicit fixture contracts, spies on actual label-access calls, proves chronological history across the train/validation boundary and complete timestamp groups, excludes boundary-day validation labels before loader invocation, and observes no final-test label access. Production hash/count checks remain unchanged.
+- P1-T6 manifests now hash all 13 participating source/contract/dependency files, record Python runtime details, and hash the serialized preprocessor and three models. Reloading those files reproduced all validation decision-function risk scores exactly (`max_abs_difference=0.0`, `rtol=0`, `atol=1e-12`).
+- P1-T6 clean-checkout reproduction at `f5c18a1b3a59ce4834f4fbe5c5a8ea1d08317713` used a separate CPython 3.14.7 environment with all seven exact `requirements.txt` pins. All 46 tests passed and the full 115,790-row validation comparison, including every selected-ID hash, matched the prior deterministic P1-T5 result exactly. Full evidence and commands are in `docs/PHASE_1_RESULTS.md`. No PR, merge or tag was created.
 
 - Prepared the ReviewBound starter pack from the owner's locked final blueprint, without changing the blueprint text.
 - Saved the approved ReviewBound roadmap in `docs/ROADMAP.md` and recorded the name and scope decisions (P0-T0).
@@ -68,8 +72,9 @@ These are retrospective **validation** results for complete relative days 102–
 
 ## Next
 
-1. Run the P1-T6 integration check and Phase 1 gate review when assigned.
-2. Keep final-test labels unopened, review the validation comparison and unresolved operating capacity, and request one PR only at the Phase 1 gate.
+1. Owner reviews the completed Phase 1 results and gate evidence.
+2. Keep final-test labels unopened and resolve model/capacity policy before any later frozen final-test evaluation.
+3. Open, merge or tag only after explicit owner instruction; none is created by P1-T6.
 
 ## Open blockers
 
@@ -90,6 +95,12 @@ These are retrospective **validation** results for complete relative days 102–
 The written Phase 0 evidence gate was reviewed and merged through PR #4. It does not establish a working F11 adapter or authorize a claim of live payment intervention.
 
 ## Last checks
+
+- P1-T6 test-first: after adding the new acceptance imports, `.venv\Scripts\python.exe -m unittest discover -s tests -p test_training_contract.py -v` initially failed because `verify_saved_artifacts` did not exist. After implementation, 6 focused tests passed in 0.264 seconds. The new CSV integration test patches only fixture `SplitContract`/`CohortRule` bindings and calls the real streamer; it observes 3 train, 3 eligible-validation, 2 ineligible-validation and 0 final-test label-access calls.
+- P1-T6 working-tree verification: `.venv\Scripts\python.exe -m unittest discover -s tests -v` ran 46 tests in 0.394 seconds (`OK`); `.venv\Scripts\python.exe -m compileall -q core pipeline scripts tests` and `git diff --check` passed.
+- P1-T6 clean-checkout setup used `git worktree add --detach data/processed/p1-t6-clean f5c18a1`, a raw-data junction to the permitted ignored local source, `uv venv --python C:\Python314\python.exe .venv`, and `uv pip install --python .venv\Scripts\python.exe -r requirements.txt`. The offline install attempt failed closed because `cloudpickle` was not cached; the normal install produced exactly the seven requirements pins without changing the manifest.
+- P1-T6 clean checkout `.venv\Scripts\python.exe -m unittest discover -s tests -v`: 46 tests passed in 0.598 seconds. `.venv\Scripts\python.exe -m pipeline.evaluate_validation --mode full` converged all three candidates in 17 / 26 / 32 iterations with zero warnings. Streaming, fit/transform and evaluation took 12.872229 / 67.013066 / 36.469733 seconds; available memory was 2,497,974,272 / 2,467,672,064 / 2,485,256,192 bytes after streaming/training/evaluation.
+- P1-T6 clean report comparison: all five ranker reports, 20 capacity result blocks and 20 selected-ID hashes were exactly equal to P1-T5; cohort core values were exactly equal. The new prevalence-only Brier reference is `0.03775911473639994`. Reloaded preprocessing/models reproduced 115,790 validation risk scores for each `C` with maximum absolute difference `0.0` at `rtol=0`, `atol=1e-12`. The checkout remained clean and recorded `working_tree_dirty=false`.
 
 - P1-T5 test-first: `.venv\Scripts\python.exe -m unittest discover -s tests -p test_training_contract.py -v` initially failed with one import error because `pipeline.train_baseline` did not exist. After implementation, 4 tests passed (`OK`), proving train-only fitting, exclusion of IDs/times/labels and unrelated fields from predictors, eligible-validation filtering before label access, and a fail-closed final-test label guard.
 - P1-T5 smoke reproduction: `.venv\Scripts\python.exe -m pipeline.evaluate_validation --mode smoke` used exactly the first 20,000 chronological training rows (19,438 label 0 / 562 label 1) and complete relative days 6–7 as a separate 7,503-row smoke slice. All `C=0.1 / 1 / 10` candidates converged without warnings in 7 / 8 / 9 iterations. Final recorded runtimes were 1.170126 seconds streaming, 0.882320 seconds fit/transform and 2.064866 seconds evaluation; 3,181,256,704 physical bytes were available after training. Outputs are labeled smoke and stored separately under ignored `artifacts/p1_t5_smoke/`.
