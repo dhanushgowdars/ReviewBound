@@ -1,6 +1,6 @@
 # Progress
 
-**Phase:** 1 — reproducible evidence core. **Next task:** P1-T5 logistic baseline and validation report. **Code status:** frozen temporal split, point-in-time features, train-fitted preprocessing, fixed rule ranking, shared daily review allocation, and dataset-label metrics implemented; no model run or final-test label inspection.
+**Phase:** 1 — reproducible evidence core. **Next task:** owner review of P-006 complete-day evaluation policy before P1-T5. **Code status:** frozen temporal split, point-in-time features, train-fitted preprocessing, fixed rule ranking, shared daily review allocation, and dataset-label metrics implemented; no model run or final-test label inspection.
 **Working branch:** `phase1/evidence-core`. The owner chose one commit and push per Phase 1 task, with one PR at the phase gate; no PR is opened or merged for P1-T4.
 
 ## Done
@@ -31,12 +31,13 @@
 
 ## Next
 
-1. Implement logistic baseline and validation report (`P1-T5`) on `phase1/evidence-core`, with a separate commit and push when assigned.
-2. Keep Phase 1 validation work separate from the unopened final test and request one PR at the Phase 1 gate.
+1. Review and accept or amend P-006 before P1-T5 so validation uses a declared complete-day cohort without changing the frozen split.
+2. After that decision, implement logistic baseline and validation report (`P1-T5`) on `phase1/evidence-core` when assigned.
+3. Keep Phase 1 validation work separate from the unopened final test and request one PR at the Phase 1 gate.
 
 ## Open blockers
 
-- P1-T4 has no task blocker. Its batch API requires the caller to supply complete days and attest arrival through the `closed_before` relative-time watermark; it rejects a partial last day but cannot detect omitted source rows. Future pipeline integration must handle split-edge day fragments explicitly and keep source/model/feature provenance joined by transaction ID.
+- P1-T4/P1-T5 integration issue: the frozen train cut splits relative day 101 (608 train / 1,892 validation), and the validation cut splits day 141 (426 validation / 2,574 final test). The source ends on day 182 at second 15,811,131, 69 seconds before its day boundary, so timestamps alone cannot attest that day closed. P-006 proposes leaving all frozen membership unchanged while evaluating validation only on days 102–140 (115,790 rows; 2,318 excluded) and final test only on days 142–181 (112,780 rows; 5,328 excluded). The owner must accept or amend this cohort rule before P1-T5; no training or label evaluation has run.
 - No model training or evaluation has run. The owner's analyst budget, acceptable false-positive load, and cost assumptions have not been supplied, so the final operating capacity remains unresolved and must be frozen on validation before final test.
 - The dataset has eventual labels but no per-row report or label-availability times. A 120-day negative-label rule cannot establish historical training-label availability; no prospective or live-retraining result may be claimed from this retrospective split.
 - Test Mode dashboard access is confirmed, but no key value, selected capture policy, accepted public endpoint, configured webhook, test order/payment, or received event has been verified. F11 integration correctness remains unproven.
@@ -55,6 +56,7 @@ The written Phase 0 evidence gate was reviewed and merged through PR #4. It does
 
 ## Last checks
 
+- Complete-day integration review (26 November 2026): a read-only `.venv\Scripts\python.exe -c ...` CSV scan accessed only `TransactionDT` and reconciled all 590,540 rows. Day 101 has 608 train and 1,892 validation rows; day 141 has 426 validation and 2,574 final-test rows; day 182 has 2,754 final-test rows and ends at the source maximum 15,811,131, 69 seconds before the next relative-day boundary. Proposed complete-day cohorts reconcile to the frozen periods: validation `115,790 + 1,892 + 426 = 118,108`; final test `112,780 + 2,574 + 2,754 = 118,108`. No labels or non-time columns were read, no model was trained, and final-test labels remain unopened. P-006 records the proposed resolution for owner review; split and allocator code are unchanged.
 - P1-T4 started with a clean worktree on `phase1/evidence-core`. The sandbox denied the initial fetch's `.git/FETCH_HEAD` write; the approved `git fetch origin phase1/evidence-core` succeeded and `git rev-list --left-right --count HEAD...origin/phase1/evidence-core` returned `0 0` before edits.
 - P1-T4 test-first: `.venv\Scripts\python.exe -m unittest discover -s tests -p test_review_policy.py -v` and `.venv\Scripts\python.exe -m unittest discover -s tests -p test_metrics.py -v` each initially failed with one import error for the respective missing module. After implementation the same commands passed 7 policy tests and 4 metric tests (`OK`). Coverage includes multiple days, zero slots, fractional rounding, numeric-ID ties, shuffled input, label independence, increasing-capacity prefix stability, score immutability, shared rule/synthetic allocation, invalid inputs, day-close rejection, the hand-worked matrix and undefined denominators.
 - P1-T4 `.venv\Scripts\python.exe -m unittest discover -s tests -v`: all 35 repository tests passed (`OK`, synthetic fixtures only). The hand-worked metric fixture also verifies an allocator-to-metrics round trip. No real final-test labels were opened.
