@@ -6,8 +6,11 @@ import csv
 import hashlib
 import importlib.metadata
 import json
+import math
 import os
+import platform
 import subprocess
+import sys
 import time
 import warnings
 from collections import Counter
@@ -42,6 +45,22 @@ class TrainingSettings:
 
 DEFAULT_SETTINGS = TrainingSettings()
 VALIDATION_RULE = next(rule for rule in APPROVED_RULES if rule.period == "validation")
+ARTIFACT_RELOAD_TOLERANCE = 1e-12
+PROVENANCE_FILES = (
+    "core/features.py",
+    "core/review_policy.py",
+    "core/rules.py",
+    "pipeline/cohort.py",
+    "pipeline/evaluate_validation.py",
+    "pipeline/metrics.py",
+    "pipeline/preprocess.py",
+    "pipeline/split.py",
+    "pipeline/train_baseline.py",
+    "scripts/inspect_dataset.py",
+    "requirements.txt",
+    "docs/FEATURE_CONTRACT.md",
+    "docs/EVALUATION_CONTRACT.md",
+)
 
 
 @dataclass(frozen=True)
@@ -241,10 +260,11 @@ def train_logistic_candidates(
 
 def _source_code_hashes(root: Path) -> dict[str, str]:
     hashes = {}
-    for relative in ("pipeline/train_baseline.py", "pipeline/evaluate_validation.py"):
+    for relative in PROVENANCE_FILES:
         path = root / relative
-        if path.exists():
-            hashes[relative] = hashlib.sha256(path.read_bytes()).hexdigest()
+        if not path.is_file():
+            raise FileNotFoundError(f"required provenance file is missing: {relative}")
+        hashes[relative] = hashlib.sha256(path.read_bytes()).hexdigest()
     return hashes
 
 
@@ -260,14 +280,26 @@ def code_revision(root: Path) -> dict[str, object]:
         ).stdout.strip())
     except (OSError, subprocess.CalledProcessError):
         head, dirty = "unavailable", None
-    return {"git_head": head, "working_tree_dirty": dirty,
-            "source_sha256": _source_code_hashes(root)}
+    return {
+        "git_head": head,
+        "working_tree_dirty": dirty,
+        "files_sha256": _source_code_hashes(root),
+    }
 
 
 def dependency_versions() -> dict[str, str]:
     names = ("numpy", "scipy", "scikit-learn", "joblib", "cloudpickle",
              "threadpoolctl", "narwhals")
     return {name: importlib.metadata.version(name) for name in names}
+
+
+def python_runtime() -> dict[str, str]:
+    return {
+        "version": platform.python_version(),
+        "implementation": platform.python_implementation(),
+        "executable": sys.executable,
+        "version_detail": sys.version,
+    }
 
 
 def stream_run_data(
@@ -439,12 +471,20 @@ def stream_run_data(
     )
 
 
-def training_manifest(result: TrainingResult, data: RunData, root: Path) -> dict[str, object]:
+def training_manifest(
+    result: TrainingResult,
+    data: RunData,
+    root: Path,
+    *,
+    artifact_reload_verification: dict[str, object] | None = None,
+    artifact_files_sha256: dict[str, str] | None = None,
+) -> dict[str, object]:
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "result_kind": "smoke" if data.mode == "smoke" else "validation",
         "source_sha256": data.source_sha256,
         "code_revision": code_revision(root),
+        "python": python_runtime(),
         "dependencies": dependency_versions(),
         "settings": asdict(result.settings),
         "data": {
@@ -477,6 +517,56 @@ def training_manifest(result: TrainingResult, data: RunData, root: Path) -> dict
             "fit_and_transform": result.fit_seconds,
         },
         "memory": {"after_stream": data.memory, "after_training": result.memory},
+        "artifact_files_sha256": artifact_files_sha256 or {},
+        "artifact_reload_verification": artifact_reload_verification,
+    }
+
+
+def verify_saved_artifacts(
+    result: TrainingResult,
+    data: RunData,
+    directory: Path,
+    *,
+    tolerance: float = ARTIFACT_RELOAD_TOLERANCE,
+) -> dict[str, object]:
+    """Reload the serialized preprocessing/models and compare validation scores."""
+    if not math.isfinite(tolerance) or tolerance < 0:
+        raise ValueError("artifact reload tolerance must be finite and nonnegative")
+    directory = Path(directory)
+    reloaded_preprocessor = joblib.load(directory / "preprocessor.joblib")
+    if tuple(reloaded_preprocessor.feature_names) != tuple(result.preprocessor.feature_names):
+        raise ValueError("reloaded preprocessor feature names differ from the fitted object")
+
+    expected_matrix = result.preprocessor.transform(data.validation_features)
+    reloaded_matrix = reloaded_preprocessor.transform(data.validation_features)
+    candidates = []
+    maximum = 0.0
+    within_tolerance = True
+    for candidate in result.candidates:
+        reloaded_model = joblib.load(directory / f"logistic_c_{candidate.c:g}.joblib")
+        expected = np.asarray(candidate.model.decision_function(expected_matrix), dtype=float)
+        observed = np.asarray(reloaded_model.decision_function(reloaded_matrix), dtype=float)
+        if expected.shape != observed.shape:
+            raise ValueError("reloaded model validation score shape differs")
+        difference = float(np.max(np.abs(expected - observed))) if expected.size else 0.0
+        candidate_matches = bool(np.allclose(expected, observed, rtol=0.0, atol=tolerance))
+        maximum = max(maximum, difference)
+        within_tolerance = within_tolerance and candidate_matches
+        candidates.append({
+            "C": candidate.c,
+            "rows_scored": int(expected.size),
+            "maximum_absolute_score_difference": difference,
+            "within_tolerance": candidate_matches,
+        })
+    return {
+        "preprocessor_reloaded": True,
+        "models_reloaded": len(candidates),
+        "score_kind": "logistic_decision_function_risk_score",
+        "tolerance": tolerance,
+        "relative_tolerance": 0.0,
+        "maximum_absolute_score_difference": maximum,
+        "within_tolerance": within_tolerance,
+        "candidates": candidates,
     }
 
 
@@ -491,7 +581,24 @@ def save_training_artifacts(
     joblib.dump(result.preprocessor, directory / "preprocessor.joblib")
     for candidate in result.candidates:
         joblib.dump(candidate.model, directory / f"logistic_c_{candidate.c:g}.joblib")
-    manifest = training_manifest(result, data, root)
+    verification = verify_saved_artifacts(result, data, directory)
+    if not verification["within_tolerance"]:
+        raise RuntimeError("reloaded artifacts did not reproduce validation risk scores")
+    artifact_paths = [directory / "preprocessor.joblib"] + [
+        directory / f"logistic_c_{candidate.c:g}.joblib"
+        for candidate in result.candidates
+    ]
+    artifact_hashes = {
+        path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in artifact_paths
+    }
+    manifest = training_manifest(
+        result,
+        data,
+        root,
+        artifact_reload_verification=verification,
+        artifact_files_sha256=artifact_hashes,
+    )
     (directory / "training_manifest.json").write_text(
         json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )

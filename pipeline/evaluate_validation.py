@@ -162,6 +162,7 @@ def evaluate_validation(data: RunData, result: TrainingResult) -> dict[str, obje
     ))
 
     positives = int(sum(data.validation_labels))
+    prevalence = positives / len(data.validation_ids)
     return {
         "schema_version": 1,
         "result_kind": "smoke" if data.mode == "smoke" else "validation",
@@ -178,7 +179,8 @@ def evaluate_validation(data: RunData, result: TrainingResult) -> dict[str, obje
             "rows": len(data.validation_ids),
             "positive_labels": positives,
             "negative_labels": len(data.validation_ids) - positives,
-            "prevalence": positives / len(data.validation_ids),
+            "prevalence": prevalence,
+            "prevalence_only_brier_reference": prevalence * (1.0 - prevalence),
             "first_day": data.validation_first_day,
             "last_day": data.validation_last_day,
         },
