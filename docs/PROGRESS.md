@@ -1,6 +1,6 @@
 # Progress
 
-**Phase:** 1 — reproducible evidence core. **Next task:** P1-T5 logistic baseline and validation report. **Code status:** frozen temporal split, approved complete-day evaluation cohorts, point-in-time features, train-fitted preprocessing, fixed rule ranking, shared daily review allocation, and dataset-label metrics implemented; no model run or final-test label inspection.
+**Phase:** 1 — reproducible evidence core. **Next task:** P1-T6 integration check and phase gate. **Code status:** frozen temporal split, approved complete-day cohorts, point-in-time features, train-fitted preprocessing, fixed rules, three converged logistic candidates, and equal-capacity validation results implemented; final-test labels remain unopened.
 **Working branch:** `phase1/evidence-core`. The owner chose one commit and push per Phase 1 task, with one PR at the phase gate; no PR is opened or merged for P1-T4.
 
 ## Done
@@ -29,16 +29,51 @@
 
 - P1-T4 implemented `allocate_daily(rows, capacity, *, closed_before)` in `core/review_policy.py` and `evaluate_selection(selected_ids, cohort_ids, evaluation_labels)` in `pipeline/metrics.py`. The allocator validates the entire cohort, requires every included relative day to have closed, uses exact rational slot arithmetic from decimal capacity spelling, and orders by descending score / ascending time / numeric ID. Immutable selections retain the unchanged score, day, time, rank, capacity, `daily-top-share-v1` policy version and readable reason. Rule and alternative synthetic scores use this same allocator. Labels are never read by allocation. The separate metrics API validates unique IDs, exact label/cohort correspondence and binary labels, returns counts plus found/missed positive IDs, and represents undefined ratios as `None`. Synthetic hand-worked example: 8 rows, positives 1/3/4, selected 1/2/4 at capacity 0.375; reviewed 3, TP 2, FP 1, FN 1, TN 4, precision and recall 2/3, FP per 1,000 = 125. No training, cost calculation, real benchmark evaluation or final-test label access. Task commit reference: `feat: add shared daily review policy and label metrics` on `phase1/evidence-core` (resolve hash with `git log -1 --format=%H --grep='feat: add shared daily review policy and label metrics'`).
 - P1-T4a implemented owner-approved P-006 as D-007. `pipeline/cohort.py` constructs validation days 102–140 and final-test days 142–181 from `TransactionID` and `TransactionDT` only, preserves the frozen split, validates exact eligible and boundary-day exclusion counts, exposes only eligible IDs to a supplied label loader, and writes aggregate `data/processed/cohort_manifest.json` without row membership. Excluded rows remain usable only as earlier unlabeled history. The real aggregate scan reconciled validation `115,790 + 1,892 + 426 = 118,108` and final test `112,780 + 2,574 + 2,754 = 118,108`; no real label was accessed. Task commit reference: `feat: add approved complete-day evaluation cohort` on `phase1/evidence-core` (resolve hash with `git log -1 --format=%H --grep='feat: add approved complete-day evaluation cohort'`).
+- P1-T5 streamed the required CSV fields through complete timestamp groups and the existing `FeatureReplay`, stopping after exactly 472,432 train-plus-validation rows without reading a final-test row. Preprocessing fit only the 354,324 training vectors (342,336 label 0; 11,988 label 1), producing 12,967 sparse features. The predefined L2/liblinear grid (`C=0.1, 1, 10`, balanced class weights, seed 20,261,126, tolerance `1e-4`, maximum 1,000 iterations) converged in 17 / 26 / 32 iterations with no warnings. All candidates, the historical-amount rule and amount-only ranking were evaluated through the same allocator on 115,790 eligible validation rows. Aggregate reports and fitted artifacts are ignored under `artifacts/p1_t5_*`; no row-level prediction file was written. Task commit reference: `feat: train and evaluate logistic validation baselines` on `phase1/evidence-core` (resolve hash with `git log -1 --format=%H --grep='feat: train and evaluate logistic validation baselines'`).
+
+## P1-T5 validation results
+
+These are retrospective **validation** results for complete relative days 102–140, not final-test or production results. The cohort contains 4,551 positive dataset labels and 111,239 negative labels (3.930391% prevalence). Logistic outputs remain **risk scores**; their Brier scores assess uncalibrated outputs and do not establish calibration. No operating capacity is selected.
+
+| Ranker | Average precision | Uncalibrated Brier |
+| --- | ---: | ---: |
+| Logistic `C=0.1` | 0.184523766 | 0.177350280 |
+| Logistic `C=1` | 0.183934417 | 0.173399001 |
+| Logistic `C=10` | 0.180226402 | 0.174469585 |
+| Historical-amount rule | 0.051386328 | undefined |
+| Amount only | 0.047935658 | undefined |
+
+| Ranker | Capacity | Reviewed | TP | FP | FN | TN | Precision | Recall | FP / 1,000 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Logistic `C=0.1` | 0.5% | 562 | 194 | 368 | 4,357 | 110,871 | 0.345196 | 0.042628 | 3.178167 |
+| Logistic `C=0.1` | 1% | 1,143 | 370 | 773 | 4,181 | 110,466 | 0.323710 | 0.081301 | 6.675879 |
+| Logistic `C=0.1` | 2% | 2,299 | 706 | 1,593 | 3,845 | 109,646 | 0.307090 | 0.155131 | 13.757665 |
+| Logistic `C=0.1` | 5% | 5,773 | 1,421 | 4,352 | 3,130 | 106,887 | 0.246146 | 0.312239 | 37.585284 |
+| Logistic `C=1` | 0.5% | 562 | 191 | 371 | 4,360 | 110,868 | 0.339858 | 0.041969 | 3.204076 |
+| Logistic `C=1` | 1% | 1,143 | 372 | 771 | 4,179 | 110,468 | 0.325459 | 0.081740 | 6.658606 |
+| Logistic `C=1` | 2% | 2,299 | 688 | 1,611 | 3,863 | 109,628 | 0.299261 | 0.151176 | 13.913119 |
+| Logistic `C=1` | 5% | 5,773 | 1,438 | 4,335 | 3,113 | 106,904 | 0.249091 | 0.315975 | 37.438466 |
+| Logistic `C=10` | 0.5% | 562 | 189 | 373 | 4,362 | 110,866 | 0.336299 | 0.041529 | 3.221349 |
+| Logistic `C=10` | 1% | 1,143 | 359 | 784 | 4,192 | 110,455 | 0.314086 | 0.078884 | 6.770878 |
+| Logistic `C=10` | 2% | 2,299 | 671 | 1,628 | 3,880 | 109,611 | 0.291866 | 0.147440 | 14.059936 |
+| Logistic `C=10` | 5% | 5,773 | 1,413 | 4,360 | 3,138 | 106,879 | 0.244760 | 0.310481 | 37.654374 |
+| Historical-amount rule | 0.5% | 562 | 33 | 529 | 4,518 | 110,710 | 0.058719 | 0.007251 | 4.568616 |
+| Historical-amount rule | 1% | 1,143 | 65 | 1,078 | 4,486 | 110,161 | 0.056868 | 0.014283 | 9.309958 |
+| Historical-amount rule | 2% | 2,299 | 118 | 2,181 | 4,433 | 109,058 | 0.051327 | 0.025928 | 18.835823 |
+| Historical-amount rule | 5% | 5,773 | 329 | 5,444 | 4,222 | 105,795 | 0.056989 | 0.072292 | 47.016150 |
+| Amount only | 0.5% | 562 | 24 | 538 | 4,527 | 110,701 | 0.042705 | 0.005274 | 4.646343 |
+| Amount only | 1% | 1,143 | 57 | 1,086 | 4,494 | 110,153 | 0.049869 | 0.012525 | 9.379048 |
+| Amount only | 2% | 2,299 | 209 | 2,090 | 4,342 | 109,149 | 0.090909 | 0.045924 | 18.049918 |
+| Amount only | 5% | 5,773 | 475 | 5,298 | 4,076 | 105,941 | 0.082280 | 0.104373 | 45.755247 |
 
 ## Next
 
-1. Implement logistic baseline and validation report (`P1-T5`) on `phase1/evidence-core` when assigned, using the approved validation cohort before label access.
-2. Keep Phase 1 validation work separate from the unopened final test and request one PR at the Phase 1 gate.
+1. Run the P1-T6 integration check and Phase 1 gate review when assigned.
+2. Keep final-test labels unopened, review the validation comparison and unresolved operating capacity, and request one PR only at the Phase 1 gate.
 
 ## Open blockers
 
-- The split-edge integration issue is resolved by owner-approved D-007 and P1-T4a. P1-T5 must consume the complete-day validation IDs before label access; the final-test cohort is frozen but its labels remain unopened.
-- No model training or evaluation has run. The owner's analyst budget, acceptable false-positive load, and cost assumptions have not been supplied, so the final operating capacity remains unresolved and must be frozen on validation before final test.
+- P1-T5 validation is complete, but the owner's analyst budget and acceptable false-positive load remain unresolved. No final operating capacity or final model is selected here; that decision must be reviewed and frozen before final-test evaluation.
 - The dataset has eventual labels but no per-row report or label-availability times. A 120-day negative-label rule cannot establish historical training-label availability; no prospective or live-retraining result may be claimed from this retrospective split.
 - Test Mode dashboard access is confirmed, but no key value, selected capture policy, accepted public endpoint, configured webhook, test order/payment, or received event has been verified. F11 integration correctness remains unproven.
 
@@ -56,6 +91,12 @@ The written Phase 0 evidence gate was reviewed and merged through PR #4. It does
 
 ## Last checks
 
+- P1-T5 test-first: `.venv\Scripts\python.exe -m unittest discover -s tests -p test_training_contract.py -v` initially failed with one import error because `pipeline.train_baseline` did not exist. After implementation, 4 tests passed (`OK`), proving train-only fitting, exclusion of IDs/times/labels and unrelated fields from predictors, eligible-validation filtering before label access, and a fail-closed final-test label guard.
+- P1-T5 smoke reproduction: `.venv\Scripts\python.exe -m pipeline.evaluate_validation --mode smoke` used exactly the first 20,000 chronological training rows (19,438 label 0 / 562 label 1) and complete relative days 6–7 as a separate 7,503-row smoke slice. All `C=0.1 / 1 / 10` candidates converged without warnings in 7 / 8 / 9 iterations. Final recorded runtimes were 1.170126 seconds streaming, 0.882320 seconds fit/transform and 2.064866 seconds evaluation; 3,181,256,704 physical bytes were available after training. Outputs are labeled smoke and stored separately under ignored `artifacts/p1_t5_smoke/`.
+- P1-T5 full reproduction: `.venv\Scripts\python.exe -m pipeline.evaluate_validation --mode full --repeat 2` processed exactly 472,432 train-plus-validation rows, fitted preprocessing on 354,324 training rows and evaluated 115,790 eligible validation rows. In run 1, streaming took 12.670959 seconds, fit/transform 66.973469 seconds and evaluation 36.409144 seconds; 2,435,067,904 physical bytes remained after training. Candidates converged without warnings in 17 / 26 / 32 iterations. Run 2 streaming and fit/transform took 12.812789 / 68.302883 seconds. Aggregate reports were exactly equal, maximum numeric difference `0.0` within the declared `1e-12` tolerance, and all selected-ID SHA-256 values matched. No row-level predictions were written.
+- During the first full execution, review found that the new streamer inspected the first final-test timestamp solely to stop, without reading its label or features. Before finalizing, P1-T5 was tightened to stop at the frozen 472,432 train-plus-validation count instead; focused tests and both full repetitions above were rerun on the corrected code. No existing component or allowed-file scope changed.
+- P1-T5 coefficient audit found zero excluded-field name matches for all candidates. The largest positive coefficient was the masked `card1=12473` indicator for each `C`; the largest negative was masked `card1=15651` for `C=0.1` and masked `card1=5465` for `C=1/10`. These are retrospective associations with masked attributes, not causal effects or verified identities.
+- P1-T5 `.venv\Scripts\python.exe -m unittest discover -s tests -v`: all 44 repository tests passed (`OK`). `.venv\Scripts\python.exe -m compileall -q pipeline/train_baseline.py pipeline/evaluate_validation.py tests/test_training_contract.py` passed. The blueprint SHA-256 remained `e5a09f0bb58feaa93be523e84c58a23b51d252dbffa373872caf723112f7e53b`; raw data, processed manifests and all P1-T5 artifacts remained ignored and untracked. `git diff --check` passed with only the four P1-T5-authorized files changed.
 - P1-T4a started clean on `phase1/evidence-core`; a fresh `git fetch origin phase1/evidence-core` succeeded and `git rev-list --left-right --count HEAD...origin/phase1/evidence-core` returned `0 0` before edits. The owner explicitly approved P-006, recorded as D-007.
 - P1-T4a test-first: `.venv\Scripts\python.exe -m unittest discover -s tests -p test_cohort.py -v` initially failed with one import error because `pipeline.cohort` did not exist. After implementation, the same command passed 5 tests (`OK`) covering inclusive/exclusive boundaries, whole-day membership, unchanged frozen split assignment, exact reconciliation, ID/time-only source scanning, aggregate-only output, and exclusion before synthetic label access.
 - P1-T4a local aggregate check: `.venv\Scripts\python.exe -m pipeline.cohort` succeeded and wrote ignored `data/processed/cohort_manifest.json`. Source SHA-256 matched `3a5c83ab6b3cc13dcabe5ffa9f522307fd5f7f7b6e6f6a60c32284ca6283d642`; frozen counts remained 354,324 / 118,108 / 118,108; validation reconciled 115,790 eligible + 1,892 day-101 + 426 day-141 excluded; final test reconciled 112,780 eligible + 2,574 day-141 + 2,754 day-182 excluded. The scan used only transaction IDs and relative times; no real label was read or exported.
