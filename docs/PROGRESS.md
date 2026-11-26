@@ -1,10 +1,11 @@
 # Progress
 
-**Phase:** 1 — reproducible evidence core. **Next task:** owner review of the completed Phase 1 gate; do not open a PR, merge or tag until that review. **Code status:** P1-T6 integration verification passed from a clean checkout with a separate pinned environment; frozen temporal split, approved complete-day cohorts, point-in-time features, train-fitted preprocessing, fixed rules, three converged logistic candidates, equal-capacity validation results and artifact reload evidence are reproducible; final-test labels remain unopened.
+**Phase:** 1 — reproducible evidence core. **Next task:** after owner merge review, Phase 2's stronger baseline and model comparison. **Code status:** Phase 1 technical gate passed; owner merge is pending. P1-T6 reproduced the validation comparison from a clean checkout with a separate pinned environment, and final-test labels remain unopened.
 **Working branch:** `phase1/evidence-core`. The owner chose one commit and push per Phase 1 task, with one PR at the phase gate; no PR is opened or merged for P1-T4.
 
 ## Done
 
+- Phase 1 owner-review preparation inspected the complete branch diff against `origin/main`: 24 expected Phase 1 source, test, contract/decision, dependency and documentation files; no deleted or weakened tests, tracked ignored-path content, raw data or generated artifacts. The existing aggregate coefficient audit had zero excluded-field matches. Its largest magnitudes were masked `card1` one-hot associations, documented in `docs/PHASE_1_RESULTS.md` as possible sparse proxy memorization/instability, not verified identity or causal evidence. No training was rerun and no transaction row was exported.
 - P1-T6 closed the integration and provenance gaps. A synthetic CSV acceptance test now exercises the real `stream_run_data` path with explicit fixture contracts, spies on actual label-access calls, proves chronological history across the train/validation boundary and complete timestamp groups, excludes boundary-day validation labels before loader invocation, and observes no final-test label access. Production hash/count checks remain unchanged.
 - P1-T6 manifests now hash all 13 participating source/contract/dependency files, record Python runtime details, and hash the serialized preprocessor and three models. Reloading those files reproduced all validation decision-function risk scores exactly (`max_abs_difference=0.0`, `rtol=0`, `atol=1e-12`).
 - P1-T6 clean-checkout reproduction at `f5c18a1b3a59ce4834f4fbe5c5a8ea1d08317713` used a separate CPython 3.14.7 environment with all seven exact `requirements.txt` pins. All 46 tests passed and the full 115,790-row validation comparison, including every selected-ID hash, matched the prior deterministic P1-T5 result exactly. Full evidence and commands are in `docs/PHASE_1_RESULTS.md`. No PR, merge or tag was created.
@@ -72,9 +73,9 @@ These are retrospective **validation** results for complete relative days 102–
 
 ## Next
 
-1. Owner reviews the completed Phase 1 results and gate evidence.
-2. Keep final-test labels unopened and resolve model/capacity policy before any later frozen final-test evaluation.
-3. Open, merge or tag only after explicit owner instruction; none is created by P1-T6.
+1. Owner reviews and decides whether to merge the completed Phase 1 pull request; do not merge or tag without explicit instruction.
+2. After merge approval, begin Phase 2 with a stronger baseline and equal-capacity model comparison, including stability/ablation scrutiny of dominant masked-card associations.
+3. Keep final-test labels unopened and resolve model/capacity policy before any later frozen final-test evaluation.
 
 ## Open blockers
 

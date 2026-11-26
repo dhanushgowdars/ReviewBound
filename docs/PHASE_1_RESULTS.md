@@ -68,6 +68,12 @@ Average precision is score-wide on the eligible validation cohort. Brier is repo
 | Amount only | 2% | 2,299 | 209 | 2,090 | 4,342 | 109,149 | 0.090909 | 0.045924 | 18.049918 |
 | Amount only | 5% | 5,773 | 475 | 5,298 | 4,076 | 105,941 | 0.082280 | 0.104373 | 45.755247 |
 
+## Coefficient audit
+
+The existing local aggregate audit found no excluded-field name matches in any candidate. The largest positive association for every candidate was the one-hot indicator for masked `card1=12473`, with coefficients `4.087027690104108`, `7.022342549060104` and `10.254239568425369` for `C=0.1`, `C=1` and `C=10`. The largest negative association was masked `card1=15651` at `C=0.1` (`-1.9613774634774597`) and masked `card1=5465` at `C=1` and `C=10` (`-4.026247322048821` and `-6.970687734371005`).
+
+These are dataset-specific associations with high-cardinality masked attributes, not verified cards, accounts, people or causal effects. Their dominance and increasing magnitude as regularization weakens are review concerns: they may reflect sparse proxy memorization and may be unstable outside this retrospective period. Phase 2 should compare a stronger baseline and examine stability/ablation evidence before retaining such signals. No transaction row or row-level prediction was exported for this audit.
+
 ## Integration and reproducibility evidence
 
 The synthetic CSV integration test calls the real `stream_run_data` path with explicit fixture split and complete-day cohort contracts; production source-hash and count constants are not weakened. It spies on the actual `read_permitted_label` calls and verifies three training-label accesses, three eligible-validation accesses, two ineligible-validation checks whose loaders are not invoked, and zero final-test accesses. It also verifies that excluded boundary rows update unlabeled history, both rows in a timestamp tie receive the same prior-history snapshot, and history continues across the train/validation boundary.
