@@ -1,10 +1,12 @@
 # Progress
 
-**Phase:** 2 — model improvement and policy evidence. **Next task:** P2-T1 shallow tree reference and daily capacity ceiling. **Code status:** Phase 1 technical gate passed and PR #5 merged; Phase 2 experiments are prespecified but have not run. Final-test labels remain unopened.
+**Phase:** 2 — model improvement and policy evidence. **Next task:** P2-T2 bounded CPU LightGBM comparison. **Code status:** P2-T1 shallow-tree references and daily capacity ceilings are implemented and evaluated on P-006 validation; no final model or operating capacity is selected. Final-test labels remain unopened.
 **Working branch:** `phase2/model-improvement`. Use one commit per Phase 2 task and one pull request at the phase gate.
 
 ## Done
 
+- P2-T1 trained exactly four sparse shallow-tree references (`max_depth={3,4}` × `min_samples_leaf={100,500}`, seed `20261126`, Gini, `class_weight=None`) after fitting the existing preprocessor only on 354,324 training rows. All used the P-006 115,790-row validation cohort and shared allocator at the Phase 1 capacity grid. The new label-aware oracle ceiling runs only after each queue is frozen, validates exact daily slot counts, and reports ceiling recall plus actual-found / maximum-found. Smoke and full artifacts are separate from Phase 1 under ignored `artifacts/p2_t1_tree_*`; the full report embeds the preserved Phase 1 aggregate reference without overwriting it. No final model/capacity selection, LightGBM run or final-test label access occurred.
+- The restored raw inputs were verified before P2-T1 resumed: transaction SHA-256 `3a5c83ab6b3cc13dcabe5ffa9f522307fd5f7f7b6e6f6a60c32284ca6283d642` and identity SHA-256 `b63c725d8377be90a995268d97f347c17d456b95db45807adcf9f59cd603c37c`, both matching `docs/DATA_INVENTORY.md`; both remain ignored and untracked.
 - Phase 2 planning began from clean `main` at `d9cbc014204912492d78a426e50846d6a3595c2c`, exactly matching `origin/main` after Phase 1 PR #5 merged. `docs/phases/phase-2.md` freezes five bounded tasks, the four-tree reference, the 16-configuration CPU LightGBM search, chronological training-tail early stopping/refit protocol, exact rolling folds and ablations, paired-day selection evidence, budget prerequisite, calibration boundary and stop rule before experiments run.
 - Phase 1 owner-review preparation inspected the complete branch diff against `origin/main`: 24 expected Phase 1 source, test, contract/decision, dependency and documentation files; no deleted or weakened tests, tracked ignored-path content, raw data or generated artifacts. The existing aggregate coefficient audit had zero excluded-field matches. Its largest magnitudes were masked `card1` one-hot associations, documented in `docs/PHASE_1_RESULTS.md` as possible sparse proxy memorization/instability, not verified identity or causal evidence. No training was rerun and no transaction row was exported.
 - P1-T6 closed the integration and provenance gaps. A synthetic CSV acceptance test now exercises the real `stream_run_data` path with explicit fixture contracts, spies on actual label-access calls, proves chronological history across the train/validation boundary and complete timestamp groups, excludes boundary-day validation labels before loader invocation, and observes no final-test label access. Production hash/count checks remain unchanged.
@@ -72,11 +74,41 @@ These are retrospective **validation** results for complete relative days 102–
 | Amount only | 2% | 2,299 | 209 | 2,090 | 4,342 | 109,149 | 0.090909 | 0.045924 | 18.049918 |
 | Amount only | 5% | 5,773 | 475 | 5,298 | 4,076 | 105,941 | 0.082280 | 0.104373 | 45.755247 |
 
+## P2-T1 shallow-tree validation results
+
+These are additional retrospective **validation risk-score** references on the same P-006 cohort, not a selected model. The prevalence-only Brier reference remains `0.03775911473639994`.
+
+| Tree | Average precision | Uncalibrated Brier |
+| --- | ---: | ---: |
+| Depth 3, leaf 100 | 0.129332283 | 0.035632327 |
+| Depth 3, leaf 500 | 0.133964092 | 0.035565186 |
+| Depth 4, leaf 100 | 0.137630328 | 0.035478137 |
+| Depth 4, leaf 500 | 0.147475245 | 0.035434735 |
+
+| Tree | Capacity | Reviewed | TP | FP | FN | TN | Precision | Recall | FP / 1,000 | Maximum found | Ceiling recall | Actual / maximum |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Depth 3, leaf 100 | 0.5% | 562 | 182 | 380 | 4,369 | 110,859 | 0.323843 | 0.039991 | 3.281803 | 562 | 0.123489 | 0.323843 |
+| Depth 3, leaf 100 | 1% | 1,143 | 381 | 762 | 4,170 | 110,477 | 0.333333 | 0.083718 | 6.580879 | 1,143 | 0.251154 | 0.333333 |
+| Depth 3, leaf 100 | 2% | 2,299 | 696 | 1,603 | 3,855 | 109,636 | 0.302740 | 0.152933 | 13.844028 | 2,299 | 0.505164 | 0.302740 |
+| Depth 3, leaf 100 | 5% | 5,773 | 1,101 | 4,672 | 3,450 | 106,567 | 0.190715 | 0.241925 | 40.348908 | 4,457 | 0.979345 | 0.247027 |
+| Depth 3, leaf 500 | 0.5% | 562 | 185 | 377 | 4,366 | 110,862 | 0.329181 | 0.040650 | 3.255894 | 562 | 0.123489 | 0.329181 |
+| Depth 3, leaf 500 | 1% | 1,143 | 384 | 759 | 4,167 | 110,480 | 0.335958 | 0.084377 | 6.554970 | 1,143 | 0.251154 | 0.335958 |
+| Depth 3, leaf 500 | 2% | 2,299 | 689 | 1,610 | 3,862 | 109,629 | 0.299696 | 0.151395 | 13.904482 | 2,299 | 0.505164 | 0.299696 |
+| Depth 3, leaf 500 | 5% | 5,773 | 1,092 | 4,681 | 3,459 | 106,558 | 0.189156 | 0.239947 | 40.426634 | 4,457 | 0.979345 | 0.245008 |
+| Depth 4, leaf 100 | 0.5% | 562 | 164 | 398 | 4,387 | 110,841 | 0.291815 | 0.036036 | 3.437257 | 562 | 0.123489 | 0.291815 |
+| Depth 4, leaf 100 | 1% | 1,143 | 372 | 771 | 4,179 | 110,468 | 0.325459 | 0.081740 | 6.658606 | 1,143 | 0.251154 | 0.325459 |
+| Depth 4, leaf 100 | 2% | 2,299 | 698 | 1,601 | 3,853 | 109,638 | 0.303610 | 0.153373 | 13.826755 | 2,299 | 0.505164 | 0.303610 |
+| Depth 4, leaf 100 | 5% | 5,773 | 1,192 | 4,581 | 3,359 | 106,658 | 0.206478 | 0.261920 | 39.563002 | 4,457 | 0.979345 | 0.267444 |
+| Depth 4, leaf 500 | 0.5% | 562 | 174 | 388 | 4,377 | 110,851 | 0.309609 | 0.038233 | 3.350894 | 562 | 0.123489 | 0.309609 |
+| Depth 4, leaf 500 | 1% | 1,143 | 322 | 821 | 4,229 | 110,418 | 0.281715 | 0.070754 | 7.090422 | 1,143 | 0.251154 | 0.281715 |
+| Depth 4, leaf 500 | 2% | 2,299 | 656 | 1,643 | 3,895 | 109,596 | 0.285341 | 0.144144 | 14.189481 | 2,299 | 0.505164 | 0.285341 |
+| Depth 4, leaf 500 | 5% | 5,773 | 1,175 | 4,598 | 3,376 | 106,641 | 0.203534 | 0.258185 | 39.709820 | 4,457 | 0.979345 | 0.263630 |
+
 ## Next
 
-1. Owner reviews and decides whether to merge the completed Phase 1 pull request; do not merge or tag without explicit instruction.
-2. After merge approval, begin Phase 2 with a stronger baseline and equal-capacity model comparison, including stability/ablation scrutiny of dominant masked-card associations.
-3. Keep final-test labels unopened and resolve model/capacity policy before any later frozen final-test evaluation.
+1. Run P2-T2's prespecified 16-configuration CPU LightGBM comparison when assigned; do not expand the frozen search.
+2. Continue to treat every output as a risk score and defer calibration fitting while retaining calibration assessment.
+3. Keep final-test labels unopened; no model or capacity is selected before P2-T4's evidence and explicit budget prerequisite.
 
 ## Open blockers
 
@@ -98,6 +130,11 @@ The written Phase 0 evidence gate was reviewed and merged through PR #4. It does
 
 ## Last checks
 
+- P2-T1 restored-input gate: both raw-file SHA-256 values matched `docs/DATA_INVENTORY.md`; `git check-ignore` matched `.gitignore:11:data/raw/` for both and `git ls-files` returned neither path.
+- P2-T1 smoke: `.venv\Scripts\python.exe -m pipeline.evaluate_tree --mode smoke` used 20,000 training rows (19,438 label 0 / 562 label 1) and 7,503 separate smoke rows. Stream / fit / evaluation took 1.158532 / 0.659972 / 1.302094 seconds. All four trees completed and the Phase 1 reference loaded; smoke outputs are isolated under ignored `artifacts/p2_t1_tree_smoke/`.
+- P2-T1 full: `.venv\Scripts\python.exe -m pipeline.evaluate_tree --mode full` used 354,324 training rows, 12,967 sparse features and 115,790 P-006 validation rows. Stream / fit / evaluation took 12.847385 / 16.892106 / 23.596207 seconds; available physical memory after those stages was 2,947,002,368 / 2,914,959,360 / 2,862,792,704 bytes. The preserved Phase 1 report loaded by hash and P2-T1 outputs were written separately under ignored `artifacts/p2_t1_tree_full/`.
+- P2-T1 final verification: `.venv\Scripts\python.exe -m unittest discover -s tests -v` ran 52 tests in 0.527 seconds (`OK`); focused compileall and `git diff --check` passed. All four trees and all five preserved Phase 1 rankers had exact shared review counts of 562 / 1,143 / 2,299 / 5,773. Blueprint SHA-256 remained `e5a09f0bb58feaa93be523e84c58a23b51d252dbffa373872caf723112f7e53b`; raw CSVs and P2-T1 artifacts remained ignored and untracked.
+- P2-T1 test-first: the new ceiling and tree test modules initially failed to import missing `evaluate_capacity_ceiling` and `pipeline.evaluate_tree`. After implementation, 3 ceiling tests and 3 tree tests passed. Before restoration, the first real smoke command failed only because `data/raw/train_transaction.csv` was absent and stopped before any source row or label access; after both restored hashes matched, the smoke and full runs above passed.
 - P1-T6 test-first: after adding the new acceptance imports, `.venv\Scripts\python.exe -m unittest discover -s tests -p test_training_contract.py -v` initially failed because `verify_saved_artifacts` did not exist. After implementation, 6 focused tests passed in 0.264 seconds. The new CSV integration test patches only fixture `SplitContract`/`CohortRule` bindings and calls the real streamer; it observes 3 train, 3 eligible-validation, 2 ineligible-validation and 0 final-test label-access calls.
 - P1-T6 working-tree verification: `.venv\Scripts\python.exe -m unittest discover -s tests -v` ran 46 tests in 0.394 seconds (`OK`); `.venv\Scripts\python.exe -m compileall -q core pipeline scripts tests` and `git diff --check` passed.
 - P1-T6 clean-checkout setup used `git worktree add --detach data/processed/p1-t6-clean f5c18a1`, a raw-data junction to the permitted ignored local source, `uv venv --python C:\Python314\python.exe .venv`, and `uv pip install --python .venv\Scripts\python.exe -r requirements.txt`. The offline install attempt failed closed because `cloudpickle` was not cached; the normal install produced exactly the seven requirements pins without changing the manifest.
