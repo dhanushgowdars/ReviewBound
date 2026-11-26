@@ -16,7 +16,7 @@
 
 ## P1-T3 — preprocessing and rule baseline
 
-- **Allowed files:** `pipeline/preprocess.py`, `core/rules.py`, `tests/test_preprocess.py`, `tests/test_rules.py`, `docs/PROGRESS.md`.
+- **Allowed files:** `pipeline/preprocess.py`, `core/rules.py`, `tests/test_preprocess.py`, `tests/test_rules.py`, `docs/PROGRESS.md`, and one minimal dependency manifest (`requirements.txt`) for the approved preprocessing stack.
 - **Acceptance:** encoders and imputers fit on train only; validation uses frozen transforms; fixed rule ranking is reproducible; tests cover missing identity and unseen categories.
 - **Out of scope:** LightGBM, calibration, final test tuning.
 
@@ -25,6 +25,12 @@
 - **Allowed files:** `pipeline/metrics.py`, `core/review_policy.py`, `tests/test_metrics.py`, `tests/test_review_policy.py`, `docs/PROGRESS.md`.
 - **Acceptance:** hand-computed fixture checks confusion matrix, precision, recall, false positives per 1,000, top-share daily capacity, deterministic ties; rules and ML use identical capacity; after-close batch allocation does not alter transaction scores.
 - **Out of scope:** presenting scenario costs as observed savings.
+
+## P1-T4a — approved complete-day evaluation cohort
+
+- **Allowed files:** `pipeline/cohort.py`, `tests/test_cohort.py`, `docs/DECISIONS.md`, `docs/PROPOSALS.md`, `docs/EVALUATION_CONTRACT.md`, `docs/phases/phase-1.md`, `docs/PROGRESS.md`.
+- **Acceptance:** preserve the frozen split boundaries and 354,324 / 118,108 / 118,108 counts; construct validation eligibility for days 102–140 (115,790 rows) and final-test eligibility for days 142–181 (112,780 rows) from transaction IDs and relative times only; reconcile excluded boundary-day counts exactly; filter IDs before label access; write an aggregate ignored manifest without row exports; tests cover boundary inclusion, whole-day membership, unchanged split assignment, reconciliation and pre-label filtering; real final-test labels remain unopened.
+- **Out of scope:** moving split boundaries, weakening the allocator's complete-day requirement, training, calibration, metric evaluation, opening final-test labels, or exporting raw rows.
 
 ## P1-T5 — logistic baseline and validation report
 

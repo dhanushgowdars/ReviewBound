@@ -1,6 +1,6 @@
 # P0-T4 retrospective evaluation contract
 
-**Status (26 November 2026): split and procedure specified; no model, validation, or final test has run.** Positive means the IEEE-CIS **dataset fraud label** `isFraud=1`, not every confirmed chargeback. Use the source hashes and aggregate inventory in [DATA_INVENTORY.md](DATA_INVENTORY.md). Amounts are dataset USD; `TransactionDT` is relative seconds.
+**Status (26 November 2026): split, complete-day evaluation cohorts and procedure specified; no model, validation, or final test has run.** Positive means the IEEE-CIS **dataset fraud label** `isFraud=1`, not every confirmed chargeback. Use the source hashes and aggregate inventory in [DATA_INVENTORY.md](DATA_INVENTORY.md). Amounts are dataset USD; `TransactionDT` is relative seconds.
 
 ## Frozen chronological cohort and split
 
@@ -13,6 +13,17 @@ Use the 590,540 labeled training transaction rows, with the optional identity le
 | Final test | `TransactionDT > 12,192,842` | 118,108 | 20% |
 
 The observed range is 86,400–15,811,131 relative seconds, a span of about 182 days. Both cut timestamps have one transaction, so no timestamp tie crosses a boundary. Recompute and assert the row counts, ordered boundaries, nonoverlap, and source hashes before any run; fail closed if the source changes. The competition's unlabeled test files are not this evaluation holdout. No period is assigned a calendar date.
+
+## Approved complete-day evaluation cohorts
+
+The frozen split boundaries and counts above do not move. Because both split cuts fall inside relative days, daily allocation and all evaluation calculations use deterministic complete-day subsets:
+
+| Period | Eligible rule | Eligible | Excluded from frozen period | Boundary-day reconciliation |
+| --- | --- | ---: | ---: | --- |
+| Validation | Days 102–140; `8,812,800 <= TransactionDT < 12,182,400` | 115,790 | 2,318 | Day 101: 1,892; day 141: 426; `115,790 + 1,892 + 426 = 118,108` |
+| Final test | Days 142–181; `12,268,800 <= TransactionDT < 15,724,800` | 112,780 | 5,328 | Day 141: 2,574; day 182: 2,754; `112,780 + 2,574 + 2,754 = 118,108` |
+
+Construct these cohorts from `TransactionID` and `TransactionDT` only and record the source hash, rules, counts and reconciliation in an aggregate manifest. Filter eligible IDs before loading or joining evaluation labels. Excluded rows retain their frozen split assignment and may contribute only as strictly earlier unlabeled transaction history. They do not enter selection, calibration fitting or assessment, model selection, metric denominators, score-wide metrics or day-block bootstrap samples. Report original, eligible and excluded counts together. Do not export row-level cohort membership.
 
 ## Labels and the 120-day delay
 
@@ -28,7 +39,7 @@ On validation, report the capacity grid `c ∈ {0.005, 0.01, 0.02, 0.05}` and co
 
 ## Metrics, uncertainty, and freeze
 
-At each capacity report period size, dataset-label prevalence, reviewed count, true positives (reviewed `isFraud=1`), false positives (reviewed `isFraud=0`), false negatives (unreviewed `isFraud=1`), true negatives, precision, recall, false positives per 1,000 transactions, and found/missed labeled cases. Also report average precision (PR AUC) on all frozen scores, score calibration by reliability bins and Brier score if interpreting scores as probabilities, and identity-present/missing slices. If calibration fails, call the output a **risk score**. Report proxy-history inclusion/exclusion and earlier rolling-window stability; compare rules and ML at identical daily capacity. Undefined metrics for a zero-denominator slice must be marked undefined, never zero-filled.
+At each capacity report the original frozen period size, eligible complete-day cohort size, excluded boundary-day counts, dataset-label prevalence on eligible rows, reviewed count, true positives (reviewed `isFraud=1`), false positives (reviewed `isFraud=0`), false negatives (unreviewed `isFraud=1`), true negatives, precision, recall, false positives per 1,000 eligible transactions, and found/missed labeled cases. Also report average precision (PR AUC) on eligible frozen scores, score calibration by reliability bins and Brier score if interpreting scores as probabilities, and identity-present/missing slices. If calibration fails, call the output a **risk score**. Report proxy-history inclusion/exclusion and earlier rolling-window stability; compare rules and ML on identical eligible IDs at identical daily capacity. Undefined metrics for a zero-denominator slice must be marked undefined, never zero-filled.
 
 Use a prespecified 95% day-block bootstrap for precision, recall, false positives per 1,000, and the rules-minus-model differences: resample relative days with replacement within the evaluation period, retain all rows from each sampled day, recalculate the statistics, and record seed, 2,000 draws, and percentile bounds. Report the number of unique days and any undefined replicate count. These intervals describe variation within this historical period, not production uncertainty or a guarantee. Use earlier rolling windows only for development stability, never to tune on the final test.
 
