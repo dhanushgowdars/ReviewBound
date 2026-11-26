@@ -16,7 +16,7 @@
 
 ## P1-T3 — preprocessing and rule baseline
 
-- **Allowed files:** `pipeline/preprocess.py`, `core/rules.py`, `tests/test_preprocess.py`, `tests/test_rules.py`, `docs/PROGRESS.md`.
+- **Allowed files:** `pipeline/preprocess.py`, `core/rules.py`, `tests/test_preprocess.py`, `tests/test_rules.py`, `docs/PROGRESS.md`, and one minimal dependency manifest (`requirements.txt`) for the approved preprocessing stack.
 - **Acceptance:** encoders and imputers fit on train only; validation uses frozen transforms; fixed rule ranking is reproducible; tests cover missing identity and unseen categories.
 - **Out of scope:** LightGBM, calibration, final test tuning.
 

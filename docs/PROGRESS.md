@@ -1,7 +1,7 @@
 # Progress
 
-**Phase:** 1 — reproducible evidence core. **Next task:** P1-T3 preprocessing and rule baseline. **Code status:** frozen temporal split and point-in-time feature builder implemented; no model run or final-test label inspection.
-**Working branch:** `phase1/evidence-core`. The owner chose one commit and push per Phase 1 task, with one PR at the phase gate; no PR is open for P1-T2.
+**Phase:** 1 — reproducible evidence core. **Next task:** P1-T4 equal-capacity evaluation metrics and review policy. **Code status:** frozen temporal split, point-in-time features, train-fitted preprocessing, and a fixed rule ranking implemented; no model run or final-test label inspection.
+**Working branch:** `phase1/evidence-core`. The owner chose one commit and push per Phase 1 task, with one PR at the phase gate; no PR is open for P1-T3.
 
 ## Done
 
@@ -25,10 +25,11 @@
 - PR #4 merged the Phase 0 branch into `main` as `8b0e2c202b18ca8c38b1a350cd005f44496ad80f`. A fresh fetch found clean local `main` equal to `origin/main` (`0 0`) before branching for Phase 1.
 - P1-T1 implemented `pipeline/split.py` and six meaningful split tests. The split uses only relative `TransactionDT`, keeps all equal-time rows in one period, checks the frozen source hash against the written inventory and split boundaries/counts against the evaluation contract, and writes only an aggregate manifest under ignored `data/processed/`. The permitted local run returned 354,324 train, 118,108 validation, and 118,108 final-test rows with disjoint time ranges. No real-file `isFraud` values were used or inspected. Task commit reference: `feat: add frozen temporal split manifest` on `phase1/evidence-core`.
 - P1-T2 implemented `core/features.py` with `FeatureReplay.process_timestamp(complete_group)` and `batch_features(rows)`. Both use the same current-row allowlist and strictly earlier transaction history for nonmissing `card1` and complete `(card1, addr1, P_emaildomain)` keys. A whole timestamp group scores against one history snapshot; batch output is returned in input order after deterministic time/ID ordering. Missing keys have missing history; a present key with no prior rows has count 0 and mean missing; prior missing amounts increment transaction count without affecting the observed-amount mean, while a real zero amount yields mean 0.0. Seven synthetic timeline tests passed. No labels, identity fields, raw time, or transaction IDs enter model features. Task commit reference: `feat: add point-in-time feature replay` on `phase1/evidence-core`.
+- P1-T3 implemented `fit_preprocessor(train_rows)` and a reusable `FittedPreprocessor.transform(rows)` using the P1-T2 current-field allowlist plus its four history fields. Numeric median imputation, standard scaling, all-column missing indicators, and one-hot category encoding are fitted on training vectors only; all-missing numeric training columns use a stable zero fill, and numeric-looking masked card/address values remain categorical. Unknown categories are ignored with the same output schema; extra labels, IDs, raw times, and identity fields are never read. Output is CSR sparse. `rank_rule(vector)` returns a deterministic amount-relative score and actual-value reasons, with proxy observed mean preferred over card1 observed mean and no fitted threshold. The owner permitted one dependency manifest; `requirements.txt` pins the seven packages actually installed into ignored `.venv` on Python 3.14.7, and the P1-T3 allowed-files line was amended accordingly. Task commit reference: `feat: add train-fitted preprocessing and rule baseline` on `phase1/evidence-core`.
 
 ## Next
 
-1. Implement train-only preprocessing and a reproducible rule baseline (`P1-T3`) on `phase1/evidence-core`, with a separate commit and push.
+1. Implement equal-capacity metrics and daily review policy (`P1-T4`) on `phase1/evidence-core`, with a separate commit and push.
 2. Keep Phase 1 validation work separate from the unopened final test and request one PR at the Phase 1 gate.
 
 ## Open blockers
@@ -69,6 +70,8 @@ The written Phase 0 evidence gate was reviewed and merged through PR #4. It does
 - P1-T1 `python -m pipeline.split`: wrote `data/processed/split_manifest.json`; source SHA-256 `3a5c83ab6b3cc13dcabe5ffa9f522307fd5f7f7b6e6f6a60c32284ca6283d642`, cutoffs 8,745,772 / 12,192,842, counts 354,324 / 118,108 / 118,108, and disjoint relative-time ranges. No row-level output.
 - P1-T1 `python -m unittest discover -s tests -v`: all 9 repository tests passed. Blueprint checksum matched; both raw CSVs and the split manifest matched `.gitignore` and were untracked.
 - P1-T2 test-first check: `python -m unittest discover -s tests -p test_feature_timeline.py -v` initially failed to import the missing `core.features` module; after implementation, all 7 timeline tests passed (`OK`). `python -m unittest discover -s tests -v`: all 16 repository tests passed (`OK`). Tests use synthetic in-memory rows only; no final-test labels were opened.
+- P1-T3 test-first checks failed to import the missing `core.rules` module and missing SciPy dependency before implementation. `python -m venv .venv` could not complete `ensurepip` on this Windows machine; `uv venv --allow-existing --python C:\Python314\python.exe .venv` succeeded with a local cache. The sandbox proxy blocked the first package fetch; the approved retry installed only into `.venv`. `uv pip freeze --python .venv\Scripts\python.exe` matched all seven pins in `requirements.txt`.
+- P1-T3 `.venv\Scripts\python.exe -m unittest discover -s tests -p test_preprocess.py -v`: 4 tests, `OK`; `.venv\Scripts\python.exe -m unittest discover -s tests -p test_rules.py -v`: 4 tests, `OK`; `.venv\Scripts\python.exe -m unittest discover -s tests -v`: all 24 repository tests, `OK`. These use synthetic rows only; no model was trained and no final-test labels were opened.
 - P0-T1 remote is configured as `origin` at `https://github.com/dhanushgowdars/ReviewBound.git`; P0-T1a was merged through PR #1.
 - Phase 0 and 1 task files exist; each task has allowed files, acceptance checks and out-of-scope items.
 - The inventory report uses real permitted files; the three unit tests still use synthetic fixtures. No integration checks have run.
