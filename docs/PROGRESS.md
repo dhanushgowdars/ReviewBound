@@ -1,7 +1,7 @@
 # Progress
 
-**Phase:** 0 — feasibility. **Next task:** P0-T4 feature and evaluation contracts. **Code status:** aggregate inventory script ran on permitted local training files; no model run.
-**Task branch:** `phase0/real-data-inventory` (P0-T3 aggregate report; do not merge without review).
+**Phase:** 0 — feasibility documentation ready for phase-gate review. **Next:** one owner-reviewed Phase 0 PR when requested. **Code status:** real-data inventory and written feature/evaluation contracts; no model run or Test Mode event receipt.
+**Working branch:** `phase0/finish-feasibility`. The owner approved one branch for the remaining Phase 0 tasks, with a separate commit and push per task and one PR at the phase gate. This overrides the earlier task-branch default; do not open or merge the PR yet.
 
 ## Done
 
@@ -18,16 +18,33 @@
 - P0-T2 access gate passed as of 26 November 2026: the owner reports accepting the IEEE-CIS terms through Kaggle's Late Submission flow, and both required training CSV paths exist locally. Both are ignored and untracked. No CSV contents were opened in this task. Task commit reference: `docs: record IEEE-CIS data access gate` on `phase0/data-access-gate`.
 - PR #2 was merged into `main` as `47a2b8f748482a08fa6214d8ee674c0915822e79`. A fresh fetch found local `main` and `origin/main` identical before branching for P0-T3.
 - P0-T3 real-data inventory completed on 26 November 2026 with the existing script. The ignored local manifest reports 590,540 transaction rows, 144,233 identity rows, 446,307 transactions without identity (75.576%), and 20,663 rows with the dataset fraud label. Source hashes, schema, join counts, and relative time bounds are in `docs/DATA_INVENTORY.md`. No raw rows or credentials were committed. Task commit reference: `docs: record real IEEE-CIS inventory` on `phase0/real-data-inventory`.
+- PR #3 was merged into `main` as `56aabd41134ec0321ceb3061380d5aff50d8030c`. A fresh fetch showed clean local `main` equal to `origin/main` (`0 0`) before branching for P0-T4.
+- P0-T4 defined scoring-time provenance, allowed fields, missing-identity and time-tie rules, chronological 60/20/20 boundaries, daily review policy, equal-capacity evaluation, uncertainty, and a frozen final-test procedure in `docs/FEATURE_CONTRACT.md` and `docs/EVALUATION_CONTRACT.md`. A read-only `TransactionDT` aggregate scan found cuts at 8,745,772 and 12,192,842 relative seconds (354,324 / 118,108 / 118,108 rows). The 120-day negative-label window makes this a retrospective benchmark, not a historical live-training claim. Task commit reference: `docs: define Phase 0 feature and evaluation contracts` on `phase0/finish-feasibility`.
+- At the owner's request, recorded Buildathon participant lessons in `docs/PROPOSALS.md`: merchant-impact wording within F8/F10, a required F11 graceful-failure walkthrough example with an audit record, and rehearsal of a missed case and unnecessary review with evidence limits. Return-risk modeling, real abuse-ring claims from masked fields, and Slack alerts remain deferred proposals, not added features. Documentation commit reference: `docs: retain Buildathon feedback lessons` on `phase0/finish-feasibility`.
+- P0-T5: the owner confirmed on 26 November 2026 that Test Mode is enabled and the API keys, Webhooks, and Capture and refund settings links are visible in the dashboard. Current official Razorpay webhook setup and endpoint restrictions were checked and recorded in `docs/RAZORPAY_TEST_MODE.md`. This verifies settings access, not key values, capture policy, webhook setup, or event handling. Task commit reference: `docs: record Test Mode feasibility boundary` on `phase0/finish-feasibility`.
 
 ## Next
 
-1. Write the feature and evaluation contracts using the observed schema and relative time range (`P0-T4`).
-2. Verify account-specific Test Mode prerequisites (`P0-T5`).
+1. Keep `phase0/finish-feasibility` unmerged until the owner requests the single Phase 0 gate PR and reviews the documented limits.
+2. In a later F11 task, verify a selected Test Mode capture policy, accepted public endpoint, configured webhook, test transaction, signature check, and received event without exposing credentials.
 
 ## Open blockers
 
-- No model training or evaluation has run. The feature/split/evaluation contracts remain to be written in P0-T4.
-- Razorpay account-specific Test Mode access, capture settings and a reachable webhook have not been verified.
+- No model training or evaluation has run. The owner's analyst budget, acceptable false-positive load, and cost assumptions have not been supplied, so the final operating capacity remains unresolved and must be frozen on validation before final test.
+- The dataset has eventual labels but no per-row report or label-availability times. A 120-day negative-label rule cannot establish historical training-label availability; no prospective or live-retraining result may be claimed from this retrospective split.
+- Test Mode dashboard access is confirmed, but no key value, selected capture policy, accepted public endpoint, configured webhook, test order/payment, or received event has been verified. F11 integration correctness remains unproven.
+
+## Phase 0 gate assessment
+
+| Written criterion | Assessment |
+| --- | --- |
+| Remote repository contains exact blueprint and Phase 0 artifacts | Exact blueprint checksum verified; artifacts are on `phase0/finish-feasibility` after the P0-T5 push. Owner review and merge to `main` remain pending. |
+| Permitted dataset access confirmed or blocked explicitly | Confirmed by owner and local ignored-file checks (P0-T2). |
+| Data inventory reproducible | Real aggregate run, source hashes, consistent counts, and three fixture tests (P0-T3). |
+| Feature/evaluation contracts reviewable | Written with relative split boundaries and the 120-day label-availability limit (P0-T4); analyst capacity and costs remain unresolved for later selection. |
+| Test Mode boundary documented | P0-T5 note distinguishes settings access from unverified webhook and payment behavior; no fraud ground truth or pre-capture claim. |
+
+The written Phase 0 evidence gate is ready for owner review on this branch once P0-T5 is pushed. It does not establish a working F11 adapter or authorize a claim of live payment intervention.
 
 ## Last checks
 
@@ -41,6 +58,10 @@
 - P0-T2 `git check-ignore -v -- data/raw/train_transaction.csv data/raw/train_identity.csv`: both matched `.gitignore:11:data/raw/`; `git ls-files --` for those paths returned no output; `git status --short` was empty before documentation edits.
 - P0-T3 `python scripts/inspect_dataset.py --transactions data/raw/train_transaction.csv --identity data/raw/train_identity.csv --output data/processed/inventory.json`: succeeded, writing aggregate JSON under ignored `data/processed/`. Label, join, identity, fraction, and time-bound consistency checks all returned `True`.
 - P0-T3 `python -m unittest discover -s tests -p test_dataset_inventory.py -v`: three synthetic fixture tests passed normally.
+- P0-T4 read-only `TransactionDT` count scan: 590,540 rows, 573,349 distinct timestamps, input order monotonic; first cumulative 60% and 80% cuts were `(8,745,772, 354,324)` and `(12,192,842, 472,432)`. At the final-test cut, 86,931 training rows were at least 120 relative days old; at the validation cut, none were.
+- Before the feedback documentation edit, `git fetch origin phase0/finish-feasibility` and `git rev-list --left-right --count phase0/finish-feasibility...origin/phase0/finish-feasibility` showed `0 0`, with a clean worktree.
+- P0-T5 official [webhook setup](https://razorpay.com/docs/webhooks/setup-edit-payments), [overview](https://razorpay.com/docs/webhooks), and [validation/test guidance](https://razorpay.com/docs/webhooks/validate-test) checked on 26 November 2026: public URL, ports 80/443, direct localhost rejected, and blocked endpoint domains documented. No account configuration or payment action was performed.
+- P0-T5 `python -m unittest discover -s tests -p test_dataset_inventory.py -v`: 3 tests passed (`OK`); blueprint SHA-256 matched `docs/blueprint.sha256`; `git diff --check` passed, with only `docs/RAZORPAY_TEST_MODE.md` and `docs/PROGRESS.md` changed.
 - P0-T1 remote is configured as `origin` at `https://github.com/dhanushgowdars/ReviewBound.git`; P0-T1a was merged through PR #1.
 - Phase 0 and 1 task files exist; each task has allowed files, acceptance checks and out-of-scope items.
 - The inventory report uses real permitted files; the three unit tests still use synthetic fixtures. No integration checks have run.
