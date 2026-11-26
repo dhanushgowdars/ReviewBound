@@ -1,10 +1,11 @@
 # Progress
 
-**Phase:** 2 — model improvement and policy evidence. **Next task:** P2-T2 bounded CPU LightGBM comparison. **Code status:** P2-T1 shallow-tree references and daily capacity ceilings are implemented and evaluated on P-006 validation; no final model or operating capacity is selected. Final-test labels remain unopened.
+**Phase:** 2 — model improvement and policy evidence. **Next task:** P2-T3 rolling-origin checks and feature ablations. **Code status:** P2-T2 completed the prespecified 16-configuration CPU LightGBM search, chronological training-tail selection, full-training refit and equal-capacity validation; no final model or operating capacity is selected. Final-test labels remain unopened.
 **Working branch:** `phase2/model-improvement`. Use one commit per Phase 2 task and one pull request at the phase gate.
 
 ## Done
 
+- P2-T2 pinned CPU `lightgbm==4.6.0` while preserving all existing requirements. The chronological search used a 283,459-row prefix and 70,865-row tail with the timestamp boundary `6,918,131 < 6,918,138`; search preprocessing fit the prefix only. All 16 prespecified configurations completed and were retained. The frozen tail-AP rule selected 31 leaves, depth 8, learning rate 0.07 and `min_child_samples=100` at 626 iterations (tail AP `0.19258062096864453`). Preprocessing and the model were then refit on all 354,324 training rows using exactly 626 estimators, with no validation-label input to search, preprocessing, stopping or refit. On P-006 validation the risk score reached AP `0.24563781686773736` and uncalibrated Brier `0.03331202661047502`; this does not select a final model or establish calibration. Saved artifacts reloaded 115,790 scores with maximum absolute difference `0.0` at `rtol=0`, `atol=1e-12`.
 - P2-T1 trained exactly four sparse shallow-tree references (`max_depth={3,4}` × `min_samples_leaf={100,500}`, seed `20261126`, Gini, `class_weight=None`) after fitting the existing preprocessor only on 354,324 training rows. All used the P-006 115,790-row validation cohort and shared allocator at the Phase 1 capacity grid. The new label-aware oracle ceiling runs only after each queue is frozen, validates exact daily slot counts, and reports ceiling recall plus actual-found / maximum-found. Smoke and full artifacts are separate from Phase 1 under ignored `artifacts/p2_t1_tree_*`; the full report embeds the preserved Phase 1 aggregate reference without overwriting it. No final model/capacity selection, LightGBM run or final-test label access occurred.
 - The restored raw inputs were verified before P2-T1 resumed: transaction SHA-256 `3a5c83ab6b3cc13dcabe5ffa9f522307fd5f7f7b6e6f6a60c32284ca6283d642` and identity SHA-256 `b63c725d8377be90a995268d97f347c17d456b95db45807adcf9f59cd603c37c`, both matching `docs/DATA_INVENTORY.md`; both remain ignored and untracked.
 - Phase 2 planning began from clean `main` at `d9cbc014204912492d78a426e50846d6a3595c2c`, exactly matching `origin/main` after Phase 1 PR #5 merged. `docs/phases/phase-2.md` freezes five bounded tasks, the four-tree reference, the 16-configuration CPU LightGBM search, chronological training-tail early stopping/refit protocol, exact rolling folds and ablations, paired-day selection evidence, budget prerequisite, calibration boundary and stop rule before experiments run.
@@ -104,9 +105,43 @@ These are additional retrospective **validation risk-score** references on the s
 | Depth 4, leaf 500 | 2% | 2,299 | 656 | 1,643 | 3,895 | 109,596 | 0.285341 | 0.144144 | 14.189481 | 2,299 | 0.505164 | 0.285341 |
 | Depth 4, leaf 500 | 5% | 5,773 | 1,175 | 4,598 | 3,376 | 106,641 | 0.203534 | 0.258185 | 39.709820 | 4,457 | 0.979345 | 0.263630 |
 
+## P2-T2 LightGBM search and validation results
+
+The search below ran only on the chronological training prefix/tail. Every configuration used CPU GBDT, binary objective, average-precision early stopping, at most 2,000 estimators, patience 100, four threads, seed `20261126` for all LightGBM seeds, `subsample=1`, `colsample_bytree=1`, no class weighting, deterministic mode and forced column-wise learning.
+
+| Leaves | Depth | Learning rate | Min child | Status | Best iteration | Tail AP |
+| ---: | ---: | ---: | ---: | --- | ---: | ---: |
+| 15 | 4 | 0.03 | 100 | OK | 693 | 0.180544903 |
+| 15 | 4 | 0.03 | 500 | OK | 323 | 0.180919778 |
+| 15 | 4 | 0.07 | 100 | OK | 523 | 0.181478951 |
+| 15 | 4 | 0.07 | 500 | OK | 188 | 0.181668308 |
+| 15 | 8 | 0.03 | 100 | OK | 491 | 0.181847803 |
+| 15 | 8 | 0.03 | 500 | OK | 194 | 0.187384433 |
+| 15 | 8 | 0.07 | 100 | OK | 209 | 0.182113740 |
+| 15 | 8 | 0.07 | 500 | OK | 133 | 0.188855468 |
+| 31 | 4 | 0.03 | 100 | OK | 59 | 0.166295965 |
+| 31 | 4 | 0.03 | 500 | OK | 356 | 0.179475939 |
+| 31 | 4 | 0.07 | 100 | OK | 202 | 0.176167015 |
+| 31 | 4 | 0.07 | 500 | OK | 132 | 0.178704060 |
+| 31 | 8 | 0.03 | 100 | OK | 261 | 0.185583835 |
+| 31 | 8 | 0.03 | 500 | OK | 193 | 0.180021055 |
+| **31** | **8** | **0.07** | **100** | **Selected** | **626** | **0.192580621** |
+| 31 | 8 | 0.07 | 500 | OK | 176 | 0.180619728 |
+
+The refitted candidate remains an uncalibrated **risk score**. The P-006 validation cohort contains 4,551 positive and 111,239 negative dataset labels; AP is `0.24563781686773736`, Brier is `0.03331202661047502`, and the prevalence-only Brier reference is `0.03775911473639994`.
+
+| Capacity | Reviewed | TP | FP | FN | TN | Precision | Recall | FP / 1,000 | Maximum found | Ceiling recall | Actual / maximum |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.5% | 562 | 290 | 272 | 4,261 | 110,967 | 0.516014 | 0.063722 | 2.349080 | 562 | 0.123489 | 0.516014 |
+| 1% | 1,143 | 542 | 601 | 4,009 | 110,638 | 0.474191 | 0.119095 | 5.190431 | 1,143 | 0.251154 | 0.474191 |
+| 2% | 2,299 | 869 | 1,430 | 3,682 | 109,809 | 0.377990 | 0.190947 | 12.349944 | 2,299 | 0.505164 | 0.377990 |
+| 5% | 5,773 | 1,558 | 4,215 | 2,993 | 107,024 | 0.269877 | 0.342342 | 36.402107 | 4,457 | 0.979345 | 0.349562 |
+
+The preserved Phase 1 and P2-T1 reports loaded by hash. LightGBM has higher AP and recall at every reported capacity than those references, but greater complexity is not retained until P2-T3 stability/ablation and P2-T4 paired-day evidence and budget requirements are satisfied.
+
 ## Next
 
-1. Run P2-T2's prespecified 16-configuration CPU LightGBM comparison when assigned; do not expand the frozen search.
+1. Run P2-T3's prespecified rolling-origin checks, exact feature ablations and identity-present/missing evaluation slices when assigned.
 2. Continue to treat every output as a risk score and defer calibration fitting while retaining calibration assessment.
 3. Keep final-test labels unopened; no model or capacity is selected before P2-T4's evidence and explicit budget prerequisite.
 
@@ -130,6 +165,11 @@ The written Phase 0 evidence gate was reviewed and merged through PR #4. It does
 
 ## Last checks
 
+- P2-T2 final verification: `.venv\Scripts\python.exe -m unittest discover -s tests -p test_lightgbm_contract.py` ran 7 tests in 0.058 seconds (`OK`); `.venv\Scripts\python.exe -m unittest discover -s tests` ran all 59 repository tests in 0.616 seconds (`OK`). Focused `compileall` and `git diff --check` passed. The blueprint SHA-256 remained `e5a09f0bb58feaa93be523e84c58a23b51d252dbffa373872caf723112f7e53b`; only the five P2-T2-authorized files changed, and raw CSVs plus smoke/full artifacts remained ignored and untracked.
+- P2-T2 input/dependency gate: branch `phase2/model-improvement` began clean and synchronized (`0 0`). Transaction and identity SHA-256 values matched `docs/DATA_INVENTORY.md`; both raw paths remained ignored and untracked. `lightgbm==4.6.0` was installed into ignored `.venv`, preserving the other seven pins.
+- P2-T2 test-first: `.venv\Scripts\python.exe -m unittest discover -s tests -p test_lightgbm_contract.py -v` initially failed because `pipeline.train_lightgbm` did not exist. After implementation, the focused tests cover the complete timestamp boundary, prefix-only preprocessing, exactly 16 unique configurations, deterministic AP/tie selection, all-row refit at the selected iteration count, absence of validation labels from the training interface, and fail-closed final-test label access.
+- P2-T2 smoke: `.venv\Scripts\python.exe -m pipeline.evaluate_lightgbm --mode smoke` ran all 16 configurations with zero failures on a 16,000-row prefix / 4,000-row tail, selected 15 leaves / depth 8 / rate 0.07 / min child 100 at 477 iterations, and refit on all 20,000 smoke-training rows. Stream / search / refit / evaluation took 1.163891 / 4.814518 / 0.646195 / 0.564676 seconds. Reloaded artifacts reproduced all 7,503 smoke risk scores exactly.
+- P2-T2 full: `.venv\Scripts\python.exe -m pipeline.evaluate_lightgbm --mode full` ran all 16 configurations with zero failures on the frozen 283,459-prefix / 70,865-tail split, selected the configuration and 626 iterations recorded above, refit on 354,324 rows and evaluated 115,790 P-006 rows. Stream / search / refit / evaluation took 12.795150 / 63.711627 / 11.592714 / 9.768211 seconds; available physical memory after those stages was 3,475,918,848 / 3,471,052,800 / 3,477,393,408 / 3,423,055,872 bytes. Reloaded artifacts reproduced all validation scores with maximum difference `0.0`.
 - P2-T1 restored-input gate: both raw-file SHA-256 values matched `docs/DATA_INVENTORY.md`; `git check-ignore` matched `.gitignore:11:data/raw/` for both and `git ls-files` returned neither path.
 - P2-T1 smoke: `.venv\Scripts\python.exe -m pipeline.evaluate_tree --mode smoke` used 20,000 training rows (19,438 label 0 / 562 label 1) and 7,503 separate smoke rows. Stream / fit / evaluation took 1.158532 / 0.659972 / 1.302094 seconds. All four trees completed and the Phase 1 reference loaded; smoke outputs are isolated under ignored `artifacts/p2_t1_tree_smoke/`.
 - P2-T1 full: `.venv\Scripts\python.exe -m pipeline.evaluate_tree --mode full` used 354,324 training rows, 12,967 sparse features and 115,790 P-006 validation rows. Stream / fit / evaluation took 12.847385 / 16.892106 / 23.596207 seconds; available physical memory after those stages was 2,947,002,368 / 2,914,959,360 / 2,862,792,704 bytes. The preserved Phase 1 report loaded by hash and P2-T1 outputs were written separately under ignored `artifacts/p2_t1_tree_full/`.
