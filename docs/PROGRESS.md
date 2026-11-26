@@ -1,7 +1,7 @@
 # Progress
 
-**Phase:** 0 — feasibility. **Next task:** P0-T4 feature and evaluation contracts. **Code status:** aggregate inventory script ran on permitted local training files; no model run.
-**Task branch:** `phase0/real-data-inventory` (P0-T3 aggregate report; do not merge without review).
+**Phase:** 0 — feasibility. **Next task:** P0-T5 Test Mode boundary check. **Code status:** real-data inventory and written feature/evaluation contracts; no model run.
+**Working branch:** `phase0/finish-feasibility`. The owner approved one branch for the remaining Phase 0 tasks, with a separate commit and push per task and one PR at the phase gate. This overrides the earlier task-branch default; do not open or merge the PR yet.
 
 ## Done
 
@@ -18,15 +18,17 @@
 - P0-T2 access gate passed as of 26 November 2026: the owner reports accepting the IEEE-CIS terms through Kaggle's Late Submission flow, and both required training CSV paths exist locally. Both are ignored and untracked. No CSV contents were opened in this task. Task commit reference: `docs: record IEEE-CIS data access gate` on `phase0/data-access-gate`.
 - PR #2 was merged into `main` as `47a2b8f748482a08fa6214d8ee674c0915822e79`. A fresh fetch found local `main` and `origin/main` identical before branching for P0-T3.
 - P0-T3 real-data inventory completed on 26 November 2026 with the existing script. The ignored local manifest reports 590,540 transaction rows, 144,233 identity rows, 446,307 transactions without identity (75.576%), and 20,663 rows with the dataset fraud label. Source hashes, schema, join counts, and relative time bounds are in `docs/DATA_INVENTORY.md`. No raw rows or credentials were committed. Task commit reference: `docs: record real IEEE-CIS inventory` on `phase0/real-data-inventory`.
+- PR #3 was merged into `main` as `56aabd41134ec0321ceb3061380d5aff50d8030c`. A fresh fetch showed clean local `main` equal to `origin/main` (`0 0`) before branching for P0-T4.
+- P0-T4 defined scoring-time provenance, allowed fields, missing-identity and time-tie rules, chronological 60/20/20 boundaries, daily review policy, equal-capacity evaluation, uncertainty, and a frozen final-test procedure in `docs/FEATURE_CONTRACT.md` and `docs/EVALUATION_CONTRACT.md`. A read-only `TransactionDT` aggregate scan found cuts at 8,745,772 and 12,192,842 relative seconds (354,324 / 118,108 / 118,108 rows). The 120-day negative-label window makes this a retrospective benchmark, not a historical live-training claim. Task commit reference: `docs: define Phase 0 feature and evaluation contracts` on `phase0/finish-feasibility`.
 
 ## Next
 
-1. Write the feature and evaluation contracts using the observed schema and relative time range (`P0-T4`).
-2. Verify account-specific Test Mode prerequisites (`P0-T5`).
+1. Verify account-specific Test Mode prerequisites (`P0-T5`) and complete the remaining Phase 0 gate on this branch.
 
 ## Open blockers
 
-- No model training or evaluation has run. The feature/split/evaluation contracts remain to be written in P0-T4.
+- No model training or evaluation has run. The owner's analyst budget, acceptable false-positive load, and cost assumptions have not been supplied, so the final operating capacity remains unresolved and must be frozen on validation before final test.
+- The dataset has eventual labels but no per-row report or label-availability times. A 120-day negative-label rule cannot establish historical training-label availability; no prospective or live-retraining result may be claimed from this retrospective split.
 - Razorpay account-specific Test Mode access, capture settings and a reachable webhook have not been verified.
 
 ## Last checks
@@ -41,6 +43,7 @@
 - P0-T2 `git check-ignore -v -- data/raw/train_transaction.csv data/raw/train_identity.csv`: both matched `.gitignore:11:data/raw/`; `git ls-files --` for those paths returned no output; `git status --short` was empty before documentation edits.
 - P0-T3 `python scripts/inspect_dataset.py --transactions data/raw/train_transaction.csv --identity data/raw/train_identity.csv --output data/processed/inventory.json`: succeeded, writing aggregate JSON under ignored `data/processed/`. Label, join, identity, fraction, and time-bound consistency checks all returned `True`.
 - P0-T3 `python -m unittest discover -s tests -p test_dataset_inventory.py -v`: three synthetic fixture tests passed normally.
+- P0-T4 read-only `TransactionDT` count scan: 590,540 rows, 573,349 distinct timestamps, input order monotonic; first cumulative 60% and 80% cuts were `(8,745,772, 354,324)` and `(12,192,842, 472,432)`. At the final-test cut, 86,931 training rows were at least 120 relative days old; at the validation cut, none were.
 - P0-T1 remote is configured as `origin` at `https://github.com/dhanushgowdars/ReviewBound.git`; P0-T1a was merged through PR #1.
 - Phase 0 and 1 task files exist; each task has allowed files, acceptance checks and out-of-scope items.
 - The inventory report uses real permitted files; the three unit tests still use synthetic fixtures. No integration checks have run.
