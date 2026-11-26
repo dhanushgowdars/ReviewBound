@@ -6,7 +6,7 @@ The blueprint remains authoritative. Add proposals here with the problem, eviden
 | --- | --- | --- | --- |
 | P-001 | Add an evidence-sufficiency indicator and measure performance on records with missing identity data. | Validation results by missing-identity cohort; demonstrable reviewer action. | Proposed only; do not build without owner acceptance. |
 | P-002 | Rename public-facing product from the working name ChargeShield. | Owner's preferred name plus a basic collision check; no code work depends on the name. | Accepted as ReviewBound; recorded in D-005. |
-| P-006 | Evaluate daily-capacity policies only on complete relative days inside each frozen split period. | Aggregate `TransactionDT` counts at both split boundaries and the source endpoint; owner acceptance before P1-T5 evaluation. | Proposed for review; do not train or evaluate until resolved. |
+| P-006 | Evaluate daily-capacity policies only on complete relative days inside each frozen split period. | Aggregate `TransactionDT` counts at both split boundaries and the source endpoint. | Accepted by owner; recorded as D-007 and implemented in P1-T4a. |
 
 ## P-006 — complete-day evaluation within the frozen split
 
@@ -22,7 +22,7 @@ The frozen split is row-based at distinct timestamps, while the review allocator
 
 Allocating the validation fragment of day 101 or either fragment of day 141 would calculate capacity from less than that day's full volume. Combining a day across periods would contaminate period isolation. Passing day 182 to the allocator would require an unsupported `closed_before=15,811,200` attestation unless separate source evidence establishes that observation continued through that boundary.
 
-### Recommended reproducible policy
+### Approved reproducible policy
 
 Keep the frozen split rules and membership unchanged. Derive a separate complete-day evaluation cohort for each period:
 
@@ -37,7 +37,7 @@ Excluded rows remain in their original train, validation or final-test split. Th
 
 Every evaluation manifest and report should show the frozen split count, eligible count and day range, excluded count by reason and relative day, and reconciliation back to the frozen count. For validation that is `115,790 + 1,892 + 426 = 118,108`; for final test it is `112,780 + 2,574 + 2,754 = 118,108`. Report exclusions as cohort construction, not model failures, and do not calculate label rates for excluded final-test rows.
 
-This policy reduces the reported evaluation cohorts while preserving the existing frozen split: validation excludes 2,318 rows (1.963%) and final test excludes 5,328 rows (4.511%). It requires an explicit owner decision because the current evaluation contract states split-wide period sizes but does not define a complete-day metric subset. If authoritative source-window evidence later proves observation through relative second 15,811,199, day 182 could be proposed for inclusion before the final-test freeze; it must not be added silently after labels or results are inspected.
+This policy reduces the reported evaluation cohorts while preserving the existing frozen split: validation excludes 2,318 rows (1.963%) and final test excludes 5,328 rows (4.511%). The owner accepted this policy as D-007 before P1-T5. Any later change, including adding day 182, requires a new owner decision and must not be made after labels or results are inspected.
 
 ## Buildathon participant lessons retained at the owner's request
 
