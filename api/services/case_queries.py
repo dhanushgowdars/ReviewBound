@@ -107,6 +107,14 @@ class CaseQueryService:
             **event, "recommendation_id": row[1], "daily_rank": row[9],
             "daily_capacity": row[10], "selection_reason": row[11],
             "explanation_version": row[12],
+            "attached_explanation_version": row[22],
+            "explanation": None if row[22] is None else {
+                "explanation_version": row[22], "base_value": row[23],
+                "raw_margin": row[24], "reconciliation_error": row[25],
+                "groups": row[26], "top_positive": row[27],
+                "top_negative": row[28], "interpretation": row[29],
+                "content_digest": row[30],
+            },
         }
 
     def list_events(self, replay_id: UUID, limit: int, offset: int) -> Page:
@@ -141,7 +149,11 @@ class CaseQueryService:
                cr.daily_rank, cr.daily_capacity, cr.selection_reason,
                cr.explanation_version, sr.source_hash, sr.feature_version,
                sr.feature_hash, sr.preprocessor_version, sr.preprocessor_hash,
-               sr.model_version, sr.model_hash, pv.policy_name, pv.policy_hash
+               sr.model_version, sr.model_hash, pv.policy_name, pv.policy_hash,
+               me.explanation_version, me.base_value, me.raw_margin,
+               me.reconciliation_error, me.grouped_contributions,
+               me.top_positive, me.top_negative, me.interpretation,
+               me.content_digest
           FROM case_recommendations cr
           JOIN replay_transactions rt
             ON rt.replay_id = cr.replay_id AND rt.transaction_id = cr.transaction_id
@@ -152,6 +164,18 @@ class CaseQueryService:
             ON pv.replay_id = cr.replay_id
            AND pv.policy_version_id = cr.policy_version_id
           JOIN replay_runs rr ON rr.replay_id = cr.replay_id
+          LEFT JOIN LATERAL (
+              SELECT explanation_version, base_value, raw_margin,
+                     reconciliation_error, grouped_contributions,
+                     top_positive, top_negative, interpretation, content_digest,
+                     created_at
+                FROM model_explanations
+               WHERE replay_id=cr.replay_id
+                 AND recommendation_id=cr.recommendation_id
+                 AND score_id=cr.score_id
+               ORDER BY created_at DESC, explanation_version DESC
+               LIMIT 1
+          ) me ON TRUE
          WHERE cr.replay_id = %s
            AND (SELECT max(day_events.event_ordinal)
                   FROM replay_transactions day_events

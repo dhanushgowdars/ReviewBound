@@ -86,6 +86,26 @@ class EventPage(ApiModel):
     items: list[EventResponse]
 
 
+class GroupContributionResponse(ApiModel):
+    group: str
+    display_name: str
+    contribution: float
+    actual_value: str | int | float | None
+    missing: bool
+
+
+class ModelExplanationResponse(ApiModel):
+    explanation_version: str
+    base_value: float
+    raw_margin: float
+    reconciliation_error: float
+    groups: list[GroupContributionResponse]
+    top_positive: list[GroupContributionResponse]
+    top_negative: list[GroupContributionResponse]
+    interpretation: str
+    content_digest: str
+
+
 class CaseResponse(ApiModel):
     replay_id: UUID
     recommendation_id: UUID
@@ -101,6 +121,8 @@ class CaseResponse(ApiModel):
     daily_capacity: int
     selection_reason: str
     explanation_version: str
+    attached_explanation_version: str | None
+    explanation: ModelExplanationResponse | None
     provenance: Provenance
     context: str = "IEEE-CIS historical replay"
 

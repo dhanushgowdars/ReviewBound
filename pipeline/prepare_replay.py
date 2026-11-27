@@ -10,9 +10,12 @@ from hashlib import sha256
 import json
 from pathlib import Path
 from typing import Protocol
+from uuid import UUID
 
 from api.model_runtime import FrozenModelRuntime, sha256_file
+from api.repositories.explanations import ExplanationRecord, ExplanationRepository
 from api.repositories.replay import PersistedReplay, persist_snapshot
+from core.explanations import explain_vectors
 from core.features import ALLOWED_CURRENT_FIELDS, FeatureReplay
 from core.review_policy import POLICY_VERSION, allocate_daily
 
@@ -108,6 +111,18 @@ class Provenance:
     policy_hash: str
 
 
+@dataclass(frozen=True)
+class ExplanationPreparationResult:
+    replay_id: UUID
+    offset: int
+    limit: int | None
+    total: int
+    inserted: int
+    existing: int
+    ordered_digest: str
+    maximum_reconciliation_error: float
+
+
 def _integer(value: object, name: str) -> int:
     if isinstance(value, bool):
         raise ValueError(f"{name} must be integer text")
@@ -199,6 +214,184 @@ def _csv_rows(path: Path) -> Iterator[Mapping[str, object]]:
             if len(raw) != len(header):
                 raise ValueError("malformed transaction CSV row")
             yield RequiredRow(raw)
+
+
+def _csv_permitted_rows(path: Path) -> Iterator[Mapping[str, object]]:
+    """Read only identifiers, time and permitted model fields; no outcome column."""
+    required = ("TransactionID", "TransactionDT") + ALLOWED_CURRENT_FIELDS
+    with Path(path).open("r", newline="", encoding="utf-8-sig") as handle:
+        reader = csv.reader(handle)
+        header = next(reader, None)
+        if header is None or any(header.count(name) != 1 for name in required):
+            raise ValueError("transaction CSV is missing a unique permitted replay column")
+        indices = {name: header.index(name) for name in required}
+        for raw in reader:
+            if len(raw) != len(header):
+                raise ValueError("malformed transaction CSV row")
+            yield {name: raw[index] for name, index in indices.items()}
+
+
+def _target_vectors(
+    rows: Iterable[Mapping[str, object]],
+    start_day: int,
+    end_day: int,
+    target_ids: set[int],
+) -> dict[int, dict[str, object]]:
+    replay = FeatureReplay()
+    current_time: int | None = None
+    group: list[Mapping[str, object]] = []
+    found: dict[int, dict[str, object]] = {}
+
+    def process() -> bool:
+        if not group:
+            return False
+        assert current_time is not None
+        day = current_time // 86400
+        if day > end_day:
+            return True
+        vectors = replay.process_timestamp(group)
+        if day >= start_day:
+            for row, vector in zip(group, vectors):
+                identifier = _integer(row["TransactionID"], "TransactionID")
+                if identifier in target_ids:
+                    found[identifier] = vector
+        return False
+
+    last_time: int | None = None
+    for row in rows:
+        timestamp = _integer(row["TransactionDT"], "TransactionDT")
+        if last_time is not None and timestamp < last_time:
+            raise ValueError("transaction source must be chronological")
+        if current_time is not None and timestamp != current_time:
+            if process():
+                break
+            group.clear()
+            if timestamp // 86400 > end_day:
+                break
+        current_time = timestamp
+        group.append(row)
+        last_time = timestamp
+    else:
+        process()
+    missing = target_ids - set(found)
+    if missing:
+        raise ValueError(f"permitted source is missing {len(missing)} explanation targets")
+    return found
+
+
+def _write_explanation_checkpoint(path: Path, payload: Mapping[str, object]) -> None:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(path.suffix + ".pending")
+    temporary.write_text(
+        json.dumps(payload, sort_keys=True, separators=(",", ":")), encoding="utf-8"
+    )
+    temporary.replace(path)
+
+
+def prepare_model_explanations(
+    dsn: str,
+    replay_id: UUID,
+    rows: Iterable[Mapping[str, object]],
+    runtime,
+    checkpoint_path: Path,
+    *,
+    offset: int = 0,
+    limit: int | None = None,
+    batch_size: int = 32,
+    expected_source_hash: str | None = None,
+    failure_hook: Callable[[str], None] | None = None,
+) -> ExplanationPreparationResult:
+    """Attach bounded, checkpointed explanations without reading outcome data."""
+    if batch_size < 1:
+        raise ValueError("batch_size must be positive")
+    repository = ExplanationRepository(dsn)
+    targets = repository.targets(replay_id, offset=offset, limit=limit)
+    if not targets:
+        ordered_digest = sha256(b"").hexdigest()
+        return ExplanationPreparationResult(
+            replay_id, offset, limit, 0, 0, 0, ordered_digest, 0.0
+        )
+    for target in targets:
+        expected = (
+            target.feature_version, target.feature_hash,
+            target.preprocessor_version, target.preprocessor_hash,
+            target.model_version, target.model_hash,
+        )
+        observed = (
+            runtime.feature_version, runtime.feature_hash,
+            runtime.preprocessor_version, runtime.preprocessor_hash,
+            runtime.model_version, runtime.model_hash,
+        )
+        if observed != expected:
+            raise ValueError("frozen runtime provenance does not match replay score")
+        if expected_source_hash is not None and target.source_hash != expected_source_hash:
+            raise ValueError("permitted source hash does not match replay score")
+    vectors = _target_vectors(
+        rows, targets[0].declared_start_day, targets[0].declared_end_day,
+        {target.transaction_id for target in targets},
+    )
+    ordered_vectors = [vectors[target.transaction_id] for target in targets]
+    explanations = explain_vectors(runtime, ordered_vectors)
+    records = [
+        ExplanationRecord.from_explanation(
+            target.replay_id, target.recommendation_id, target.score_id, explanation,
+            source_hash=target.source_hash,
+            feature_version=target.feature_version,
+            feature_hash=target.feature_hash,
+            preprocessor_version=target.preprocessor_version,
+            preprocessor_hash=target.preprocessor_hash,
+            model_version=target.model_version,
+            model_hash=target.model_hash,
+        )
+        for target, explanation in zip(targets, explanations)
+    ]
+    inserted = existing = 0
+    for end in range(batch_size, len(records) + batch_size, batch_size):
+        batch = records[end - batch_size:end]
+        if not batch:
+            continue
+        added, repeated = repository.persist(batch)
+        inserted += added
+        existing += repeated
+        if failure_hook:
+            failure_hook("after_commit_before_checkpoint")
+        committed = min(end, len(records))
+        _write_explanation_checkpoint(checkpoint_path, {
+            "replay_id": str(replay_id), "offset": offset, "limit": limit,
+            "explanation_version": records[0].explanation_version,
+            "committed": committed,
+            "ordered_digest": sha256("".join(
+                item.content_digest for item in records[:committed]
+            ).encode("ascii")).hexdigest(),
+        })
+    ordered_digest = sha256("".join(
+        item.content_digest for item in records
+    ).encode("ascii")).hexdigest()
+    return ExplanationPreparationResult(
+        replay_id, offset, limit, len(records), inserted, existing, ordered_digest,
+        max(item.reconciliation_error for item in explanations),
+    )
+
+
+def prepare_model_explanations_from_csv(
+    dsn: str,
+    replay_id: UUID,
+    transaction_path: Path,
+    runtime,
+    checkpoint_path: Path,
+    **kwargs,
+) -> ExplanationPreparationResult:
+    expected_hash = kwargs.pop("expected_source_hash", sha256_file(transaction_path))
+    if sha256_file(transaction_path) != expected_hash:
+        raise ValueError("transaction source hash mismatch before explanation preparation")
+    result = prepare_model_explanations(
+        dsn, replay_id, _csv_permitted_rows(transaction_path), runtime,
+        checkpoint_path, expected_source_hash=expected_hash, **kwargs,
+    )
+    if sha256_file(transaction_path) != expected_hash:
+        raise ValueError("transaction source hash changed during explanation preparation")
+    return result
 
 
 def _digest_payload(payload: object) -> str:
