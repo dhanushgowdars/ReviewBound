@@ -3,6 +3,7 @@ from __future__ import annotations
 from uuid import UUID
 
 from fastapi import APIRouter, Header, HTTPException, Query, Request
+from starlette.concurrency import run_in_threadpool
 
 from api.schemas import (
     CasePage, CaseResponse, DecisionRequest, DecisionResponse, PageLimit, PageOffset,
@@ -67,16 +68,19 @@ def get_case(recommendation_id: UUID, request: Request, replay_id: UUID = Query(
 
 
 @router.post("/cases/{recommendation_id}/decisions", response_model=DecisionResponse)
-def save_decision(
+async def save_decision(
     recommendation_id: UUID,
     body: DecisionRequest,
     request: Request,
     idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
 ):
     key = _idempotency_key(idempotency_key)
+    request_body = await request.body()
     try:
-        return _workflow(request).decide(
-            body.replay_id, recommendation_id, body.action, body.reason, key
+        return await run_in_threadpool(
+            _workflow(request).decide,
+            body.replay_id, recommendation_id, body.action, body.reason, key,
+            request_body,
         )
     except MutationNotFound:
         raise HTTPException(404, "case not found") from None
@@ -89,17 +93,20 @@ def save_decision(
 @router.post(
     "/cases/{recommendation_id}/reveal",
     response_model=RevealResponse,
-    include_in_schema=False,
 )
-def reveal_outcome(
+async def reveal_outcome(
     recommendation_id: UUID,
     body: RevealRequest,
     request: Request,
     idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
 ):
     key = _idempotency_key(idempotency_key)
+    request_body = await request.body()
     try:
-        return _workflow(request).reveal(body.replay_id, recommendation_id, key)
+        return await run_in_threadpool(
+            _workflow(request).reveal,
+            body.replay_id, recommendation_id, key, request_body,
+        )
     except MutationNotFound:
         raise HTTPException(404, "case not found") from None
     except MutationConflict:

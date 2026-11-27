@@ -167,8 +167,25 @@ class ReplayCaseApiTests(unittest.TestCase):
 
         status, openapi = _request(app, "GET", "/openapi.json")
         self.assertEqual(200, status)
-        for payload in (replay, events, cases, error, openapi):
+        for payload in (replay, events, cases, error):
             _assert_forbidden_absent(self, payload)
+        schemas = openapi["components"]["schemas"]
+        ordinary_schemas = {
+            "ReplayReference", "ReplayResponse", "PermittedFacts", "Provenance",
+            "EventResponse", "EventPage", "CaseResponse", "CasePage",
+            "DecisionRequest", "DecisionResponse", "RevealRequest",
+        }
+        self.assertTrue(ordinary_schemas <= set(schemas))
+        for name in ordinary_schemas:
+            _assert_forbidden_absent(self, schemas[name])
+        reveal_path = openapi["paths"]["/cases/{recommendation_id}/reveal"]["post"]
+        reveal_schema = reveal_path["responses"]["200"]["content"][
+            "application/json"
+        ]["schema"]
+        self.assertEqual(
+            "#/components/schemas/RevealResponse", reveal_schema["$ref"]
+        )
+        self.assertIn("historical_outcome", schemas["RevealResponse"]["properties"])
         joined_queries = "\n".join(queries).lower()
         self.assertNotIn("restricted_transaction_outcomes", joined_queries)
         self.assertNotIn("historical_outcome", joined_queries)

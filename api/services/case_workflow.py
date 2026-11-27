@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from hashlib import sha256
-import json
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -33,14 +32,17 @@ class CaseWorkflow:
         self.mutation_hook = mutation_hook
 
     @staticmethod
-    def _hash(operation: str, replay_id: UUID, recommendation_id: UUID, payload: dict) -> str:
-        canonical = {
-            "operation": operation, "replay_id": str(replay_id),
-            "recommendation_id": str(recommendation_id), "payload": payload,
-        }
-        return sha256(
-            json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode("utf-8")
-        ).hexdigest()
+    def _hash(
+        operation: str, replay_id: UUID, recommendation_id: UUID, request_body: bytes,
+    ) -> str:
+        digest = sha256()
+        for part in (
+            operation.encode("utf-8"), replay_id.bytes, recommendation_id.bytes,
+            request_body,
+        ):
+            digest.update(len(part).to_bytes(8, "big"))
+            digest.update(part)
+        return digest.hexdigest()
 
     @staticmethod
     def _audit_payload(case: dict[str, Any]) -> dict[str, Any]:
@@ -78,10 +80,13 @@ class CaseWorkflow:
         return existing[3]
 
     def decide(
-        self, replay_id: UUID, recommendation_id: UUID, action: str, reason: str, key: str,
+        self, replay_id: UUID, recommendation_id: UUID, action: str, reason: str,
+        key: str, request_body: bytes,
     ) -> dict[str, Any]:
         payload = {"action": action, "reason": reason}
-        request_hash = self._hash("decision", replay_id, recommendation_id, payload)
+        request_hash = self._hash(
+            "decision", replay_id, recommendation_id, request_body
+        )
         with connect(self.dsn) as connection:
             with connection.transaction():
                 case = self._lock_active_visible(connection, replay_id, recommendation_id)
@@ -142,9 +147,14 @@ class CaseWorkflow:
             "audit_event_id": audit[0], "audit_recorded_at": audit[1].isoformat(),
         }
 
-    def reveal(self, replay_id: UUID, recommendation_id: UUID, key: str) -> dict[str, Any]:
+    def reveal(
+        self, replay_id: UUID, recommendation_id: UUID, key: str,
+        request_body: bytes,
+    ) -> dict[str, Any]:
         payload: dict[str, Any] = {}
-        request_hash = self._hash("reveal", replay_id, recommendation_id, payload)
+        request_hash = self._hash(
+            "reveal", replay_id, recommendation_id, request_body
+        )
         with connect(self.dsn) as connection:
             with connection.transaction():
                 case = self._lock_active_visible(connection, replay_id, recommendation_id)

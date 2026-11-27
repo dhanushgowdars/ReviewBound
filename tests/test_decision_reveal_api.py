@@ -22,9 +22,17 @@ DSN = os.environ.get("REVIEWBOUND_P3_T4_TEST_DATABASE_URL")
 FORBIDDEN = {"historical_outcome", "outcome", "isfraud", "label", "found", "missed"}
 
 
-def _request(app, method, path, *, query=None, payload=None, headers=None):
+def _request(
+    app, method, path, *, query=None, payload=None, raw_body=None, headers=None,
+):
     async def invoke():
-        body = b"" if payload is None else json.dumps(payload).encode("utf-8")
+        if payload is not None and raw_body is not None:
+            raise ValueError("payload and raw_body are mutually exclusive")
+        body = (
+            raw_body if raw_body is not None
+            else b"" if payload is None
+            else json.dumps(payload).encode("utf-8")
+        )
         sent = []
         delivered = False
 
@@ -39,7 +47,7 @@ def _request(app, method, path, *, query=None, payload=None, headers=None):
             sent.append(message)
 
         raw_headers = [(b"host", b"testserver")]
-        if payload is not None:
+        if payload is not None or raw_body is not None:
             raw_headers.append((b"content-type", b"application/json"))
         raw_headers.extend(
             (name.lower().encode("ascii"), value.encode("utf-8"))
@@ -217,6 +225,86 @@ class DecisionRevealApiTests(unittest.TestCase):
         self.assertEqual((1, 1), counts)
         recreated = self._app()
         self.assertEqual((status, decision), self._decision(recreated))
+
+    def test_raw_request_bytes_define_decision_and_reveal_idempotency(self):
+        replay_id = str(self.primary["replay_id"])
+        case_1 = self.primary["case_1"]
+        first_decision = (
+            f'{{"replay_id":"{replay_id}","action":"investigate",'
+            '"reason":" review   this case "}'
+        ).encode("utf-8")
+        status, decision = _request(
+            self.app, "POST", f"/cases/{case_1}/decisions",
+            raw_body=first_decision, headers=self._headers("raw-decision"),
+        )
+        self.assertEqual(200, status)
+        self.assertEqual("review this case", decision["reason"])
+        self.assertEqual((status, decision), _request(
+            self.app, "POST", f"/cases/{case_1}/decisions",
+            raw_body=first_decision, headers=self._headers("raw-decision"),
+        ))
+        whitespace_variant = first_decision.replace(
+            b' review   this case ', b'review this case'
+        )
+        self.assertEqual(409, _request(
+            self.app, "POST", f"/cases/{case_1}/decisions",
+            raw_body=whitespace_variant, headers=self._headers("raw-decision"),
+        )[0])
+
+        case_2 = self.primary["case_2"]
+        ordered = (
+            f'{{"replay_id":"{replay_id}","action":"dismiss",'
+            '"reason":"not suspicious"}'
+        ).encode("utf-8")
+        reordered = (
+            f'{{"reason":"not suspicious","action":"dismiss",'
+            f'"replay_id":"{replay_id}"}}'
+        ).encode("utf-8")
+        self.assertEqual(200, _request(
+            self.app, "POST", f"/cases/{case_2}/decisions",
+            raw_body=ordered, headers=self._headers("json-bytes"),
+        )[0])
+        self.assertEqual(409, _request(
+            self.app, "POST", f"/cases/{case_2}/decisions",
+            raw_body=reordered, headers=self._headers("json-bytes"),
+        )[0])
+
+        reveal_body = f'{{"replay_id":"{replay_id}"}}'.encode("utf-8")
+        status, reveal = _request(
+            self.app, "POST", f"/cases/{case_1}/reveal", raw_body=reveal_body,
+            headers=self._headers("raw-reveal"),
+        )
+        self.assertEqual(200, status)
+        self.assertEqual((status, reveal), _request(
+            self.app, "POST", f"/cases/{case_1}/reveal", raw_body=reveal_body,
+            headers=self._headers("raw-reveal"),
+        ))
+        self.assertEqual(409, _request(
+            self.app, "POST", f"/cases/{case_1}/reveal",
+            raw_body=f'{{ "replay_id": "{replay_id}" }}'.encode("utf-8"),
+            headers=self._headers("raw-reveal"),
+        )[0])
+
+        with connect(DSN) as connection:
+            counts = connection.execute(
+                """SELECT (SELECT count(*) FROM analyst_decisions),
+                          (SELECT count(*) FROM outcome_reveals),
+                          (SELECT count(*) FROM audit_events
+                            WHERE event_type='decision_saved'),
+                          (SELECT count(*) FROM audit_events
+                            WHERE event_type='outcome_revealed'),
+                          (SELECT count(*) FROM idempotency_requests)"""
+            ).fetchone()
+            saved = connection.execute(
+                """SELECT action, reason FROM analyst_decisions
+                    WHERE replay_id=%s ORDER BY action""",
+                (self.primary["replay_id"],),
+            ).fetchall()
+        self.assertEqual((2, 1, 2, 1, 3), counts)
+        self.assertEqual(
+            [("dismiss", "not suspicious"), ("investigate", "review this case")],
+            saved,
+        )
 
     def test_concurrent_decisions_have_one_winner_and_one_audit(self):
         with ThreadPoolExecutor(max_workers=2) as pool:
