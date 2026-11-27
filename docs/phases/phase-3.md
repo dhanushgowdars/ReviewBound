@@ -25,6 +25,14 @@
 - **Acceptance run:** start PostgreSQL through Compose, run schema tests, restart the database container without deleting its volume, rerun persistence assertions, and record exact dependency versions and commands. Keep credentials local and use a test database.
 - **Out of scope:** replay CSV intake, model loading, HTTP routes, UI, user authentication/multitenancy, policy lab, Razorpay, final-test data, model training or storing secrets in Git.
 
+## P3-T1-FIX - replay snapshot integrity correction
+
+- **Dependencies:** P3-T1 commit `0c4f22317bb3e0df22032653d241bbe3457d60d2`; complete before P3-T2.
+- **Allowed files:** new `api/migrations/0002_replay_snapshot_integrity.sql`, existing `tests/test_phase3_schema.py`, existing `docs/phases/phase-3.md`, and `docs/PROGRESS.md`.
+- **Implementation:** preserve applied migration `0001` and add one transactional corrective migration. Reject any existing transaction whose stored relative day differs from `floor(TransactionDT / 86400)` or lies outside its replay's immutable declared bounds, with a diagnostic and no rewrite/deletion. Enforce both conditions for future snapshot writes. Serialize every snapshot INSERT/UPDATE/DELETE covered by `protect_sealed_snapshot` with replay sealing by locking the parent replay row first; a writer that commits first is included in sealing reconciliation, while a writer pending behind committed sealing must fail without a partial mutation.
+- **Behavioral acceptance tests:** use separate real PostgreSQL databases for normal and destructive migration checks; prove valid day-boundary rows pass and wrong-day/out-of-period rows fail before sealing; prove migration `0002` fails atomically and preserves a pre-existing invalid row; reproduce sealer-first and writer-first races with separate connections, controlled synchronization and bounded database/thread timeouts; exercise transaction/score insertion and score mutation; verify every protected snapshot table uses the shared locking trigger; and verify ordered `0001`/`0002` history plus safe repeat. Run the complete repository suite with no database skips.
+- **Out of scope:** changing migration `0001`, dependencies, frozen artifacts/model/policy, outcome-release rules, replay intake, API/UI work, P3-T2 or any ReclaimRail resource.
+
 ## P3-T2 - frozen validation replay intake
 
 - **Dependencies:** P3-T1.

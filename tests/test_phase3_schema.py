@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import os
+from queue import Queue
+from threading import Event, Thread
+from time import monotonic
 from decimal import Decimal
 from unittest import TestCase, skipUnless
 from uuid import UUID
@@ -9,16 +12,28 @@ import psycopg
 from psycopg import errors
 from psycopg.types.json import Jsonb
 
-from api.db import Migration, apply_migration, apply_migrations, connect
+from api.db import (
+    Migration,
+    apply_migration,
+    apply_migrations,
+    connect,
+    discover_migrations,
+)
 
 
 DATABASE_URL = os.environ.get("REVIEWBOUND_TEST_DATABASE_URL")
+DESTRUCTIVE_DATABASE_URL = os.environ.get(
+    "REVIEWBOUND_DESTRUCTIVE_TEST_DATABASE_URL"
+)
+DAY_SECONDS = 86_400
 REPLAY_A = UUID("00000000-0000-0000-0000-0000000000a1")
 REPLAY_B = UUID("00000000-0000-0000-0000-0000000000b1")
+REPLAY_C = UUID("00000000-0000-0000-0000-0000000000c1")
 POLICY_A = UUID("00000000-0000-0000-0000-0000000000a2")
 POLICY_B = UUID("00000000-0000-0000-0000-0000000000b2")
 SCORE_A = UUID("00000000-0000-0000-0000-0000000000a3")
 SCORE_B = UUID("00000000-0000-0000-0000-0000000000b3")
+SCORE_C = UUID("00000000-0000-0000-0000-0000000000c3")
 RECOMMENDATION_A = UUID("00000000-0000-0000-0000-0000000000a4")
 RECOMMENDATION_B = UUID("00000000-0000-0000-0000-0000000000b4")
 DECISION_A = UUID("00000000-0000-0000-0000-0000000000a5")
@@ -178,9 +193,12 @@ class Phase3SchemaTests(TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         assert DATABASE_URL is not None
-        result = apply_migrations(DATABASE_URL)[0]
-        if result.status not in {"applied", "already_applied"}:
-            raise AssertionError(f"unexpected migration result: {result}")
+        results = apply_migrations(DATABASE_URL)
+        if any(
+            result.status not in {"applied", "already_applied"}
+            for result in results
+        ):
+            raise AssertionError(f"unexpected migration results: {results}")
 
     def setUp(self) -> None:
         if self._testMethodName == "test_restart_fixture_survives_without_reseeding":
@@ -192,15 +210,324 @@ class Phase3SchemaTests(TestCase):
     def test_migration_application_and_safe_repeat(self) -> None:
         assert DATABASE_URL is not None
         repeated = apply_migrations(DATABASE_URL)
-        self.assertEqual([item.status for item in repeated], ["already_applied"])
+        self.assertEqual(
+            [(item.version, item.name, item.status) for item in repeated],
+            [
+                ("0001", "investigator_workflow", "already_applied"),
+                ("0002", "replay_snapshot_integrity", "already_applied"),
+            ],
+        )
         with connect(DATABASE_URL) as connection:
-            row = connection.execute(
-                "SELECT version, name, checksum FROM schema_migrations"
+            rows = connection.execute(
+                """
+                SELECT version, name, checksum
+                FROM schema_migrations ORDER BY version
+                """
+            ).fetchall()
+        self.assertEqual(
+            [(row[0], row[1]) for row in rows],
+            [
+                ("0001", "investigator_workflow"),
+                ("0002", "replay_snapshot_integrity"),
+            ],
+        )
+        self.assertTrue(all(len(row[2]) == 64 for row in rows))
+
+    def test_event_time_day_and_declared_period_integrity(self) -> None:
+        assert DATABASE_URL is not None
+        with connect(DATABASE_URL, autocommit=True) as connection:
+            insert_replay(
+                connection,
+                REPLAY_A,
+                replay_key="valid-boundaries",
+                expected_events=2,
+                expected_scores=2,
+            )
+            insert_transaction(
+                connection, REPLAY_A, 1001, 1, 102 * DAY_SECONDS, 102
+            )
+            insert_transaction(
+                connection,
+                REPLAY_A,
+                1002,
+                2,
+                103 * DAY_SECONDS - 1,
+                102,
+            )
+            insert_replay(
+                connection,
+                REPLAY_C,
+                replay_key="valid-final-day-boundaries",
+                start_day=140,
+                end_day=140,
+                expected_events=2,
+                expected_scores=2,
+            )
+            insert_transaction(
+                connection, REPLAY_C, 3001, 1, 140 * DAY_SECONDS, 140
+            )
+            insert_transaction(
+                connection,
+                REPLAY_C,
+                3002,
+                2,
+                141 * DAY_SECONDS - 1,
+                140,
+            )
+
+            insert_replay(
+                connection, REPLAY_B, replay_key="invalid-event-time"
+            )
+            with self.assertRaisesRegex(
+                psycopg.Error, "relative_day must equal TransactionDT day"
+            ):
+                insert_transaction(
+                    connection, REPLAY_B, 2001, 1, 102 * DAY_SECONDS, 103
+                )
+            with self.assertRaisesRegex(
+                psycopg.Error, "outside declared replay period"
+            ):
+                insert_transaction(
+                    connection, REPLAY_B, 2002, 1, 103 * DAY_SECONDS, 103
+                )
+
+    def test_corrective_migration_rejects_existing_invalid_rows_atomically(self) -> None:
+        if not DESTRUCTIVE_DATABASE_URL:
+            self.fail(
+                "REVIEWBOUND_DESTRUCTIVE_TEST_DATABASE_URL is required for migration tests"
+            )
+        migrations = list(discover_migrations())
+        self.assertEqual([migration.version for migration in migrations], ["0001", "0002"])
+        with connect(DESTRUCTIVE_DATABASE_URL, autocommit=True) as connection:
+            connection.execute("DROP SCHEMA public CASCADE")
+            connection.execute("CREATE SCHEMA public")
+            apply_migration(connection, migrations[0])
+            insert_replay(connection, REPLAY_A, replay_key="invalid-existing")
+            insert_transaction(
+                connection, REPLAY_A, 1001, 1, 103 * DAY_SECONDS, 102
+            )
+            with self.assertRaisesRegex(
+                errors.RaiseException,
+                "0002 event-time integrity found existing invalid row",
+            ):
+                apply_migration(connection, migrations[1])
+            history = connection.execute(
+                "SELECT version FROM schema_migrations ORDER BY version"
+            ).fetchall()
+            invalid_row = connection.execute(
+                """
+                SELECT transaction_id, transaction_dt, relative_day
+                FROM replay_transactions WHERE replay_id = %s
+                """,
+                (REPLAY_A,),
             ).fetchone()
-        self.assertIsNotNone(row)
-        assert row is not None
-        self.assertEqual(row[:2], ("0001", "investigator_workflow"))
-        self.assertEqual(len(row[2]), 64)
+            constraint_count = connection.execute(
+                """
+                SELECT count(*) FROM pg_constraint
+                WHERE conname = 'replay_transaction_day_matches_time'
+                """
+            ).fetchone()
+        self.assertEqual(history, [("0001",)])
+        self.assertEqual(invalid_row, (1001, 103 * DAY_SECONDS, 102))
+        self.assertEqual(constraint_count, (0,))
+
+    def _wait_for_blocker(
+        self,
+        observer: psycopg.Connection,
+        blocked_pid: int,
+        expected_blocker_pid: int,
+    ) -> None:
+        deadline = monotonic() + 3.0
+        while monotonic() < deadline:
+            blockers = observer.execute(
+                "SELECT pg_blocking_pids(%s)", (blocked_pid,)
+            ).fetchone()
+            if blockers and expected_blocker_pid in blockers[0]:
+                return
+        self.fail(
+            f"backend {blocked_pid} was not blocked by {expected_blocker_pid}"
+        )
+
+    def test_sealing_first_blocks_and_rejects_pending_score_mutation(self) -> None:
+        assert DATABASE_URL is not None
+        with connect(DATABASE_URL, autocommit=True) as setup:
+            insert_complete_graph(setup, REPLAY_A)
+
+        sealer = connect(DATABASE_URL)
+        sealer.execute("SET LOCAL lock_timeout = '5s'")
+        sealer.execute(
+            "UPDATE replay_runs SET intake_sealed = TRUE WHERE replay_id = %s",
+            (REPLAY_A,),
+        )
+        sealer_pid = sealer.info.backend_pid
+        writer_pid: Queue[int] = Queue()
+        writer_result: Queue[BaseException | str] = Queue()
+        writer_finished = Event()
+
+        def mutate_score() -> None:
+            try:
+                with connect(DATABASE_URL) as writer:
+                    writer.execute("SET LOCAL lock_timeout = '5s'")
+                    writer_pid.put(writer.info.backend_pid)
+                    writer.execute(
+                        """
+                        UPDATE score_records SET risk_score = 0.99
+                        WHERE replay_id = %s AND score_id = %s
+                        """,
+                        (REPLAY_A, SCORE_A),
+                    )
+                writer_result.put("committed")
+            except BaseException as error:
+                writer_result.put(error)
+            finally:
+                writer_finished.set()
+
+        worker = Thread(target=mutate_score, daemon=True)
+        worker.start()
+        blocked_pid = writer_pid.get(timeout=2.0)
+        try:
+            self.assertFalse(
+                writer_finished.wait(timeout=0.25),
+                "score writer completed instead of waiting for sealing",
+            )
+            with connect(DATABASE_URL, autocommit=True) as observer:
+                self._wait_for_blocker(observer, blocked_pid, sealer_pid)
+        finally:
+            sealer.commit()
+            sealer.close()
+        worker.join(timeout=5.0)
+        self.assertFalse(worker.is_alive(), "score writer exceeded bounded timeout")
+        result = writer_result.get(timeout=1.0)
+        self.assertIsInstance(result, errors.RaiseException)
+        self.assertIn("sealed replay snapshot", str(result))
+        with connect(DATABASE_URL) as connection:
+            score = connection.execute(
+                """
+                SELECT risk_score FROM score_records
+                WHERE replay_id = %s AND score_id = %s
+                """,
+                (REPLAY_A, SCORE_A),
+            ).fetchone()
+        assert score is not None
+        self.assertAlmostEqual(score[0], 0.42)
+
+    def test_writer_first_blocks_sealing_then_reconciles_committed_snapshot(self) -> None:
+        assert DATABASE_URL is not None
+        with connect(DATABASE_URL, autocommit=True) as setup:
+            insert_replay(
+                setup,
+                REPLAY_A,
+                replay_key="writer-first",
+                expected_events=2,
+                expected_scores=2,
+            )
+            insert_transaction(setup, REPLAY_A, 1001, 1, 102 * DAY_SECONDS, 102)
+            insert_score(setup, REPLAY_A, SCORE_A, 1001)
+
+        writer_ready = Event()
+        allow_writer_commit = Event()
+        writer_pid: Queue[int] = Queue()
+        writer_result: Queue[BaseException | str] = Queue()
+
+        def write_snapshot() -> None:
+            try:
+                with connect(DATABASE_URL) as writer:
+                    writer.execute("SET LOCAL lock_timeout = '5s'")
+                    writer_pid.put(writer.info.backend_pid)
+                    insert_transaction(
+                        writer,
+                        REPLAY_A,
+                        1002,
+                        2,
+                        103 * DAY_SECONDS - 1,
+                        102,
+                    )
+                    insert_score(writer, REPLAY_A, SCORE_C, 1002)
+                    writer_ready.set()
+                    if not allow_writer_commit.wait(timeout=5.0):
+                        raise TimeoutError("writer commit was not released")
+                writer_result.put("committed")
+            except BaseException as error:
+                writer_result.put(error)
+
+        writer_thread = Thread(target=write_snapshot, daemon=True)
+        writer_thread.start()
+        self.assertTrue(writer_ready.wait(timeout=3.0), "writer did not acquire parent lock")
+        holding_writer_pid = writer_pid.get(timeout=1.0)
+
+        sealer_pid: Queue[int] = Queue()
+        sealer_result: Queue[BaseException | str] = Queue()
+
+        def seal_replay() -> None:
+            try:
+                with connect(DATABASE_URL) as sealing_connection:
+                    sealing_connection.execute("SET LOCAL lock_timeout = '5s'")
+                    sealer_pid.put(sealing_connection.info.backend_pid)
+                    sealing_connection.execute(
+                        """
+                        UPDATE replay_runs SET intake_sealed = TRUE
+                        WHERE replay_id = %s
+                        """,
+                        (REPLAY_A,),
+                    )
+                sealer_result.put("committed")
+            except BaseException as error:
+                sealer_result.put(error)
+
+        sealer_thread = Thread(target=seal_replay, daemon=True)
+        sealer_thread.start()
+        blocked_sealer_pid = sealer_pid.get(timeout=2.0)
+        try:
+            with connect(DATABASE_URL, autocommit=True) as observer:
+                self._wait_for_blocker(
+                    observer, blocked_sealer_pid, holding_writer_pid
+                )
+        finally:
+            allow_writer_commit.set()
+        writer_thread.join(timeout=5.0)
+        sealer_thread.join(timeout=5.0)
+        self.assertFalse(writer_thread.is_alive(), "writer exceeded bounded timeout")
+        self.assertFalse(sealer_thread.is_alive(), "sealer exceeded bounded timeout")
+        self.assertEqual(writer_result.get(timeout=1.0), "committed")
+        self.assertEqual(sealer_result.get(timeout=1.0), "committed")
+        with connect(DATABASE_URL) as connection:
+            state = connection.execute(
+                """
+                SELECT intake_sealed,
+                       (SELECT count(*) FROM replay_transactions
+                        WHERE replay_id = replay_runs.replay_id),
+                       (SELECT count(*) FROM score_records
+                        WHERE replay_id = replay_runs.replay_id)
+                FROM replay_runs WHERE replay_id = %s
+                """,
+                (REPLAY_A,),
+            ).fetchone()
+        self.assertEqual(state, (True, 2, 2))
+
+    def test_all_snapshot_tables_share_parent_locking_trigger(self) -> None:
+        assert DATABASE_URL is not None
+        with connect(DATABASE_URL) as connection:
+            tables = connection.execute(
+                """
+                SELECT c.relname
+                FROM pg_trigger t
+                JOIN pg_class c ON c.oid = t.tgrelid
+                JOIN pg_proc p ON p.oid = t.tgfoid
+                WHERE NOT t.tgisinternal
+                  AND p.proname = 'protect_sealed_snapshot'
+                ORDER BY c.relname
+                """
+            ).fetchall()
+        self.assertEqual(
+            [row[0] for row in tables],
+            [
+                "case_recommendations",
+                "policy_versions",
+                "replay_transactions",
+                "restricted_transaction_outcomes",
+                "score_records",
+            ],
+        )
 
     def test_invalid_replay_declarations_are_rejected(self) -> None:
         assert DATABASE_URL is not None
