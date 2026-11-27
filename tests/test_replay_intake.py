@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 import csv
+from decimal import Decimal
+import hashlib
 import os
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
-
-import psycopg
 
 from api.db import apply_migrations, connect
 from pipeline.prepare_replay import (
@@ -20,6 +20,10 @@ from api.model_runtime import FrozenModelRuntime
 
 
 DSN = os.environ.get("REVIEWBOUND_P3_T2_TEST_DATABASE_URL")
+GRAPH_TABLES = (
+    "replay_runs", "replay_transactions", "score_records", "policy_versions",
+    "case_recommendations", "restricted_transaction_outcomes", "audit_events",
+)
 
 
 class _OutcomeSpy(dict):
@@ -46,6 +50,10 @@ class _Runtime:
 
     def score(self, vectors):
         return [float(vector["TransactionAmt"] or 0) / 100 for vector in vectors]
+
+
+class _ConflictingRuntime(_Runtime):
+    model_hash = "x" * 64
 
 
 def _row(identifier, timestamp, outcome="0", amount="1", *, forbidden=False):
@@ -125,44 +133,207 @@ class ReplayPersistenceTests(unittest.TestCase):
         identity.write_text("TransactionID\n", encoding="utf-8")
         return path, identity
 
-    def test_seals_at_cursor_zero_is_idempotent_and_rolls_back(self):
+    def _recommendation_csv(self, directory: Path):
+        day_102 = 102 * 86400
+        day_103 = 103 * 86400
+        rows = [_row(1, 100)]
+        # Day 102: three equal top scores. ID 7003 wins because its timestamp is earlier.
+        rows.extend([
+            _row(7003, day_102, "1", "99"),
+            _row(7002, day_102 + 1, "0", "99"),
+            _row(7001, day_102 + 1, "0", "99"),
+        ])
+        rows.extend(
+            _row(7200 + offset, day_102 + 2 + offset, str(offset % 2), "50")
+            for offset in range(97)
+        )
+        # Day 103: the tied rows share a timestamp. Numeric ID 7101 must win.
+        rows.extend([
+            _row(7102, day_103, "0", "98"),
+            _row(7101, day_103, "1", "98"),
+        ])
+        rows.extend(
+            _row(7300 + offset, day_103 + 1 + offset, str(offset % 2), "40")
+            for offset in range(98)
+        )
+        path = directory / "recommendations.csv"
+        with path.open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
+            writer.writeheader()
+            writer.writerows(rows)
+        identity = directory / "recommendations_identity.csv"
+        identity.write_text("TransactionID\n", encoding="utf-8")
+        return path, identity
+
+    @staticmethod
+    def _graph_counts(connection, replay_id):
+        return tuple(
+            connection.execute(
+                f"SELECT count(*) FROM {table} WHERE replay_id=%s", (replay_id,)
+            ).fetchone()[0]
+            for table in GRAPH_TABLES
+        )
+
+    @staticmethod
+    def _replay_identity(connection, replay_id):
+        return connection.execute(
+            """SELECT replay_kind, declared_start_day, declared_end_day,
+                      expected_day_count, expected_event_count,
+                      expected_scored_row_count, source_run_id,
+                      intake_sealed, playback_cursor
+                 FROM replay_runs WHERE replay_id=%s""",
+            (replay_id,),
+        ).fetchone()
+
+    def test_nonempty_recommendation_graph_is_recovered_deduplicated_and_rolled_back(self):
         with tempfile.TemporaryDirectory() as temporary:
-            tx, identity = self._csv(Path(temporary))
-            declaration = ReplayDeclaration("smoke-102", "smoke", 102, 102, 1, 2, 2)
+            tx, identity = self._recommendation_csv(Path(temporary))
+            declaration = ReplayDeclaration("graph-102-103", "smoke", 102, 103, 2, 200, 200)
             hashes = SourceHashes.from_paths(tx, identity)
             result = prepare_replay(DSN, declaration, tx, identity, hashes, _Runtime())
-            again = prepare_replay(DSN, declaration, tx, identity, hashes, _Runtime())
-            self.assertEqual(result.replay_id, again.replay_id)
             self.assertTrue(result.intake_sealed)
             self.assertEqual(0, result.playback_cursor)
-            with connect(DSN) as connection:
-                counts = connection.execute(
-                    "SELECT (SELECT count(*) FROM score_records), "
-                    "(SELECT count(*) FROM audit_events)"
-                ).fetchone()
-                ordinals = connection.execute(
-                    "SELECT event_ordinal FROM replay_transactions ORDER BY event_ordinal"
-                ).fetchall()
-            self.assertEqual((2, 1), counts)
-            self.assertEqual([(1,), (2,)], ordinals)
-            with connect(DSN) as connection:
-                with self.assertRaises(psycopg.Error):
-                    with connection.transaction():
-                        connection.execute(
-                            "UPDATE replay_runs SET declared_end_day=103 WHERE replay_key='smoke-102'"
-                        )
 
-            bad = ReplayDeclaration("rollback", "smoke", 102, 102, 1, 2, 2)
-            with self.assertRaisesRegex(RuntimeError, "injected"):
+            with connect(DSN) as connection:
+                initial_counts = self._graph_counts(connection, result.replay_id)
+                initial_replay = self._replay_identity(connection, result.replay_id)
+                ordinals = connection.execute(
+                    """SELECT event_ordinal FROM replay_transactions
+                       WHERE replay_id=%s ORDER BY event_ordinal""",
+                    (result.replay_id,),
+                ).fetchall()
+                recommendations = connection.execute(
+                    """SELECT cr.transaction_id, cr.daily_rank, cr.daily_capacity,
+                              sr.risk_score, rt.event_ordinal,
+                              cr.score_id, sr.score_id,
+                              cr.policy_version_id, pv.policy_version_id,
+                              sr.source_hash, sr.feature_version, sr.feature_hash,
+                              sr.preprocessor_version, sr.preprocessor_hash,
+                              sr.model_version, sr.model_hash,
+                              pv.policy_name, pv.capacity_share, pv.policy_hash,
+                              rt.permitted_facts
+                         FROM case_recommendations cr
+                         JOIN replay_transactions rt
+                           USING (replay_id, transaction_id)
+                         JOIN score_records sr
+                           ON sr.replay_id=cr.replay_id AND sr.score_id=cr.score_id
+                          AND sr.transaction_id=cr.transaction_id
+                         JOIN policy_versions pv
+                           ON pv.replay_id=cr.replay_id
+                          AND pv.policy_version_id=cr.policy_version_id
+                        WHERE cr.replay_id=%s
+                        ORDER BY rt.relative_day, cr.daily_rank""",
+                    (result.replay_id,),
+                ).fetchall()
+                ordinary_facts = connection.execute(
+                    "SELECT permitted_facts FROM replay_transactions WHERE replay_id=%s",
+                    (result.replay_id,),
+                ).fetchall()
+
+            self.assertEqual((1, 200, 200, 1, 2, 200, 1), initial_counts)
+            self.assertEqual(list(range(1, 201)), [row[0] for row in ordinals])
+            self.assertEqual(
+                [(7003, 1, 1, 0.99, 1), (7101, 1, 1, 0.98, 101)],
+                [row[:5] for row in recommendations],
+            )
+            selected_ids = [row[0] for row in recommendations]
+            self.assertEqual([7003, 7101], selected_ids)
+            self.assertEqual(
+                "ab884a7fee57a6abafb98b004e8b73e313f0862b2bf4e17b1bd5b54dfa0ee70d",
+                hashlib.sha256(",".join(map(str, selected_ids)).encode("ascii")).hexdigest(),
+            )
+            expected_policy_hash = hashlib.sha256(
+                (Path(__file__).resolve().parents[1] / "core/review_policy.py").read_bytes()
+            ).hexdigest()
+            for row in recommendations:
+                self.assertEqual(row[5], row[6])
+                self.assertEqual(row[7], row[8])
+                self.assertEqual(hashes.transaction, row[9])
+                self.assertEqual(_Runtime.feature_version, row[10])
+                self.assertEqual(_Runtime.feature_hash, row[11])
+                self.assertEqual(_Runtime.preprocessor_version, row[12])
+                self.assertEqual(_Runtime.preprocessor_hash, row[13])
+                self.assertEqual(_Runtime.model_version, row[14])
+                self.assertEqual(_Runtime.model_hash, row[15])
+                self.assertEqual("daily-top-share-v1", row[16])
+                self.assertEqual(Decimal("0.01"), row[17])
+                self.assertEqual(expected_policy_hash, row[18])
+            forbidden_fact_names = {"isFraud", "historical_outcome", "outcome", "label"}
+            self.assertTrue(all(forbidden_fact_names.isdisjoint(facts) for facts, in ordinary_facts))
+
+            again = prepare_replay(DSN, declaration, tx, identity, hashes, _Runtime())
+            self.assertTrue(again.existing)
+            self.assertEqual(result.replay_id, again.replay_id)
+            with connect(DSN) as connection:
+                self.assertEqual(initial_counts, self._graph_counts(connection, result.replay_id))
+                self.assertEqual(
+                    initial_replay, self._replay_identity(connection, result.replay_id)
+                )
+
+            conflicting_declaration = ReplayDeclaration(
+                declaration.replay_key, "smoke", 102, 102, 1, 100, 100
+            )
+            with self.assertRaisesRegex(ValueError, "conflicting declaration or provenance"):
                 prepare_replay(
-                    DSN, bad, tx, identity, hashes, _Runtime(),
-                    failure_hook=lambda stage: (_ for _ in ()).throw(RuntimeError("injected"))
-                    if stage == "after_scores" else None,
+                    DSN, conflicting_declaration, tx, identity, hashes, _Runtime()
+                )
+            with self.assertRaisesRegex(ValueError, "conflicting declaration or provenance"):
+                prepare_replay(
+                    DSN, declaration, tx, identity, hashes, _ConflictingRuntime()
                 )
             with connect(DSN) as connection:
+                self.assertEqual(initial_counts, self._graph_counts(connection, result.replay_id))
+                self.assertEqual(
+                    initial_replay, self._replay_identity(connection, result.replay_id)
+                )
+
+            rollback = ReplayDeclaration("rollback-before-seal", "smoke", 102, 103, 2, 200, 200)
+            with self.assertRaisesRegex(RuntimeError, "injected"):
+                prepare_replay(
+                    DSN, rollback, tx, identity, hashes, _Runtime(),
+                    failure_hook=lambda stage: (_ for _ in ()).throw(RuntimeError("injected"))
+                    if stage == "before_seal" else None,
+                )
+            with connect(DSN) as connection:
+                self.assertEqual(initial_counts, self._graph_counts(connection, result.replay_id))
                 self.assertEqual(0, connection.execute(
-                    "SELECT count(*) FROM replay_runs WHERE replay_key='rollback'"
+                    "SELECT count(*) FROM replay_runs WHERE replay_key='rollback-before-seal'"
                 ).fetchone()[0])
+                for index, table in enumerate(GRAPH_TABLES[1:], start=1):
+                    self.assertEqual(
+                        initial_counts[index],
+                        connection.execute(f"SELECT count(*) FROM {table}").fetchone()[0],
+                    )
+
+            # The first connection is closed; a fresh connection must recover the same graph.
+            with connect(DSN) as reopened:
+                recovered = reopened.execute(
+                    """SELECT intake_sealed, playback_cursor, source_run_id
+                         FROM replay_runs WHERE replay_id=%s""",
+                    (result.replay_id,),
+                ).fetchone()
+                recovered_recommendations = reopened.execute(
+                    """SELECT cr.transaction_id, cr.daily_rank, sr.risk_score,
+                              sr.feature_hash, sr.preprocessor_hash, sr.model_hash,
+                              pv.policy_hash
+                         FROM case_recommendations cr
+                         JOIN score_records sr
+                           ON sr.replay_id=cr.replay_id AND sr.score_id=cr.score_id
+                         JOIN policy_versions pv
+                           ON pv.replay_id=cr.replay_id
+                          AND pv.policy_version_id=cr.policy_version_id
+                        WHERE cr.replay_id=%s ORDER BY cr.transaction_id""",
+                    (result.replay_id,),
+                ).fetchall()
+            self.assertEqual((True, 0), recovered[:2])
+            self.assertTrue(recovered[2])
+            self.assertEqual(
+                [(7003, 1, 0.99, _Runtime.feature_hash, _Runtime.preprocessor_hash,
+                  _Runtime.model_hash, expected_policy_hash),
+                 (7101, 1, 0.98, _Runtime.feature_hash, _Runtime.preprocessor_hash,
+                  _Runtime.model_hash, expected_policy_hash)],
+                recovered_recommendations,
+            )
 
     def test_hash_and_declared_count_mismatch_never_seal(self):
         with tempfile.TemporaryDirectory() as temporary:
