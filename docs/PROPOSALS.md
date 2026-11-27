@@ -7,6 +7,15 @@ The blueprint remains authoritative. Add proposals here with the problem, eviden
 | P-001 | Add an evidence-sufficiency indicator and measure performance on records with missing identity data. | Validation results by missing-identity cohort; demonstrable reviewer action. | Proposed only; do not build without owner acceptance. |
 | P-002 | Rename public-facing product from the working name ChargeShield. | Owner's preferred name plus a basic collision check; no code work depends on the name. | Accepted as ReviewBound; recorded in D-005. |
 | P-006 | Evaluate daily-capacity policies only on complete relative days inside each frozen split period. | Aggregate `TransactionDT` counts at both split boundaries and the source endpoint. | Accepted by owner; recorded as D-007 and implemented in P1-T4a. |
+| P-007 | Freeze a 1% daily-share demonstration policy, conservative validation guardrails and the P2-T4 model-selection result. | Saved paired-day intervals, rolling/ablation evidence, identity slices and reviewable aggregate error groups. | Accepted by owner after development-validation inspection; recorded as D-008 and enforced in P2-T4. |
+
+## P-007 — retrospective demonstration policy and selection
+
+The owner approved `floor(0.01 * daily transaction count)` as the demonstration capacity, not a hard 30-review cap. The conservative validation guardrails use the precision interval's lower bound (at least 40%) and the false-positives-per-1,000 interval's upper bound (at most 6). The approval occurred after development-validation results were inspected, so this is a retrospective scenario choice rather than independent prespecification or a real merchant budget.
+
+At 1%, frozen LightGBM precision is `.474191 [.426504, .521704]` and false positives per 1,000 are `5.190431 [4.723290, 5.658220]`; both conservative bounds pass. All seven paired LightGBM-minus-reference recall intervals have lower bounds above zero (`.022424` to `.036435`). Earlier rolling checks retain higher AP and 1% recall than every simpler reference in every window. Absolute variation, masked-card proxy dependence, daily deterioration and the identity-present/missing gap remain accepted limitations, not verified identities or causal findings.
+
+The existing complexity gate therefore retains the frozen 626-iteration LightGBM candidate for this demonstration at 1%. The 0.5%, 2% and 5% capacities remain visible comparisons in the policy lab. The eventual final-test report must apply exactly the frozen 1% policy and guardrails and publish pass or failure without revising thresholds after final-test access.
 
 ## P-006 — complete-day evaluation within the frozen split
 

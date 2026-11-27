@@ -1,6 +1,6 @@
 # Phase 2 model and policy selection evidence
 
-**Status:** P2-T4 evidence analysis complete; model and capacity selection are **pending** because no owner-approved analyst budget or acceptable false-positive assumption exists. Final-test labels remain unopened.
+**Status:** P2-T4 retains the frozen 626-iteration LightGBM risk score at the owner-approved 1% daily-share demonstration capacity, with the limitations below. Final-test labels remain unopened.
 
 ## Scope and safeguards
 
@@ -142,13 +142,15 @@ These privacy-safe summaries use permitted current product, amount and history-a
 
 Product W contains most rows and missed labels but receives only 165 of 1,143 reviews at 1%; product C receives 735 reviews and 434 false positives. Low-amount rows (`≤25`) have the highest FP/1,000 among amount groups. Rows with card history but unavailable proxy history have higher prevalence, receive most reviews and have much higher FP/1,000 than rows with both histories available. These are descriptive associations in masked retrospective data, not causes or verified customer/card identities.
 
-## Masked-card dependence and unresolved stability
+## Masked-card dependence and stability assessment
 
-P2-T3 showed full-feature LightGBM AP ranging from `.191423` to `.353530` across earlier windows. Removing current `card1`–`card6` reduced AP in every cohort by roughly 18%–26%; removing both current cards and derived history reduced it by roughly 30%–52%. Removing history alone had smaller, mixed effects. The current evidence therefore shows material dependence on masked attributes/proxies and temporal variation. It does not prove those attributes represent stable cards or people, and it does not resolve whether the improvement will persist outside this validation period.
+P2-T3 showed full-feature LightGBM AP ranging from `.191423` to `.353530` across earlier windows. Removing current `card1`–`card6` reduced AP in every cohort by roughly 18%–26%; removing both current cards and derived history reduced it by roughly 30%–52%. Removing history alone had smaller, mixed effects. The current evidence therefore shows material dependence on masked attributes/proxies and temporal variation. It does not prove those attributes represent stable cards or people, or that performance will persist outside this validation period.
 
-## Selection status and capacity prerequisite
+For the P2-T4 gate, stability is resolved only in the narrower, written sense required for retrospective selection: full-feature LightGBM had higher AP and 1% recall than every simpler reference in all three rolling windows, so its relative benefit neither disappeared nor reversed. The absolute variation and proxy dependence remain accepted limitations. This does not convert the retrospective windows into historical model-selection simulations or prospective evidence.
 
-No analyst-budget assumption, acceptable false-positive load or merchant tolerance has been approved. The implied reviews per complete validation day are:
+## Approved capacity and selection verdict
+
+After inspecting development-validation results, the owner approved a retrospective demonstration assumption of `floor(0.01 * daily transaction count)`, not a real merchant budget and not a hard 30-review cap. The implied reviews per complete validation day remain:
 
 | Capacity | Minimum | Median | Mean | Maximum | Total |
 | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -157,11 +159,23 @@ No analyst-budget assumption, acceptable false-positive load or merchant toleran
 | 2% | 40 | 60 | 58.949 | 84 | 2,299 |
 | 5% | 102 | 150 | 148.026 | 210 | 5,773 |
 
-The P2-T4 selection gate is therefore **blocked pending owner input**:
+At 1%, the saved LightGBM intervals and conservative gate are:
 
-- selected model: **none**;
-- selected capacity: **none**;
-- no financial-savings claim;
-- no final-test authorization.
+| Condition | Evidence | Requirement | Result |
+| --- | --- | --- | --- |
+| Precision | `.474191 [.426504, .521704]` | lower bound `>= .40` | Pass |
+| False positives / 1,000 | `5.190431 [4.723290, 5.658220]` | upper bound `<= 6` | Pass |
+| Paired recall gain | seven lower bounds from `.022424` to `.036435` | every lower bound `> 0` | Pass |
+| Rolling stability | higher AP and 1% recall than every simpler reference in all three windows | no unresolved relative reversal | Pass, with absolute variation retained as a limitation |
+| Error reviewability | aggregate product, amount, history and identity-slice summaries above | reviewable without raw rows or identity claims | Pass |
 
-The complexity rule is not relaxed. Even where paired validation intervals favor LightGBM, retaining it additionally requires a budget-compatible capacity, approved precision/false-positive guardrails, reviewable errors and resolved stability concerns. The masked-card dependence and rolling variation remain unresolved; at 5% the paired comparison with logistic C=1 is also statistically inconclusive. P2-T5 and final testing must not treat LightGBM or any capacity as frozen until the owner supplies the missing assumption and reviews this evidence.
+The P2-T4 verdict is therefore **retain the frozen LightGBM candidate for the retrospective demonstration with stated limitations**:
+
+- model: CPU LightGBM `4.6.0`, `gbdt`, binary objective, 31 leaves, depth 8, learning rate `.07`, minimum child samples 100, 626 iterations, seed `20261126`, four threads, no class weights; model SHA-256 `0d1a1f6a5db266b2b49d6fc7611a32bf6516c0a6d0c30a579976f2de0bf61234`;
+- preprocessing/features: P1-T2 point-in-time permitted schema, 12,967 transformed columns; serialized preprocessor SHA-256 `849525aaf44237bfc9dfb7045d182bb23d41d0540a6692b07cc553c2d3107e52`; `core/features.py` SHA-256 `a0b3f45c0d457dfe0c32ace3e49180e7a885c73f55a7abe81feee733be0b4a08`; frozen feature-contract SHA-256 `d91cee1e80c1a7a091ae5e87b6df3963b6648205300920021fbee22f21c4fbee`;
+- policy: `daily-top-share-v1`, 1% daily share after the complete day closes; descending risk score, then ascending `TransactionDT`, then ascending numeric `TransactionID`; and
+- output interpretation: uncalibrated risk score, not fraud probability; no financial-savings claim.
+
+The existing complexity rule was not relaxed. Daily deterioration occurs on 2–7 days depending on the 1% reference; the worst LightGBM-minus-logistic day is `-7` TP. Identity-present recall (`.169714`) materially exceeds identity-missing recall (`.056511`). Masked-card ablations and rolling absolute variation remain concrete generalization risks, while the preserved relative advantage is the evidence for accepting them in this retrospective demonstration. The inconclusive 5% comparison with logistic C=1 remains unfavorable evidence and is not overridden by selecting 1%.
+
+The owner selected the capacity and thresholds after inspecting development-validation results. Consequently, the eventual final-test report must apply exactly this frozen 1% policy and require precision interval lower bound `>= .40` and false-positives-per-1,000 interval upper bound `<= 6`, publishing pass or failure without threshold changes. The 0.5%, 2% and 5% comparisons remain in the future policy lab. P2-T5 reproducibility verification is next; it does not authorize final-test label access.

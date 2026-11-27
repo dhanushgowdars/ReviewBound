@@ -33,6 +33,19 @@ from scripts.inspect_dataset import sha256_file
 BOOTSTRAP_SEED = 20_261_126
 BOOTSTRAP_DRAWS = 2_000
 CHALLENGER = "lightgbm_selected_626"
+APPROVED_CAPACITY = "0.01"
+APPROVED_MINIMUM_PRECISION = 0.40
+APPROVED_MAXIMUM_FALSE_POSITIVES_PER_1000 = 6.0
+APPROVED_BUDGET_ASSUMPTION = (
+    "Owner-approved post-development-validation demonstration assumption: "
+    "review floor(0.01 * daily transaction count); this is a daily share, not a hard cap."
+)
+STABILITY_JUSTIFICATION = (
+    "Full-feature LightGBM retained higher AP and 1% recall than every simpler reference "
+    "in all three rolling windows. Absolute performance varied and masked-card dependence "
+    "remains a stated retrospective-demonstration limitation, but the relative benefit did "
+    "not disappear or reverse in the prespecified rolling checks."
+)
 REFERENCES = (
     "logistic_C=0.1", "logistic_C=1", "logistic_C=10",
     "decision_tree_depth=3_leaf=100", "decision_tree_depth=3_leaf=500",
@@ -69,38 +82,102 @@ def evaluate_complexity_gate(
     *,
     budget_assumption: str | None,
     budget_capacity: str | None,
-    simpler_reference: str,
-    recall_difference_interval: Mapping[str, float] | None,
-    guardrails_acceptable: bool,
+    recall_difference_intervals: Mapping[str, Mapping[str, float]],
+    precision_interval: Mapping[str, float],
+    false_positives_per_1000_interval: Mapping[str, float],
+    minimum_precision: float,
+    maximum_false_positives_per_1000: float,
     stability_resolved: bool,
+    stability_justification: str,
     errors_reviewable: bool,
 ) -> dict[str, object]:
-    if budget_assumption is None or budget_capacity is None:
+    if not budget_assumption or not budget_capacity:
         return {
             "status": "pending_budget",
             "selected_model": None,
             "selected_capacity": None,
             "reason": "No owner-approved analyst budget or acceptable false-positive assumption exists.",
+            "failed_conditions": ["budget_assumption"],
         }
     if budget_capacity not in CAPACITIES:
         raise ValueError("budget capacity must be one of the prespecified capacities")
-    interval_positive = (
-        recall_difference_interval is not None
-        and recall_difference_interval.get("lower") is not None
-        and recall_difference_interval["lower"] > 0
+    if not recall_difference_intervals:
+        raise ValueError("at least one paired recall interval is required")
+    if set(recall_difference_intervals) != set(REFERENCES):
+        raise ValueError("paired recall intervals must cover every preserved reference exactly")
+    for name, interval in recall_difference_intervals.items():
+        if not {"lower", "upper"} <= interval.keys():
+            raise ValueError(f"paired recall interval for {name} is incomplete")
+    for name, interval in (
+        ("precision", precision_interval),
+        ("false positives per 1,000", false_positives_per_1000_interval),
+    ):
+        if not {"lower", "upper"} <= interval.keys():
+            raise ValueError(f"{name} interval is incomplete")
+    numeric = [
+        minimum_precision, maximum_false_positives_per_1000,
+        precision_interval["lower"], precision_interval["upper"],
+        false_positives_per_1000_interval["lower"],
+        false_positives_per_1000_interval["upper"],
+        *(value for interval in recall_difference_intervals.values()
+          for value in (interval["lower"], interval["upper"])),
+    ]
+    if not all(isinstance(value, (int, float)) and math.isfinite(value) for value in numeric):
+        raise ValueError("selection thresholds and interval bounds must be finite")
+
+    paired_pass = all(
+        interval["lower"] > 0 for interval in recall_difference_intervals.values()
     )
-    if not all((interval_positive, guardrails_acceptable, stability_resolved, errors_reviewable)):
+    precision_pass = precision_interval["lower"] >= minimum_precision
+    false_positive_pass = (
+        false_positives_per_1000_interval["upper"]
+        <= maximum_false_positives_per_1000
+    )
+    stability_pass = stability_resolved and bool(stability_justification.strip())
+    failed = []
+    if not paired_pass:
+        failed.append("paired_recall_improvement")
+    if not precision_pass:
+        failed.append("precision_guardrail")
+    if not false_positive_pass:
+        failed.append("false_positive_guardrail")
+    if not stability_pass:
+        failed.append("stability")
+    if not errors_reviewable:
+        failed.append("error_reviewability")
+
+    assessment = {
+        "paired_recall_improvement_passed": paired_pass,
+        "precision_guardrail": {
+            "threshold": minimum_precision,
+            "conservative_value": precision_interval["lower"],
+            "passed": precision_pass,
+        },
+        "false_positive_guardrail": {
+            "threshold": maximum_false_positives_per_1000,
+            "conservative_value": false_positives_per_1000_interval["upper"],
+            "passed": false_positive_pass,
+        },
+        "stability_resolved": stability_pass,
+        "stability_justification": stability_justification,
+        "errors_reviewable": errors_reviewable,
+    }
+    if failed:
         return {
-            "status": "retain_simpler",
-            "selected_model": simpler_reference,
-            "selected_capacity": budget_capacity,
-            "reason": "At least one prespecified complexity condition failed.",
+            "status": "selection_blocked",
+            "selected_model": None,
+            "selected_capacity": None,
+            "reason": "At least one prespecified selection or complexity condition failed.",
+            "failed_conditions": failed,
+            "assessment": assessment,
         }
     return {
         "status": "retain_complex",
         "selected_model": CHALLENGER,
         "selected_capacity": budget_capacity,
         "reason": "All prespecified complexity conditions passed under the stated assumption.",
+        "failed_conditions": [],
+        "assessment": assessment,
     }
 
 
@@ -401,11 +478,71 @@ def _analysis_from_checkpoint(checkpoint: Mapping[str, object]) -> dict[str, obj
             "maximum": max(reviews), "mean": float(np.mean(reviews)),
             "total": sum(reviews),
         }
+    selected_bootstrap = bootstrap[APPROVED_CAPACITY]
+    recall_intervals = {
+        reference: selected_bootstrap["paired_differences"][
+            f"{CHALLENGER}_minus_{reference}"
+        ]["recall"]["interval"]
+        for reference in REFERENCES
+    }
+    challenger_intervals = selected_bootstrap["candidates"][CHALLENGER]
     selection = evaluate_complexity_gate(
-        budget_assumption=None, budget_capacity=None,
-        simpler_reference="logistic_C=0.1", recall_difference_interval=None,
-        guardrails_acceptable=False, stability_resolved=False, errors_reviewable=True,
+        budget_assumption=APPROVED_BUDGET_ASSUMPTION,
+        budget_capacity=APPROVED_CAPACITY,
+        recall_difference_intervals=recall_intervals,
+        precision_interval=challenger_intervals["precision"]["interval"],
+        false_positives_per_1000_interval=(
+            challenger_intervals["false_positives_per_1000"]["interval"]
+        ),
+        minimum_precision=APPROVED_MINIMUM_PRECISION,
+        maximum_false_positives_per_1000=(
+            APPROVED_MAXIMUM_FALSE_POSITIVES_PER_1000
+        ),
+        stability_resolved=True,
+        stability_justification=STABILITY_JUSTIFICATION,
+        errors_reviewable=True,
     )
+    selection["assumption_timing"] = (
+        "Owner approved after inspecting development-validation results; "
+        "the final-test criteria must not be changed after final-test access."
+    )
+    selection["frozen_policy"] = {
+        "capacity": APPROVED_CAPACITY,
+        "daily_slots": "floor(0.01 * daily transaction count)",
+        "hard_daily_cap": None,
+        "policy_version": "daily-top-share-v1",
+        "allocation_timing": "after the complete relative day closes",
+        "ranking": (
+            "descending risk score, then ascending TransactionDT, "
+            "then ascending numeric TransactionID"
+        ),
+        "validation_guardrails": {
+            "precision_interval_lower_bound_at_least": APPROVED_MINIMUM_PRECISION,
+            "false_positives_per_1000_interval_upper_bound_at_most": (
+                APPROVED_MAXIMUM_FALSE_POSITIVES_PER_1000
+            ),
+        },
+        "future_policy_lab_capacities": list(CAPACITIES),
+    }
+    selection["frozen_model"] = {
+        "name": CHALLENGER,
+        "boosting_type": "gbdt",
+        "objective": "binary",
+        "num_leaves": 31,
+        "max_depth": 8,
+        "learning_rate": 0.07,
+        "min_child_samples": 100,
+        "iterations": 626,
+        "seed": 20_261_126,
+        "threads": 4,
+        "class_weight": None,
+        "model_artifact_sha256": checkpoint["artifact_sha256"][CHALLENGER],
+        "preprocessor_artifact_sha256": checkpoint["artifact_sha256"][
+            "lightgbm_preprocessor"
+        ],
+        "feature_schema": "P1-T2 point-in-time permitted features; 12,967 transformed columns",
+        "score_interpretation": "uncalibrated risk score, not fraud probability",
+    }
     return {
         "schema_version": 1,
         "task": "P2-T4",
@@ -441,9 +578,11 @@ def _analysis_from_checkpoint(checkpoint: Mapping[str, object]) -> dict[str, obj
             "not independent final-test evidence or a production guarantee."
         ),
         "limitations": [
-            "no owner-approved analyst budget or false-positive tolerance",
+            "demonstration assumptions were selected after development-validation inspection",
             "masked card fields are attributes/proxies, not verified identities",
-            "rolling and ablation evidence shows unresolved instability",
+            "absolute rolling performance varies and masked-card dependence may not generalize",
+            "some validation days deteriorate despite positive paired aggregate intervals",
+            "identity-present and identity-missing performance differs materially",
             "risk scores remain uncalibrated",
             "no final-test label accessed",
         ],
@@ -561,15 +700,17 @@ def main() -> None:
     parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     output = root / "artifacts" / "p2_t4_selection"
+    checkpoint_available = (output / "daily_checkpoint.json").is_file()
     print(json.dumps({
         "expected_workload": {
-            "validation_score_passes": 1,
+            "validation_score_passes": 0 if checkpoint_available else 1,
             "frozen_models": 8,
             "capacities": list(CAPACITIES),
             "validation_days": 39,
             "bootstrap_draws": BOOTSTRAP_DRAWS,
             "model_fits": 0,
             "bootstrap_reallocations": 0,
+            "aggregate_checkpoint_available": checkpoint_available,
         },
         "output_paths": [
             str(output / "daily_checkpoint.json"),
