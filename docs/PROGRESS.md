@@ -1,12 +1,11 @@
 # Progress
 
-> **P2-T3 WIP handoff — do not mark complete:** branch `phase2/model-improvement`; the full experiment is currently running under parent Python PID `23436` and worker Python PID `27668` from the exact command `.venv\Scripts\python.exe -m pipeline.evaluate_stability --mode full`. Preserve both processes; do not cancel, restart, edit the running experiment or launch another copy. Expected ignored outputs after successful completion are `artifacts/p2_t3_stability_full/evaluation_report.json` and `artifacts/p2_t3_stability_full/run_manifest.json`. Current recovery status: the original process is attached and responsive, has continued accumulating CPU time, and has emitted no warning or exception; no recovery or restart has been performed. Before launch, the branch was clean and synchronized at `437b9c49f464bdd2dc675b091634b90c50d98309`, both source hashes matched `docs/DATA_INVENTORY.md`, and the blueprint hash matched. Seven focused synthetic tests pass; the isolated smoke run completed all 32 frozen model/variant fits and wrote only ignored `artifacts/p2_t3_stability_smoke/` outputs. The full result, repository suite, final diff/ignore checks, progress tables and completion commit remain pending. Final-test labels remain unopened.
-
-**Phase:** 2 — model improvement and policy evidence. **Next task:** P2-T3 rolling-origin checks and feature ablations. **Code status:** P2-T2 completed the prespecified 16-configuration CPU LightGBM search, chronological training-tail selection, full-training refit and equal-capacity validation; no final model or operating capacity is selected. Final-test labels remain unopened.
+**Phase:** 2 — model improvement and policy evidence. **Next task:** P2-T4 paired day-bootstrap comparisons, error analysis and documented model/policy selection. **Code status:** P2-T3 completed all 128 frozen rolling-origin/ablation/ranker results and identity slices; material temporal and feature sensitivity is documented, but no model or operating capacity is selected. Final-test labels remain unopened.
 **Working branch:** `phase2/model-improvement`. Use one commit per Phase 2 task and one pull request at the phase gate.
 
 ## Done
 
+- P2-T3 recovered the uninterrupted full run launched as `.venv\Scripts\python.exe -m pipeline.evaluate_stability --mode full` under parent/worker PIDs `23436` / `27668`. It exited successfully after `4,691.043760` seconds; no restart or selective recomputation occurred. The ignored full report and manifest reconcile all 128 planned results (four cohorts × four feature variants × eight frozen rankers), both exact source hashes, all four capacities, identity slices and zero convergence warnings. The report SHA-256 is `09301f7d95e0fe5aac950a904ec26c74ab2c8b09b0846b6dfe2af27dcd92f671`. Earlier-window results are retrospective stability checks using later-established settings, not historical model-selection simulations, and remain subject to the documented label-delay limitation.
 - P2-T2 pinned CPU `lightgbm==4.6.0` while preserving all existing requirements. The chronological search used a 283,459-row prefix and 70,865-row tail with the timestamp boundary `6,918,131 < 6,918,138`; search preprocessing fit the prefix only. All 16 prespecified configurations completed and were retained. The frozen tail-AP rule selected 31 leaves, depth 8, learning rate 0.07 and `min_child_samples=100` at 626 iterations (tail AP `0.19258062096864453`). Preprocessing and the model were then refit on all 354,324 training rows using exactly 626 estimators, with no validation-label input to search, preprocessing, stopping or refit. On P-006 validation the risk score reached AP `0.24563781686773736` and uncalibrated Brier `0.03331202661047502`; this does not select a final model or establish calibration. Saved artifacts reloaded 115,790 scores with maximum absolute difference `0.0` at `rtol=0`, `atol=1e-12`.
 - P2-T1 trained exactly four sparse shallow-tree references (`max_depth={3,4}` × `min_samples_leaf={100,500}`, seed `20261126`, Gini, `class_weight=None`) after fitting the existing preprocessor only on 354,324 training rows. All used the P-006 115,790-row validation cohort and shared allocator at the Phase 1 capacity grid. The new label-aware oracle ceiling runs only after each queue is frozen, validates exact daily slot counts, and reports ceiling recall plus actual-found / maximum-found. Smoke and full artifacts are separate from Phase 1 under ignored `artifacts/p2_t1_tree_*`; the full report embeds the preserved Phase 1 aggregate reference without overwriting it. No final model/capacity selection, LightGBM run or final-test label access occurred.
 - The restored raw inputs were verified before P2-T1 resumed: transaction SHA-256 `3a5c83ab6b3cc13dcabe5ffa9f522307fd5f7f7b6e6f6a60c32284ca6283d642` and identity SHA-256 `b63c725d8377be90a995268d97f347c17d456b95db45807adcf9f59cd603c37c`, both matching `docs/DATA_INVENTORY.md`; both remain ignored and untracked.
@@ -141,9 +140,57 @@ The refitted candidate remains an uncalibrated **risk score**. The P-006 validat
 
 The preserved Phase 1 and P2-T1 reports loaded by hash. LightGBM has higher AP and recall at every reported capacity than those references, but greater complexity is not retained until P2-T3 stability/ablation and P2-T4 paired-day evidence and budget requirements are satisfied.
 
+## P2-T3 retrospective stability and ablation results
+
+Every cell below is `average precision / recall at 1% daily capacity`. `L0.1`, `L1` and `L10` are the three frozen logistic configurations; `T3/100`, `T3/500`, `T4/100` and `T4/500` are the four frozen shallow trees; `GBM` is the P2-T2 LightGBM configuration at exactly 626 iterations. The ignored full report retains every Brier score, all confusion counts, precision, recall, false positives per 1,000, ceiling efficiency and both identity slices at 0.5%, 1%, 2% and 5%. Earlier folds reuse settings established later and are retrospective stability checks, not historical model-selection simulations.
+
+| Evaluation days | Variant | L0.1 | L1 | L10 | T3/100 | T3/500 | T4/100 | T4/500 | GBM |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 41–60 | Full | .187098 / .092094 | .182422 / .089151 | .174855 / .087468 | .147632 / .086207 | .150878 / .084525 | .151780 / .087889 | .162193 / .085786 | .292487 / .139193 |
+| 41–60 | No history | .191315 / .092935 | .185572 / .091253 | .177905 / .085366 | .147632 / .086207 | .150878 / .084525 | .151780 / .087889 | .162193 / .085786 | .293104 / .136249 |
+| 41–60 | No cards | .110820 / .028175 | .111153 / .026913 | .111446 / .027754 | .124176 / .053827 | .123625 / .054247 | .132280 / .073591 | .144695 / .077376 | .231665 / .108074 |
+| 41–60 | No cards/history | .109557 / .029857 | .109863 / .027754 | .109994 / .027334 | .129236 / .077376 | .128056 / .080320 | .121807 / .062658 | .143041 / .076114 | .191675 / .094197 |
+| 61–80 | Full | .153448 / .069364 | .161975 / .075915 | .165626 / .074759 | .108940 / .077457 | .127066 / .083622 | .125442 / .086705 | .154910 / .101734 | .353530 / .154143 |
+| 61–80 | No history | .163171 / .071676 | .169283 / .081310 | .172041 / .077071 | .108940 / .077457 | .127066 / .083622 | .125442 / .086705 | .154910 / .101734 | .351550 / .155684 |
+| 61–80 | No cards | .102068 / .017341 | .103246 / .021195 | .103735 / .025048 | .117673 / .065125 | .117454 / .059345 | .156023 / .082852 | .153878 / .081696 | .262828 / .106358 |
+| 61–80 | No cards/history | .108499 / .033141 | .108429 / .034297 | .108552 / .034297 | .115241 / .073988 | .115760 / .065896 | .130963 / .065896 | .132927 / .063198 | .168484 / .067052 |
+| 81–100 | Full | .121833 / .070058 | .113176 / .073812 | .122654 / .076731 | .086347 / .050459 | .100400 / .069224 | .102010 / .082569 | .119569 / .072143 | .191423 / .113011 |
+| 81–100 | No history | .135452 / .075897 | .124740 / .078816 | .137249 / .078399 | .086347 / .050459 | .106690 / .083820 | .096979 / .069224 | .129095 / .088407 | .185235 / .104254 |
+| 81–100 | No cards | .088811 / .020434 | .091715 / .030025 | .094478 / .032110 | .100891 / .067973 | .096670 / .060884 | .105103 / .069641 | .106435 / .068807 | .149163 / .090492 |
+| 81–100 | No cards/history | .101995 / .041284 | .106063 / .043369 | .108715 / .045455 | .087392 / .057548 | .102383 / .062135 | .096514 / .071726 | .118667 / .081318 | .132428 / .079233 |
+| 102–140 | Full | .184524 / .081301 | .183934 / .081740 | .180226 / .078884 | .129332 / .083718 | .133964 / .084377 | .137630 / .081740 | .147475 / .070754 | .245638 / .119095 |
+| 102–140 | No history | .191851 / .084157 | .191068 / .082619 | .187621 / .082839 | .129332 / .083718 | .133964 / .084377 | .137630 / .081740 | .154093 / .087893 | .247006 / .112283 |
+| 102–140 | No cards | .130370 / .035597 | .131383 / .036695 | .131839 / .037354 | .124907 / .059328 | .124830 / .059328 | .140763 / .070534 | .136993 / .066359 | .201413 / .093826 |
+| 102–140 | No cards/history | .142552 / .056691 | .144532 / .058668 | .145485 / .058009 | .129327 / .074269 | .129327 / .074269 | .140962 / .075148 | .137699 / .074050 | .172446 / .079103 |
+
+The LightGBM risk-score details make the main findings explicit:
+
+| Evaluation days | Variant | AP | Brier | Precision at 1% | Recall at 1% | FP / 1,000 at 1% | Ceiling efficiency at 1% |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 41–60 | Full | .292487 | .034325 | .586879 | .139193 | 4.055207 | .586879 |
+| 41–60 | No history | .293104 | .034462 | .574468 | .136249 | 4.177037 | .574468 |
+| 41–60 | No cards | .231665 | .036048 | .455674 | .108074 | 5.343126 | .455674 |
+| 41–60 | No cards/history | .191675 | .036923 | .397163 | .094197 | 5.917469 | .397163 |
+| 61–80 | Full | .353530 | .032980 | .656814 | .154143 | 3.388017 | .656814 |
+| 61–80 | No history | .351550 | .033190 | .663383 | .155684 | 3.323175 | .663383 |
+| 61–80 | No cards | .262828 | .035750 | .453202 | .106358 | 5.398133 | .453202 |
+| 61–80 | No cards/history | .168484 | .037885 | .285714 | .067052 | 7.051615 | .285714 |
+| 81–100 | Full | .191423 | .031234 | .401481 | .113011 | 5.915947 | .401481 |
+| 81–100 | No history | .185235 | .031351 | .370370 | .104254 | 6.223459 | .370370 |
+| 81–100 | No cards | .149163 | .032137 | .321481 | .090492 | 6.706692 | .321481 |
+| 81–100 | No cards/history | .132428 | .032682 | .281481 | .079233 | 7.102065 | .281481 |
+| 102–140 | Full | .245638 | .033312 | .474191 | .119095 | 5.190431 | .474191 |
+| 102–140 | No history | .247006 | .033331 | .447069 | .112283 | 5.458157 | .447069 |
+| 102–140 | No cards | .201413 | .034531 | .373578 | .093826 | 6.183608 | .373578 |
+| 102–140 | No cards/history | .172446 | .035125 | .314961 | .079103 | 6.762242 | .314961 |
+
+Material instability is present. Full-feature LightGBM AP varies from `.191423` to `.353530` across the earlier windows, with 1% recall from `.113011` to `.154143`; the P-006 values are `.245638` and `.119095`. Removing history alone has small, mixed effects and does not establish a stable benefit. Removing current masked-card fields reduces LightGBM AP in every cohort by roughly 18%–26% relative to full features; removing both cards and derived history reduces it by roughly 30%–52%. This sensitivity is a review concern because the masked attributes are not verified identities and may be unstable proxies; it is association evidence, not causation.
+
+On P-006, the same full-feature LightGBM scores and parent queues split into 22,744 identity-present rows (2,516 positives; AP `.333500`; 1% parent-queue recall `.169714`) and 93,046 identity-missing rows (2,035 positives; AP `.124512`; recall `.056511`). All identity-slice row, reviewed and confusion counts reconcile exactly to their parent result at every capacity. Identity presence never enters a predictor, history grouping or allocator; the disparity is retrospective slice heterogeneity and does not justify an identity feature.
+
 ## Next
 
-1. Run P2-T3's prespecified rolling-origin checks, exact feature ablations and identity-present/missing evaluation slices when assigned.
+1. Run P2-T4's prespecified paired day-bootstrap comparisons, error analysis and documented model/policy selection when assigned; require the explicit analyst-budget assumption before choosing capacity.
 2. Continue to treat every output as a risk score and defer calibration fitting while retaining calibration assessment.
 3. Keep final-test labels unopened; no model or capacity is selected before P2-T4's evidence and explicit budget prerequisite.
 
@@ -167,6 +214,8 @@ The written Phase 0 evidence gate was reviewed and merged through PR #4. It does
 
 ## Last checks
 
+- P2-T3 recovery and final verification: the original full command exited `0` after `4,691.043760` seconds and was not restarted. Its report/manifest parsed successfully; the report hash matched the manifest, all 15 recorded source/contract/dependency hashes matched the current files, and exact settings were three rolling folds, four predictor sets, three logistic models, four trees, LightGBM at 626 iterations and four capacities. A structural audit reconciled all 128 parent results, identical per-cohort review counts, every confusion matrix and every identity-present/missing row/review/confusion split; every defined score/metric was finite and there were zero convergence warnings. The transaction and identity hashes remained `3a5c83ab6b3cc13dcabe5ffa9f522307fd5f7f7b6e6f6a60c32284ca6283d642` and `b63c725d8377be90a995268d97f347c17d456b95db45807adcf9f59cd603c37c`.
+- P2-T3 tests/checks: `.venv\Scripts\python.exe -m unittest discover -s tests -p test_stability_ablation.py -v` ran 8 tests (`OK`), including a real synthetic CSV stream proving the final-test sentinel label never reaches label access. `.venv\Scripts\python.exe -m unittest discover -s tests` ran all 67 tests in 1.049 seconds (`OK`); focused `compileall`, `git diff --check` and the exact frozen-array audit passed. Blueprint SHA-256 remained `e5a09f0bb58feaa93be523e84c58a23b51d252dbffa373872caf723112f7e53b`. The complete task diff contains only the four P2-T3-authorized files; raw CSVs and smoke/full artifacts remain ignored and untracked.
 - P2-T2 final verification: `.venv\Scripts\python.exe -m unittest discover -s tests -p test_lightgbm_contract.py` ran 7 tests in 0.058 seconds (`OK`); `.venv\Scripts\python.exe -m unittest discover -s tests` ran all 59 repository tests in 0.616 seconds (`OK`). Focused `compileall` and `git diff --check` passed. The blueprint SHA-256 remained `e5a09f0bb58feaa93be523e84c58a23b51d252dbffa373872caf723112f7e53b`; only the five P2-T2-authorized files changed, and raw CSVs plus smoke/full artifacts remained ignored and untracked.
 - P2-T2 input/dependency gate: branch `phase2/model-improvement` began clean and synchronized (`0 0`). Transaction and identity SHA-256 values matched `docs/DATA_INVENTORY.md`; both raw paths remained ignored and untracked. `lightgbm==4.6.0` was installed into ignored `.venv`, preserving the other seven pins.
 - P2-T2 test-first: `.venv\Scripts\python.exe -m unittest discover -s tests -p test_lightgbm_contract.py -v` initially failed because `pipeline.train_lightgbm` did not exist. After implementation, the focused tests cover the complete timestamp boundary, prefix-only preprocessing, exactly 16 unique configurations, deterministic AP/tie selection, all-row refit at the selected iteration count, absence of validation labels from the training interface, and fail-closed final-test label access.

@@ -1,4 +1,6 @@
 import copy
+import csv
+import hashlib
 import shutil
 from contextlib import contextmanager
 from pathlib import Path
@@ -15,6 +17,8 @@ from pipeline.preprocess import (
     INPUT_FIELDS,
     fit_preprocessor,
 )
+from pipeline.cohort import CohortRule
+from pipeline.split import SplitContract
 from pipeline.evaluate_stability import (
     ROLLING_FOLDS,
     evaluate_identity_slices,
@@ -22,6 +26,7 @@ from pipeline.evaluate_stability import (
     fold_indices,
     freeze_scores_and_queues,
     run_once,
+    stream_stability_data,
 )
 
 
@@ -159,3 +164,49 @@ class StabilityAblationTests(TestCase):
                 with self.assertRaises((FileNotFoundError, ValueError)):
                     run_once(root, "smoke")
                 execute.assert_not_called()
+
+    def test_real_stream_stops_before_final_test_label_access(self):
+        from pipeline import evaluate_stability as module
+        from pipeline.train_baseline import read_permitted_label as real_label_access
+
+        with fixture_directory() as directory:
+            source = directory / "transactions.csv"
+            fields = (
+                "TransactionID", "TransactionDT", "isFraud",
+                *module.ALLOWED_CURRENT_FIELDS,
+            )
+            rows = [
+                (1, 10, "0"), (2, 10, "1"),
+                (3, 20, "0"), (4, 20, "1"),
+                (5, 30, "FINAL_TEST_LABEL_MUST_STAY_CLOSED"),
+            ]
+            with source.open("w", newline="", encoding="utf-8") as handle:
+                writer = csv.DictWriter(handle, fieldnames=fields)
+                writer.writeheader()
+                for identifier, relative_time, label in rows:
+                    vector = feature()
+                    writer.writerow({
+                        "TransactionID": identifier,
+                        "TransactionDT": relative_time,
+                        "isFraud": label,
+                        **{name: vector.get(name) for name in module.ALLOWED_CURRENT_FIELDS},
+                    })
+            digest = hashlib.sha256(source.read_bytes()).hexdigest()
+            contract = SplitContract(digest, 10, 20, (2, 2, 1))
+            rule = CohortRule("validation", 0, 0, 2, 2, ())
+            accesses = []
+
+            def spy(period, eligible, loader):
+                accesses.append(period)
+                return real_label_access(period, eligible, loader)
+
+            with (
+                patch.object(module, "FROZEN_CONTRACT", contract),
+                patch.object(module, "VALIDATION_RULE", rule),
+                patch.object(module, "read_permitted_label", side_effect=spy),
+            ):
+                data = stream_stability_data(source)
+
+            self.assertEqual(accesses, ["train", "train", "validation", "validation"])
+            self.assertEqual(data.labels, [0, 1, 0, 1])
+            self.assertNotIn("final_test", accesses)
