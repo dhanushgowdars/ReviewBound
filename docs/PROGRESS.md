@@ -1,10 +1,17 @@
 # Progress
 
-**Phase:** 1 — reproducible evidence core. **Next task:** after owner merge review, Phase 2's stronger baseline and model comparison. **Code status:** Phase 1 technical gate passed; owner merge is pending. P1-T6 reproduced the validation comparison from a clean checkout with a separate pinned environment, and final-test labels remain unopened.
-**Working branch:** `phase1/evidence-core`. The owner chose one commit and push per Phase 1 task, with one PR at the phase gate; no PR is opened or merged for P1-T4.
+**Phase:** 2 — model improvement and policy evidence. **Next task:** owner review of the completed Phase 2 technical gate and authorization for its single pull request. **Code status:** P2-T5 independently reproduced the frozen selected scores, queues, metrics, bootstrap and selection verdict from a clean checkout; the Phase 2 technical gate passes. Final-test labels remain unopened.
+**Working branch:** `phase2/model-improvement`. Use one commit per Phase 2 task and one pull request at the phase gate.
 
 ## Done
 
+- P2-T5 used detached clean checkout `10c026bb9ba35c6b43ed6d9c8af2cb9cb92551f0`, CPython 3.14.7 and a separate environment containing exactly the eight dependency pins. Its 74-test suite passed in `0.845` seconds. With only raw data and the frozen Phase 1/P2-T1/P2-T2/P2-T3 artifacts linked through ignored paths, `.venv\Scripts\python.exe -m pipeline.select_policy` performed one validation scoring pass, zero fits and no checkpoint reuse in `82.027605` seconds. It reproduced the aggregate checkpoint byte-for-byte (`20d11d49b176448290fd4832ef030307883062af9841cf527332fa1bdb9c7d77`), the ordered selected-score digest exactly (`4f601332e2a68c024177ca064c0a5f19f58d1f1040189f35d422df9a22d10822`), all queue-ID hashes, aggregate metrics, 2,000-draw bootstrap object and retained LightGBM/1% verdict. Direct reload AP and Brier were exactly `0.24563781686773736` and `0.03331202661047502`; no fresh fit was needed. The saved P2-T3 report hash and all 128 parent results, configurations, confusion matrices and identity slices verified with zero warnings; its fits were not rerun. `docs/PHASE_2_RESULTS.md` records commands, every bounded experiment summary, resources, limitations and the passing gate.
+- P2-T4 reloaded the eight frozen model artifacts and recomputed P-006 validation scores once without fitting. Every queue matched its preserved selected-ID hash. One shared seed-`20261126` matrix resampled the same 39 days for every candidate/capacity across 2,000 draws; bootstrap used only frozen daily TP/FP/FN/TN totals. LightGBM's paired recall interval was above zero against all references at 0.5%–2%, but at 5% its difference versus logistic C=1 crossed zero (`[-0.001075, 0.051097]`). Daily comparisons retained deterioration days, and error summaries exposed identity-slice, product, amount and history-availability disparities. Atomic ignored checkpoint/analysis/manifest outputs completed in `82.093503` seconds. After inspecting development-validation results, the owner approved a 1% daily-share demonstration assumption, conservative precision lower-bound `>= .40` and FP/1,000 upper-bound `<= 6` guardrails. Saved 1% LightGBM evidence passes at `.426504` and `5.658220`; all seven paired recall lower bounds are positive (`.022424`–`.036435`). The gate retains the frozen 626-iteration LightGBM risk score because its AP and 1% recall exceeded every simpler reference in all three rolling windows; absolute variation, masked-card dependence, daily deteriorations and the identity gap remain accepted retrospective limitations. The final aggregate-checkpoint reuse required zero scoring passes/model fits and `2.671295` seconds. D-008 freezes the final-test criteria; final-test labels remain closed.
+- P2-T3 recovered the uninterrupted full run launched as `.venv\Scripts\python.exe -m pipeline.evaluate_stability --mode full` under parent/worker PIDs `23436` / `27668`. It exited successfully after `4,691.043760` seconds; no restart or selective recomputation occurred. The ignored full report and manifest reconcile all 128 planned results (four cohorts × four feature variants × eight frozen rankers), both exact source hashes, all four capacities, identity slices and zero convergence warnings. The report SHA-256 is `09301f7d95e0fe5aac950a904ec26c74ab2c8b09b0846b6dfe2af27dcd92f671`. Earlier-window results are retrospective stability checks using later-established settings, not historical model-selection simulations, and remain subject to the documented label-delay limitation.
+- P2-T2 pinned CPU `lightgbm==4.6.0` while preserving all existing requirements. The chronological search used a 283,459-row prefix and 70,865-row tail with the timestamp boundary `6,918,131 < 6,918,138`; search preprocessing fit the prefix only. All 16 prespecified configurations completed and were retained. The frozen tail-AP rule selected 31 leaves, depth 8, learning rate 0.07 and `min_child_samples=100` at 626 iterations (tail AP `0.19258062096864453`). Preprocessing and the model were then refit on all 354,324 training rows using exactly 626 estimators, with no validation-label input to search, preprocessing, stopping or refit. On P-006 validation the risk score reached AP `0.24563781686773736` and uncalibrated Brier `0.03331202661047502`; this does not select a final model or establish calibration. Saved artifacts reloaded 115,790 scores with maximum absolute difference `0.0` at `rtol=0`, `atol=1e-12`.
+- P2-T1 trained exactly four sparse shallow-tree references (`max_depth={3,4}` × `min_samples_leaf={100,500}`, seed `20261126`, Gini, `class_weight=None`) after fitting the existing preprocessor only on 354,324 training rows. All used the P-006 115,790-row validation cohort and shared allocator at the Phase 1 capacity grid. The new label-aware oracle ceiling runs only after each queue is frozen, validates exact daily slot counts, and reports ceiling recall plus actual-found / maximum-found. Smoke and full artifacts are separate from Phase 1 under ignored `artifacts/p2_t1_tree_*`; the full report embeds the preserved Phase 1 aggregate reference without overwriting it. No final model/capacity selection, LightGBM run or final-test label access occurred.
+- The restored raw inputs were verified before P2-T1 resumed: transaction SHA-256 `3a5c83ab6b3cc13dcabe5ffa9f522307fd5f7f7b6e6f6a60c32284ca6283d642` and identity SHA-256 `b63c725d8377be90a995268d97f347c17d456b95db45807adcf9f59cd603c37c`, both matching `docs/DATA_INVENTORY.md`; both remain ignored and untracked.
+- Phase 2 planning began from clean `main` at `d9cbc014204912492d78a426e50846d6a3595c2c`, exactly matching `origin/main` after Phase 1 PR #5 merged. `docs/phases/phase-2.md` freezes five bounded tasks, the four-tree reference, the 16-configuration CPU LightGBM search, chronological training-tail early stopping/refit protocol, exact rolling folds and ablations, paired-day selection evidence, budget prerequisite, calibration boundary and stop rule before experiments run.
 - Phase 1 owner-review preparation inspected the complete branch diff against `origin/main`: 24 expected Phase 1 source, test, contract/decision, dependency and documentation files; no deleted or weakened tests, tracked ignored-path content, raw data or generated artifacts. The existing aggregate coefficient audit had zero excluded-field matches. Its largest magnitudes were masked `card1` one-hot associations, documented in `docs/PHASE_1_RESULTS.md` as possible sparse proxy memorization/instability, not verified identity or causal evidence. No training was rerun and no transaction row was exported.
 - P1-T6 closed the integration and provenance gaps. A synthetic CSV acceptance test now exercises the real `stream_run_data` path with explicit fixture contracts, spies on actual label-access calls, proves chronological history across the train/validation boundary and complete timestamp groups, excludes boundary-day validation labels before loader invocation, and observes no final-test label access. Production hash/count checks remain unchanged.
 - P1-T6 manifests now hash all 13 participating source/contract/dependency files, record Python runtime details, and hash the serialized preprocessor and three models. Reloading those files reproduced all validation decision-function risk scores exactly (`max_abs_difference=0.0`, `rtol=0`, `atol=1e-12`).
@@ -71,15 +78,128 @@ These are retrospective **validation** results for complete relative days 102–
 | Amount only | 2% | 2,299 | 209 | 2,090 | 4,342 | 109,149 | 0.090909 | 0.045924 | 18.049918 |
 | Amount only | 5% | 5,773 | 475 | 5,298 | 4,076 | 105,941 | 0.082280 | 0.104373 | 45.755247 |
 
+## P2-T1 shallow-tree validation results
+
+These are additional retrospective **validation risk-score** references on the same P-006 cohort, not a selected model. The prevalence-only Brier reference remains `0.03775911473639994`.
+
+| Tree | Average precision | Uncalibrated Brier |
+| --- | ---: | ---: |
+| Depth 3, leaf 100 | 0.129332283 | 0.035632327 |
+| Depth 3, leaf 500 | 0.133964092 | 0.035565186 |
+| Depth 4, leaf 100 | 0.137630328 | 0.035478137 |
+| Depth 4, leaf 500 | 0.147475245 | 0.035434735 |
+
+| Tree | Capacity | Reviewed | TP | FP | FN | TN | Precision | Recall | FP / 1,000 | Maximum found | Ceiling recall | Actual / maximum |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Depth 3, leaf 100 | 0.5% | 562 | 182 | 380 | 4,369 | 110,859 | 0.323843 | 0.039991 | 3.281803 | 562 | 0.123489 | 0.323843 |
+| Depth 3, leaf 100 | 1% | 1,143 | 381 | 762 | 4,170 | 110,477 | 0.333333 | 0.083718 | 6.580879 | 1,143 | 0.251154 | 0.333333 |
+| Depth 3, leaf 100 | 2% | 2,299 | 696 | 1,603 | 3,855 | 109,636 | 0.302740 | 0.152933 | 13.844028 | 2,299 | 0.505164 | 0.302740 |
+| Depth 3, leaf 100 | 5% | 5,773 | 1,101 | 4,672 | 3,450 | 106,567 | 0.190715 | 0.241925 | 40.348908 | 4,457 | 0.979345 | 0.247027 |
+| Depth 3, leaf 500 | 0.5% | 562 | 185 | 377 | 4,366 | 110,862 | 0.329181 | 0.040650 | 3.255894 | 562 | 0.123489 | 0.329181 |
+| Depth 3, leaf 500 | 1% | 1,143 | 384 | 759 | 4,167 | 110,480 | 0.335958 | 0.084377 | 6.554970 | 1,143 | 0.251154 | 0.335958 |
+| Depth 3, leaf 500 | 2% | 2,299 | 689 | 1,610 | 3,862 | 109,629 | 0.299696 | 0.151395 | 13.904482 | 2,299 | 0.505164 | 0.299696 |
+| Depth 3, leaf 500 | 5% | 5,773 | 1,092 | 4,681 | 3,459 | 106,558 | 0.189156 | 0.239947 | 40.426634 | 4,457 | 0.979345 | 0.245008 |
+| Depth 4, leaf 100 | 0.5% | 562 | 164 | 398 | 4,387 | 110,841 | 0.291815 | 0.036036 | 3.437257 | 562 | 0.123489 | 0.291815 |
+| Depth 4, leaf 100 | 1% | 1,143 | 372 | 771 | 4,179 | 110,468 | 0.325459 | 0.081740 | 6.658606 | 1,143 | 0.251154 | 0.325459 |
+| Depth 4, leaf 100 | 2% | 2,299 | 698 | 1,601 | 3,853 | 109,638 | 0.303610 | 0.153373 | 13.826755 | 2,299 | 0.505164 | 0.303610 |
+| Depth 4, leaf 100 | 5% | 5,773 | 1,192 | 4,581 | 3,359 | 106,658 | 0.206478 | 0.261920 | 39.563002 | 4,457 | 0.979345 | 0.267444 |
+| Depth 4, leaf 500 | 0.5% | 562 | 174 | 388 | 4,377 | 110,851 | 0.309609 | 0.038233 | 3.350894 | 562 | 0.123489 | 0.309609 |
+| Depth 4, leaf 500 | 1% | 1,143 | 322 | 821 | 4,229 | 110,418 | 0.281715 | 0.070754 | 7.090422 | 1,143 | 0.251154 | 0.281715 |
+| Depth 4, leaf 500 | 2% | 2,299 | 656 | 1,643 | 3,895 | 109,596 | 0.285341 | 0.144144 | 14.189481 | 2,299 | 0.505164 | 0.285341 |
+| Depth 4, leaf 500 | 5% | 5,773 | 1,175 | 4,598 | 3,376 | 106,641 | 0.203534 | 0.258185 | 39.709820 | 4,457 | 0.979345 | 0.263630 |
+
+## P2-T2 LightGBM search and validation results
+
+The search below ran only on the chronological training prefix/tail. Every configuration used CPU GBDT, binary objective, average-precision early stopping, at most 2,000 estimators, patience 100, four threads, seed `20261126` for all LightGBM seeds, `subsample=1`, `colsample_bytree=1`, no class weighting, deterministic mode and forced column-wise learning.
+
+| Leaves | Depth | Learning rate | Min child | Status | Best iteration | Tail AP |
+| ---: | ---: | ---: | ---: | --- | ---: | ---: |
+| 15 | 4 | 0.03 | 100 | OK | 693 | 0.180544903 |
+| 15 | 4 | 0.03 | 500 | OK | 323 | 0.180919778 |
+| 15 | 4 | 0.07 | 100 | OK | 523 | 0.181478951 |
+| 15 | 4 | 0.07 | 500 | OK | 188 | 0.181668308 |
+| 15 | 8 | 0.03 | 100 | OK | 491 | 0.181847803 |
+| 15 | 8 | 0.03 | 500 | OK | 194 | 0.187384433 |
+| 15 | 8 | 0.07 | 100 | OK | 209 | 0.182113740 |
+| 15 | 8 | 0.07 | 500 | OK | 133 | 0.188855468 |
+| 31 | 4 | 0.03 | 100 | OK | 59 | 0.166295965 |
+| 31 | 4 | 0.03 | 500 | OK | 356 | 0.179475939 |
+| 31 | 4 | 0.07 | 100 | OK | 202 | 0.176167015 |
+| 31 | 4 | 0.07 | 500 | OK | 132 | 0.178704060 |
+| 31 | 8 | 0.03 | 100 | OK | 261 | 0.185583835 |
+| 31 | 8 | 0.03 | 500 | OK | 193 | 0.180021055 |
+| **31** | **8** | **0.07** | **100** | **Selected** | **626** | **0.192580621** |
+| 31 | 8 | 0.07 | 500 | OK | 176 | 0.180619728 |
+
+The refitted candidate remains an uncalibrated **risk score**. The P-006 validation cohort contains 4,551 positive and 111,239 negative dataset labels; AP is `0.24563781686773736`, Brier is `0.03331202661047502`, and the prevalence-only Brier reference is `0.03775911473639994`.
+
+| Capacity | Reviewed | TP | FP | FN | TN | Precision | Recall | FP / 1,000 | Maximum found | Ceiling recall | Actual / maximum |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.5% | 562 | 290 | 272 | 4,261 | 110,967 | 0.516014 | 0.063722 | 2.349080 | 562 | 0.123489 | 0.516014 |
+| 1% | 1,143 | 542 | 601 | 4,009 | 110,638 | 0.474191 | 0.119095 | 5.190431 | 1,143 | 0.251154 | 0.474191 |
+| 2% | 2,299 | 869 | 1,430 | 3,682 | 109,809 | 0.377990 | 0.190947 | 12.349944 | 2,299 | 0.505164 | 0.377990 |
+| 5% | 5,773 | 1,558 | 4,215 | 2,993 | 107,024 | 0.269877 | 0.342342 | 36.402107 | 4,457 | 0.979345 | 0.349562 |
+
+The preserved Phase 1 and P2-T1 reports loaded by hash. LightGBM has higher AP and recall at every reported capacity than those references. P2-T3 and P2-T4 subsequently supplied the required stability, ablation, paired-day and owner-approved scenario evidence; the final retained policy is recorded in D-008 and `docs/PHASE_2_SELECTION.md`.
+
+## P2-T3 retrospective stability and ablation results
+
+Every cell below is `average precision / recall at 1% daily capacity`. `L0.1`, `L1` and `L10` are the three frozen logistic configurations; `T3/100`, `T3/500`, `T4/100` and `T4/500` are the four frozen shallow trees; `GBM` is the P2-T2 LightGBM configuration at exactly 626 iterations. The ignored full report retains every Brier score, all confusion counts, precision, recall, false positives per 1,000, ceiling efficiency and both identity slices at 0.5%, 1%, 2% and 5%. Earlier folds reuse settings established later and are retrospective stability checks, not historical model-selection simulations.
+
+| Evaluation days | Variant | L0.1 | L1 | L10 | T3/100 | T3/500 | T4/100 | T4/500 | GBM |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 41–60 | Full | .187098 / .092094 | .182422 / .089151 | .174855 / .087468 | .147632 / .086207 | .150878 / .084525 | .151780 / .087889 | .162193 / .085786 | .292487 / .139193 |
+| 41–60 | No history | .191315 / .092935 | .185572 / .091253 | .177905 / .085366 | .147632 / .086207 | .150878 / .084525 | .151780 / .087889 | .162193 / .085786 | .293104 / .136249 |
+| 41–60 | No cards | .110820 / .028175 | .111153 / .026913 | .111446 / .027754 | .124176 / .053827 | .123625 / .054247 | .132280 / .073591 | .144695 / .077376 | .231665 / .108074 |
+| 41–60 | No cards/history | .109557 / .029857 | .109863 / .027754 | .109994 / .027334 | .129236 / .077376 | .128056 / .080320 | .121807 / .062658 | .143041 / .076114 | .191675 / .094197 |
+| 61–80 | Full | .153448 / .069364 | .161975 / .075915 | .165626 / .074759 | .108940 / .077457 | .127066 / .083622 | .125442 / .086705 | .154910 / .101734 | .353530 / .154143 |
+| 61–80 | No history | .163171 / .071676 | .169283 / .081310 | .172041 / .077071 | .108940 / .077457 | .127066 / .083622 | .125442 / .086705 | .154910 / .101734 | .351550 / .155684 |
+| 61–80 | No cards | .102068 / .017341 | .103246 / .021195 | .103735 / .025048 | .117673 / .065125 | .117454 / .059345 | .156023 / .082852 | .153878 / .081696 | .262828 / .106358 |
+| 61–80 | No cards/history | .108499 / .033141 | .108429 / .034297 | .108552 / .034297 | .115241 / .073988 | .115760 / .065896 | .130963 / .065896 | .132927 / .063198 | .168484 / .067052 |
+| 81–100 | Full | .121833 / .070058 | .113176 / .073812 | .122654 / .076731 | .086347 / .050459 | .100400 / .069224 | .102010 / .082569 | .119569 / .072143 | .191423 / .113011 |
+| 81–100 | No history | .135452 / .075897 | .124740 / .078816 | .137249 / .078399 | .086347 / .050459 | .106690 / .083820 | .096979 / .069224 | .129095 / .088407 | .185235 / .104254 |
+| 81–100 | No cards | .088811 / .020434 | .091715 / .030025 | .094478 / .032110 | .100891 / .067973 | .096670 / .060884 | .105103 / .069641 | .106435 / .068807 | .149163 / .090492 |
+| 81–100 | No cards/history | .101995 / .041284 | .106063 / .043369 | .108715 / .045455 | .087392 / .057548 | .102383 / .062135 | .096514 / .071726 | .118667 / .081318 | .132428 / .079233 |
+| 102–140 | Full | .184524 / .081301 | .183934 / .081740 | .180226 / .078884 | .129332 / .083718 | .133964 / .084377 | .137630 / .081740 | .147475 / .070754 | .245638 / .119095 |
+| 102–140 | No history | .191851 / .084157 | .191068 / .082619 | .187621 / .082839 | .129332 / .083718 | .133964 / .084377 | .137630 / .081740 | .154093 / .087893 | .247006 / .112283 |
+| 102–140 | No cards | .130370 / .035597 | .131383 / .036695 | .131839 / .037354 | .124907 / .059328 | .124830 / .059328 | .140763 / .070534 | .136993 / .066359 | .201413 / .093826 |
+| 102–140 | No cards/history | .142552 / .056691 | .144532 / .058668 | .145485 / .058009 | .129327 / .074269 | .129327 / .074269 | .140962 / .075148 | .137699 / .074050 | .172446 / .079103 |
+
+The LightGBM risk-score details make the main findings explicit:
+
+| Evaluation days | Variant | AP | Brier | Precision at 1% | Recall at 1% | FP / 1,000 at 1% | Ceiling efficiency at 1% |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 41–60 | Full | .292487 | .034325 | .586879 | .139193 | 4.055207 | .586879 |
+| 41–60 | No history | .293104 | .034462 | .574468 | .136249 | 4.177037 | .574468 |
+| 41–60 | No cards | .231665 | .036048 | .455674 | .108074 | 5.343126 | .455674 |
+| 41–60 | No cards/history | .191675 | .036923 | .397163 | .094197 | 5.917469 | .397163 |
+| 61–80 | Full | .353530 | .032980 | .656814 | .154143 | 3.388017 | .656814 |
+| 61–80 | No history | .351550 | .033190 | .663383 | .155684 | 3.323175 | .663383 |
+| 61–80 | No cards | .262828 | .035750 | .453202 | .106358 | 5.398133 | .453202 |
+| 61–80 | No cards/history | .168484 | .037885 | .285714 | .067052 | 7.051615 | .285714 |
+| 81–100 | Full | .191423 | .031234 | .401481 | .113011 | 5.915947 | .401481 |
+| 81–100 | No history | .185235 | .031351 | .370370 | .104254 | 6.223459 | .370370 |
+| 81–100 | No cards | .149163 | .032137 | .321481 | .090492 | 6.706692 | .321481 |
+| 81–100 | No cards/history | .132428 | .032682 | .281481 | .079233 | 7.102065 | .281481 |
+| 102–140 | Full | .245638 | .033312 | .474191 | .119095 | 5.190431 | .474191 |
+| 102–140 | No history | .247006 | .033331 | .447069 | .112283 | 5.458157 | .447069 |
+| 102–140 | No cards | .201413 | .034531 | .373578 | .093826 | 6.183608 | .373578 |
+| 102–140 | No cards/history | .172446 | .035125 | .314961 | .079103 | 6.762242 | .314961 |
+
+Material instability is present. Full-feature LightGBM AP varies from `.191423` to `.353530` across the earlier windows, with 1% recall from `.113011` to `.154143`; the P-006 values are `.245638` and `.119095`. Removing history alone has small, mixed effects and does not establish a stable benefit. Removing current masked-card fields reduces LightGBM AP in every cohort by roughly 18%–26% relative to full features; removing both cards and derived history reduces it by roughly 30%–52%. This sensitivity is a review concern because the masked attributes are not verified identities and may be unstable proxies; it is association evidence, not causation.
+
+On P-006, the same full-feature LightGBM scores and parent queues split into 22,744 identity-present rows (2,516 positives; AP `.333500`; 1% parent-queue recall `.169714`) and 93,046 identity-missing rows (2,035 positives; AP `.124512`; recall `.056511`). All identity-slice row, reviewed and confusion counts reconcile exactly to their parent result at every capacity. Identity presence never enters a predictor, history grouping or allocator; the disparity is retrospective slice heterogeneity and does not justify an identity feature.
+
 ## Next
 
-1. Owner reviews and decides whether to merge the completed Phase 1 pull request; do not merge or tag without explicit instruction.
-2. After merge approval, begin Phase 2 with a stronger baseline and equal-capacity model comparison, including stability/ablation scrutiny of dominant masked-card associations.
-3. Keep final-test labels unopened and resolve model/capacity policy before any later frozen final-test evaluation.
+1. Obtain owner review of `docs/PHASE_2_RESULTS.md` and the passing technical gate.
+2. Open the one Phase 2 pull request only when the owner authorizes it; do not merge or tag without review.
+3. Preserve the frozen artifacts, 1% policy and guardrails. Continue to call outputs risk scores and keep final-test labels unopened.
 
 ## Open blockers
 
-- P1-T5 validation is complete, but the owner's analyst budget and acceptable false-positive load remain unresolved. No final operating capacity or final model is selected here; that decision must be reviewed and frozen before final-test evaluation.
+- The approved 1% capacity and validation guardrails are retrospective demonstration assumptions selected after development-validation inspection, not a measured merchant staffing budget or independent validation evidence.
+- Phase 2 has no unmet technical-gate item. Owner review and PR authorization remain workflow prerequisites, not evidence failures.
 - The dataset has eventual labels but no per-row report or label-availability times. A 120-day negative-label rule cannot establish historical training-label availability; no prospective or live-retraining result may be claimed from this retrospective split.
 - Test Mode dashboard access is confirmed, but no key value, selected capture policy, accepted public endpoint, configured webhook, test order/payment, or received event has been verified. F11 integration correctness remains unproven.
 
@@ -97,6 +217,23 @@ The written Phase 0 evidence gate was reviewed and merged through PR #4. It does
 
 ## Last checks
 
+- P2-T5 clean reproduction: detached worktree `10c026bb9ba35c6b43ed6d9c8af2cb9cb92551f0` remained clean, with source hashes `3a5c83ab6b3cc13dcabe5ffa9f522307fd5f7f7b6e6f6a60c32284ca6283d642` / `b63c725d8377be90a995268d97f347c17d456b95db45807adcf9f59cd603c37c` and exact model/preprocessor hashes. Its separate CPython 3.14.7 environment matched all eight pins; 74 tests passed in `0.845` seconds. Independent scoring/reallocation/bootstrap/selection took `82.027605` seconds with zero fits, producing byte-identical checkpoint SHA-256 `20d11d49b176448290fd4832ef030307883062af9841cf527332fa1bdb9c7d77` and exact score SHA-256 `4f601332e2a68c024177ca064c0a5f19f58d1f1040189f35d422df9a22d10822`. P2-T3 artifact verification reconciled 128 parent results and all identity/confusion counts; its fits were not rerun. No command approached the 30-minute limit.
+- P2-T5 reporting diagnostics: the first sandboxed `uv venv` attempt failed on user-cache permissions and the approved cache-access retry succeeded. Two consecutive report-only Python table-formatting attempts failed because PowerShell stripped f-string quotes; per the repeated-failure rule that approach was stopped, the cause was inspected, and native PowerShell JSON parsing replaced it. No test, training, scoring or evidence command failed or was looped.
+- P2-T5 final working-tree checks: `.venv\Scripts\python.exe -m unittest discover -s tests -v` ran all 74 tests in `0.735` seconds (`OK`); focused `compileall` and `git diff --check` passed. Blueprint SHA-256 remained `e5a09f0bb58feaa93be523e84c58a23b51d252dbffa373872caf723112f7e53b`. Only the two P2-T5-authorized documentation files changed; raw data, frozen artifacts, clean-checkout environment and reproduction outputs remain ignored and untracked. Final-test labels remained closed.
+- P2-T4 evidence execution: the original `.venv\Scripts\python.exe -m pipeline.select_policy` pass scored validation once in `82.093503` seconds; all 32 queues matched preserved selected-ID hashes and its atomic checkpoint contains aggregate daily/group totals only. Applying D-008 reused that checkpoint, printed zero validation scoring passes, zero fits and zero bootstrap reallocations, and completed in `2.671295` seconds. The retained selection is `lightgbm_selected_626` at 1%; model SHA-256 is `0d1a1f6a5db266b2b49d6fc7611a32bf6516c0a6d0c30a579976f2de0bf61234` and preprocessor SHA-256 is `849525aaf44237bfc9dfb7045d182bb23d41d0540a6692b07cc553c2d3107e52`.
+- P2-T4 selection checks: `.venv\Scripts\python.exe -m unittest tests.test_bootstrap_selection -v` ran 7 tests in `0.004` seconds (`OK`), covering paired aggregation/resampling, explicit undefined metrics, missing assumptions, conservative guardrail bounds, all-reference recall evidence and failure of any complexity condition. `.venv\Scripts\python.exe -m unittest discover -s tests -v` ran all 74 tests in `0.669` seconds (`OK`); focused `compileall` and `git diff --check` passed. Blueprint SHA-256 remained `e5a09f0bb58feaa93be523e84c58a23b51d252dbffa373872caf723112f7e53b`; only the seven authorized files changed, and raw data plus aggregate artifacts remain ignored and untracked. No final-test label was accessed.
+- P2-T3 recovery and final verification: the original full command exited `0` after `4,691.043760` seconds and was not restarted. Its report/manifest parsed successfully; the report hash matched the manifest, all 15 recorded source/contract/dependency hashes matched the current files, and exact settings were three rolling folds, four predictor sets, three logistic models, four trees, LightGBM at 626 iterations and four capacities. A structural audit reconciled all 128 parent results, identical per-cohort review counts, every confusion matrix and every identity-present/missing row/review/confusion split; every defined score/metric was finite and there were zero convergence warnings. The transaction and identity hashes remained `3a5c83ab6b3cc13dcabe5ffa9f522307fd5f7f7b6e6f6a60c32284ca6283d642` and `b63c725d8377be90a995268d97f347c17d456b95db45807adcf9f59cd603c37c`.
+- P2-T3 tests/checks: `.venv\Scripts\python.exe -m unittest discover -s tests -p test_stability_ablation.py -v` ran 8 tests (`OK`), including a real synthetic CSV stream proving the final-test sentinel label never reaches label access. `.venv\Scripts\python.exe -m unittest discover -s tests` ran all 67 tests in 1.049 seconds (`OK`); focused `compileall`, `git diff --check` and the exact frozen-array audit passed. Blueprint SHA-256 remained `e5a09f0bb58feaa93be523e84c58a23b51d252dbffa373872caf723112f7e53b`. The complete task diff contains only the four P2-T3-authorized files; raw CSVs and smoke/full artifacts remain ignored and untracked.
+- P2-T2 final verification: `.venv\Scripts\python.exe -m unittest discover -s tests -p test_lightgbm_contract.py` ran 7 tests in 0.058 seconds (`OK`); `.venv\Scripts\python.exe -m unittest discover -s tests` ran all 59 repository tests in 0.616 seconds (`OK`). Focused `compileall` and `git diff --check` passed. The blueprint SHA-256 remained `e5a09f0bb58feaa93be523e84c58a23b51d252dbffa373872caf723112f7e53b`; only the five P2-T2-authorized files changed, and raw CSVs plus smoke/full artifacts remained ignored and untracked.
+- P2-T2 input/dependency gate: branch `phase2/model-improvement` began clean and synchronized (`0 0`). Transaction and identity SHA-256 values matched `docs/DATA_INVENTORY.md`; both raw paths remained ignored and untracked. `lightgbm==4.6.0` was installed into ignored `.venv`, preserving the other seven pins.
+- P2-T2 test-first: `.venv\Scripts\python.exe -m unittest discover -s tests -p test_lightgbm_contract.py -v` initially failed because `pipeline.train_lightgbm` did not exist. After implementation, the focused tests cover the complete timestamp boundary, prefix-only preprocessing, exactly 16 unique configurations, deterministic AP/tie selection, all-row refit at the selected iteration count, absence of validation labels from the training interface, and fail-closed final-test label access.
+- P2-T2 smoke: `.venv\Scripts\python.exe -m pipeline.evaluate_lightgbm --mode smoke` ran all 16 configurations with zero failures on a 16,000-row prefix / 4,000-row tail, selected 15 leaves / depth 8 / rate 0.07 / min child 100 at 477 iterations, and refit on all 20,000 smoke-training rows. Stream / search / refit / evaluation took 1.163891 / 4.814518 / 0.646195 / 0.564676 seconds. Reloaded artifacts reproduced all 7,503 smoke risk scores exactly.
+- P2-T2 full: `.venv\Scripts\python.exe -m pipeline.evaluate_lightgbm --mode full` ran all 16 configurations with zero failures on the frozen 283,459-prefix / 70,865-tail split, selected the configuration and 626 iterations recorded above, refit on 354,324 rows and evaluated 115,790 P-006 rows. Stream / search / refit / evaluation took 12.795150 / 63.711627 / 11.592714 / 9.768211 seconds; available physical memory after those stages was 3,475,918,848 / 3,471,052,800 / 3,477,393,408 / 3,423,055,872 bytes. Reloaded artifacts reproduced all validation scores with maximum difference `0.0`.
+- P2-T1 restored-input gate: both raw-file SHA-256 values matched `docs/DATA_INVENTORY.md`; `git check-ignore` matched `.gitignore:11:data/raw/` for both and `git ls-files` returned neither path.
+- P2-T1 smoke: `.venv\Scripts\python.exe -m pipeline.evaluate_tree --mode smoke` used 20,000 training rows (19,438 label 0 / 562 label 1) and 7,503 separate smoke rows. Stream / fit / evaluation took 1.158532 / 0.659972 / 1.302094 seconds. All four trees completed and the Phase 1 reference loaded; smoke outputs are isolated under ignored `artifacts/p2_t1_tree_smoke/`.
+- P2-T1 full: `.venv\Scripts\python.exe -m pipeline.evaluate_tree --mode full` used 354,324 training rows, 12,967 sparse features and 115,790 P-006 validation rows. Stream / fit / evaluation took 12.847385 / 16.892106 / 23.596207 seconds; available physical memory after those stages was 2,947,002,368 / 2,914,959,360 / 2,862,792,704 bytes. The preserved Phase 1 report loaded by hash and P2-T1 outputs were written separately under ignored `artifacts/p2_t1_tree_full/`.
+- P2-T1 final verification: `.venv\Scripts\python.exe -m unittest discover -s tests -v` ran 52 tests in 0.527 seconds (`OK`); focused compileall and `git diff --check` passed. All four trees and all five preserved Phase 1 rankers had exact shared review counts of 562 / 1,143 / 2,299 / 5,773. Blueprint SHA-256 remained `e5a09f0bb58feaa93be523e84c58a23b51d252dbffa373872caf723112f7e53b`; raw CSVs and P2-T1 artifacts remained ignored and untracked.
+- P2-T1 test-first: the new ceiling and tree test modules initially failed to import missing `evaluate_capacity_ceiling` and `pipeline.evaluate_tree`. After implementation, 3 ceiling tests and 3 tree tests passed. Before restoration, the first real smoke command failed only because `data/raw/train_transaction.csv` was absent and stopped before any source row or label access; after both restored hashes matched, the smoke and full runs above passed.
 - P1-T6 test-first: after adding the new acceptance imports, `.venv\Scripts\python.exe -m unittest discover -s tests -p test_training_contract.py -v` initially failed because `verify_saved_artifacts` did not exist. After implementation, 6 focused tests passed in 0.264 seconds. The new CSV integration test patches only fixture `SplitContract`/`CohortRule` bindings and calls the real streamer; it observes 3 train, 3 eligible-validation, 2 ineligible-validation and 0 final-test label-access calls.
 - P1-T6 working-tree verification: `.venv\Scripts\python.exe -m unittest discover -s tests -v` ran 46 tests in 0.394 seconds (`OK`); `.venv\Scripts\python.exe -m compileall -q core pipeline scripts tests` and `git diff --check` passed.
 - P1-T6 clean-checkout setup used `git worktree add --detach data/processed/p1-t6-clean f5c18a1`, a raw-data junction to the permitted ignored local source, `uv venv --python C:\Python314\python.exe .venv`, and `uv pip install --python .venv\Scripts\python.exe -r requirements.txt`. The offline install attempt failed closed because `cloudpickle` was not cached; the normal install produced exactly the seven requirements pins without changing the manifest.
