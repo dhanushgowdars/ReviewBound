@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from datetime import datetime
+from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, StrictInt
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_validator
 
 
 class ApiModel(BaseModel):
@@ -111,6 +112,46 @@ class CasePage(ApiModel):
     limit: int
     offset: int
     items: list[CaseResponse]
+
+
+class DecisionRequest(ApiModel):
+    replay_id: UUID
+    action: Literal["dismiss", "investigate", "escalate"]
+    reason: str
+
+    @field_validator("reason")
+    @classmethod
+    def normalize_reason(cls, value: str) -> str:
+        normalized = " ".join(value.split())
+        if not normalized:
+            raise ValueError("reason must be nonblank")
+        return normalized
+
+
+class DecisionResponse(ApiModel):
+    replay_id: UUID
+    recommendation_id: UUID
+    decision_id: UUID
+    action: Literal["dismiss", "investigate", "escalate"]
+    reason: str
+    decided_at: datetime
+    audit_event_id: int
+    audit_recorded_at: datetime
+
+
+class RevealRequest(ApiModel):
+    replay_id: UUID
+
+
+class RevealResponse(ApiModel):
+    replay_id: UUID
+    recommendation_id: UUID
+    reveal_id: UUID
+    decision_id: UUID
+    historical_outcome: Literal[0, 1]
+    revealed_at: datetime
+    audit_event_id: int
+    audit_recorded_at: datetime
 
 
 PageLimit = Annotated[int, Field(ge=1, le=100)]

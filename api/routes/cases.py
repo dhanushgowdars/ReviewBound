@@ -2,10 +2,14 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, Header, HTTPException, Query, Request
 
-from api.schemas import CasePage, CaseResponse, PageLimit, PageOffset
+from api.schemas import (
+    CasePage, CaseResponse, DecisionRequest, DecisionResponse, PageLimit, PageOffset,
+    RevealRequest, RevealResponse,
+)
 from api.services.case_queries import PlaybackConflict, ReplayNotFound
+from api.services.case_workflow import CaseWorkflow, MutationConflict, MutationNotFound
 
 
 router = APIRouter()
@@ -13,6 +17,24 @@ router = APIRouter()
 
 def _service(request: Request):
     return request.app.state.case_queries
+
+
+def _workflow(request: Request):
+    existing = getattr(request.app.state, "case_workflow", None)
+    if existing is not None:
+        return existing
+    query_service = _service(request)
+    workflow = CaseWorkflow(
+        query_service.dsn, query_observer=query_service.query_observer
+    )
+    request.app.state.case_workflow = workflow
+    return workflow
+
+
+def _idempotency_key(value: str | None) -> str:
+    if value is None or not value.strip():
+        raise HTTPException(422, "Idempotency-Key is required")
+    return value.strip()
 
 
 @router.get("/cases", response_model=CasePage)
@@ -42,3 +64,45 @@ def get_case(recommendation_id: UUID, request: Request, replay_id: UUID = Query(
         raise HTTPException(409, "replay is unavailable") from None
     except Exception:
         raise HTTPException(500, "request failed") from None
+
+
+@router.post("/cases/{recommendation_id}/decisions", response_model=DecisionResponse)
+def save_decision(
+    recommendation_id: UUID,
+    body: DecisionRequest,
+    request: Request,
+    idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
+):
+    key = _idempotency_key(idempotency_key)
+    try:
+        return _workflow(request).decide(
+            body.replay_id, recommendation_id, body.action, body.reason, key
+        )
+    except MutationNotFound:
+        raise HTTPException(404, "case not found") from None
+    except MutationConflict:
+        raise HTTPException(409, "decision conflict") from None
+    except Exception:
+        raise HTTPException(503, "decision unavailable") from None
+
+
+@router.post(
+    "/cases/{recommendation_id}/reveal",
+    response_model=RevealResponse,
+    include_in_schema=False,
+)
+def reveal_outcome(
+    recommendation_id: UUID,
+    body: RevealRequest,
+    request: Request,
+    idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
+):
+    key = _idempotency_key(idempotency_key)
+    try:
+        return _workflow(request).reveal(body.replay_id, recommendation_id, key)
+    except MutationNotFound:
+        raise HTTPException(404, "case not found") from None
+    except MutationConflict:
+        raise HTTPException(409, "reveal conflict") from None
+    except Exception:
+        raise HTTPException(503, "reveal unavailable") from None

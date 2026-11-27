@@ -1,0 +1,224 @@
+"""Replay-locked, idempotent decision and restricted reveal workflow."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from hashlib import sha256
+import json
+from typing import Any
+from uuid import UUID, uuid4
+
+from api.db import connect
+from api.repositories.cases import CaseRepository
+
+
+class MutationNotFound(Exception):
+    pass
+
+
+class MutationConflict(Exception):
+    pass
+
+
+class CaseWorkflow:
+    def __init__(
+        self,
+        dsn: str | None = None,
+        *,
+        query_observer: Callable[[str], None] | None = None,
+        mutation_hook: Callable[[str], None] | None = None,
+    ):
+        self.dsn = dsn
+        self.repository = CaseRepository(query_observer)
+        self.mutation_hook = mutation_hook
+
+    @staticmethod
+    def _hash(operation: str, replay_id: UUID, recommendation_id: UUID, payload: dict) -> str:
+        canonical = {
+            "operation": operation, "replay_id": str(replay_id),
+            "recommendation_id": str(recommendation_id), "payload": payload,
+        }
+        return sha256(
+            json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()
+
+    @staticmethod
+    def _audit_payload(case: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "replay_id": str(case["replay_id"]),
+            "recommendation_id": str(case["recommendation_id"]),
+            "transaction_id": case["transaction_id"], "score_id": str(case["score_id"]),
+            "source_hash": case["source_hash"],
+            "feature_version": case["feature_version"], "feature_hash": case["feature_hash"],
+            "preprocessor_version": case["preprocessor_version"],
+            "preprocessor_hash": case["preprocessor_hash"],
+            "model_version": case["model_version"], "model_hash": case["model_hash"],
+            "policy_version": case["policy_version"], "policy_hash": case["policy_hash"],
+        }
+
+    def _lock_active_visible(self, connection, replay_id, recommendation_id):
+        replay = self.repository.lock_replay(connection, replay_id)
+        if replay is None:
+            raise MutationNotFound
+        if replay[1] != "active" or not replay[2]:
+            raise MutationConflict
+        case = self.repository.lock_visible_case(connection, replay_id, recommendation_id)
+        if case is None:
+            raise MutationNotFound
+        return case
+
+    @staticmethod
+    def _check_idempotency(existing, recommendation_id, request_hash):
+        if existing is None:
+            return None
+        if existing[0] != recommendation_id or existing[1] != request_hash:
+            raise MutationConflict
+        if existing[2] != "completed":
+            raise MutationConflict
+        return existing[3]
+
+    def decide(
+        self, replay_id: UUID, recommendation_id: UUID, action: str, reason: str, key: str,
+    ) -> dict[str, Any]:
+        payload = {"action": action, "reason": reason}
+        request_hash = self._hash("decision", replay_id, recommendation_id, payload)
+        with connect(self.dsn) as connection:
+            with connection.transaction():
+                case = self._lock_active_visible(connection, replay_id, recommendation_id)
+                existing_key = self.repository.get_idempotency(
+                    connection, replay_id, "decision", key
+                )
+                prior_response = self._check_idempotency(
+                    existing_key, recommendation_id, request_hash
+                )
+                if prior_response is not None:
+                    return prior_response
+                if self.repository.get_decision(connection, replay_id, recommendation_id):
+                    raise MutationConflict
+
+                request_id, decision_id = uuid4(), uuid4()
+                self.repository.insert_idempotency(
+                    connection, request_id, replay_id, recommendation_id, "decision",
+                    key, request_hash, payload,
+                )
+                decided_at = self.repository.insert_decision(
+                    connection, replay_id, decision_id, recommendation_id, action, reason
+                )
+                if self.mutation_hook:
+                    self.mutation_hook("after_decision")
+                audit_payload = {
+                    **self._audit_payload(case), "decision_id": str(decision_id),
+                    "action": action, "reason": reason,
+                }
+                audit_id, recorded_at = self.repository.insert_audit(
+                    connection, replay_id, uuid4(), "decision_saved", recommendation_id,
+                    decision_id, None, audit_payload,
+                )
+                response = {
+                    "replay_id": str(replay_id),
+                    "recommendation_id": str(recommendation_id),
+                    "decision_id": str(decision_id), "action": action, "reason": reason,
+                    "decided_at": decided_at.isoformat(), "audit_event_id": audit_id,
+                    "audit_recorded_at": recorded_at.isoformat(),
+                }
+                self.repository.complete_idempotency(
+                    connection, replay_id, request_id, response
+                )
+        return response
+
+    def _reveal_response(self, connection, replay_id, recommendation_id, case, reveal):
+        outcome = self.repository.get_restricted_outcome(
+            connection, replay_id, case["transaction_id"]
+        )
+        if outcome is None:
+            raise MutationConflict
+        audit = self.repository.get_reveal_audit(connection, replay_id, reveal[0])
+        if audit is None:
+            raise MutationConflict
+        return {
+            "replay_id": str(replay_id), "recommendation_id": str(recommendation_id),
+            "reveal_id": str(reveal[0]), "decision_id": str(reveal[1]),
+            "historical_outcome": outcome[0], "revealed_at": reveal[3].isoformat(),
+            "audit_event_id": audit[0], "audit_recorded_at": audit[1].isoformat(),
+        }
+
+    def reveal(self, replay_id: UUID, recommendation_id: UUID, key: str) -> dict[str, Any]:
+        payload: dict[str, Any] = {}
+        request_hash = self._hash("reveal", replay_id, recommendation_id, payload)
+        with connect(self.dsn) as connection:
+            with connection.transaction():
+                case = self._lock_active_visible(connection, replay_id, recommendation_id)
+                existing_key = self.repository.get_idempotency(
+                    connection, replay_id, "reveal", key
+                )
+                prior_safe = self._check_idempotency(
+                    existing_key, recommendation_id, request_hash
+                )
+                decision = self.repository.get_decision(
+                    connection, replay_id, recommendation_id
+                )
+                if decision is None:
+                    raise MutationConflict
+                reveal = self.repository.get_reveal(
+                    connection, replay_id, recommendation_id
+                )
+                if prior_safe is not None:
+                    if reveal is None:
+                        raise MutationConflict
+                    return self._reveal_response(
+                        connection, replay_id, recommendation_id, case, reveal
+                    )
+                if reveal is not None:
+                    response = self._reveal_response(
+                        connection, replay_id, recommendation_id, case, reveal
+                    )
+                    request_id = uuid4()
+                    self.repository.insert_idempotency(
+                        connection, request_id, replay_id, recommendation_id, "reveal",
+                        key, request_hash, payload,
+                    )
+                    safe_response = {name: value for name, value in response.items()
+                                     if name != "historical_outcome"}
+                    self.repository.complete_idempotency(
+                        connection, replay_id, request_id, safe_response
+                    )
+                    return response
+
+                request_id, reveal_id = uuid4(), uuid4()
+                self.repository.insert_idempotency(
+                    connection, request_id, replay_id, recommendation_id, "reveal",
+                    key, request_hash, payload,
+                )
+                outcome = self.repository.get_restricted_outcome(
+                    connection, replay_id, case["transaction_id"]
+                )
+                if outcome is None:
+                    raise MutationConflict
+                revealed_at = self.repository.insert_reveal(
+                    connection, replay_id, reveal_id, recommendation_id,
+                    decision[0], case["transaction_id"],
+                )
+                if self.mutation_hook:
+                    self.mutation_hook("after_reveal")
+                audit_payload = {
+                    **self._audit_payload(case), "decision_id": str(decision[0]),
+                    "reveal_id": str(reveal_id),
+                }
+                audit_id, recorded_at = self.repository.insert_audit(
+                    connection, replay_id, uuid4(), "outcome_revealed",
+                    recommendation_id, decision[0], reveal_id, audit_payload,
+                )
+                response = {
+                    "replay_id": str(replay_id),
+                    "recommendation_id": str(recommendation_id),
+                    "reveal_id": str(reveal_id), "decision_id": str(decision[0]),
+                    "historical_outcome": outcome[0],
+                    "revealed_at": revealed_at.isoformat(), "audit_event_id": audit_id,
+                    "audit_recorded_at": recorded_at.isoformat(),
+                }
+                safe_response = {name: value for name, value in response.items()
+                                 if name != "historical_outcome"}
+                self.repository.complete_idempotency(
+                    connection, replay_id, request_id, safe_response
+                )
+        return response
