@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
@@ -27,6 +27,21 @@ const replay: Replay = {
   context: "IEEE-CIS historical replay",
 };
 
+const replayB: Replay = {
+  ...replay, replay_id: "replay-b", replay_key: "smoke-b",
+  playback_cursor: 50,
+};
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<T>((promiseResolve, promiseReject) => {
+    resolve = promiseResolve;
+    reject = promiseReject;
+  });
+  return { promise, resolve, reject };
+}
+
 const facts = {
   TransactionAmt: 0, ProductCD: "W", card1: "1000", card2: null,
   card3: null, card4: null, card5: null, card6: null, addr1: "10",
@@ -40,9 +55,9 @@ const provenance = {
   policy_version: "daily-top-share-v1", policy_hash: "policy-hash",
 };
 
-function caseItem(id: string, transactionId = 1001): CaseItem {
+function caseItem(id: string, transactionId = 1001, replayId = "replay-a"): CaseItem {
   return {
-    replay_id: "replay-a", recommendation_id: id, transaction_id: transactionId,
+    replay_id: replayId, recommendation_id: id, transaction_id: transactionId,
     event_ordinal: 29, transaction_dt: 8_812_801, relative_day: 102,
     permitted_facts: facts, missing_fields: ["card2"], risk_score: 0.73,
     risk_score_interpretation: "uncalibrated risk score", daily_rank: 1,
@@ -53,8 +68,11 @@ function caseItem(id: string, transactionId = 1001): CaseItem {
   };
 }
 
-function page(items = [caseItem("case-a"), caseItem("case-b", 1002)]): CasePage {
-  return { replay_id: "replay-a", playback_cursor: 100, total: items.length,
+function page(
+  items = [caseItem("case-a"), caseItem("case-b", 1002)],
+  replayId = "replay-a", playbackCursor = 100,
+): CasePage {
+  return { replay_id: replayId, playback_cursor: playbackCursor, total: items.length,
     limit: 10, offset: 0, items };
 }
 
@@ -110,17 +128,28 @@ describe("investigator queue", () => {
     await screen.findByText(/101 of 200 events persisted/i);
   });
 
-  it("keeps uncertain cursor stable for retry and refetches durable state on 409", async () => {
+  it("recovers authoritative state after a lost response without advancing twice", async () => {
     const user = await loadWorkspace();
     vi.mocked(api.advanceReplay).mockRejectedValueOnce(new Error("private body"));
     await user.click(screen.getByRole("button", { name: /advance one event/i }));
-    expect(await screen.findByText(/advance was not acknowledged/i)).toBeInTheDocument();
+    expect(await screen.findByText(/advance result is unknown/i)).toBeInTheDocument();
     expect(screen.queryByText(/private body/i)).not.toBeInTheDocument();
-    vi.mocked(api.advanceReplay).mockRejectedValueOnce(new api.ApiError(409));
-    vi.mocked(api.referenceReplay).mockResolvedValueOnce({ ...replay, playback_cursor: 102 });
+    expect(screen.getByText(/100 of 200 events persisted/i)).toBeInTheDocument();
+    vi.mocked(api.referenceReplay).mockResolvedValueOnce({ ...replay, playback_cursor: 101 });
     await user.click(screen.getByRole("button", { name: /retry advancement/i }));
+    expect(api.advanceReplay).toHaveBeenCalledTimes(1);
     expect(api.advanceReplay).toHaveBeenLastCalledWith("replay-a", 100, 101);
-    await screen.findByText(/102 of 200 events persisted/i);
+    await screen.findByText(/101 of 200 events persisted/i);
+    expect(api.referenceReplay).toHaveBeenLastCalledWith("replay-a", expect.any(AbortSignal));
+  });
+
+  it("recovers durable state after a 409 conflict", async () => {
+    const user = await loadWorkspace();
+    vi.mocked(api.advanceReplay).mockRejectedValueOnce(new api.ApiError(409));
+    vi.mocked(api.referenceReplay).mockResolvedValueOnce({ ...replay, playback_cursor: 101 });
+    await user.click(screen.getByRole("button", { name: /advance one event/i }));
+    await screen.findByText(/101 of 200 events persisted/i);
+    expect(api.advanceReplay).toHaveBeenCalledTimes(1);
     expect(api.referenceReplay).toHaveBeenLastCalledWith("replay-a", expect.any(AbortSignal));
   });
 
@@ -168,5 +197,106 @@ describe("investigator queue", () => {
     await screen.findByText(/case 1002/i);
     oldResolve(caseItem("case-a", 1001));
     await waitFor(() => expect(screen.queryByText(/case 1001/i)).not.toBeInTheDocument());
+  });
+
+  it("invalidates a delayed case when another replay starts opening", async () => {
+    const user = await loadWorkspace();
+    const oldCase = deferred<CaseItem>();
+    vi.mocked(api.getCase).mockReturnValueOnce(oldCase.promise);
+    await user.click(screen.getByRole("button", { name: /transaction 1001/i }));
+    expect(screen.getByText(/loading case/i)).toBeInTheDocument();
+
+    const replayInput = screen.getByLabelText(/prepared replay id/i);
+    vi.mocked(api.referenceReplay).mockResolvedValueOnce(replayB);
+    vi.mocked(api.listCases).mockResolvedValueOnce(
+      page([caseItem("case-b1", 2001, "replay-b")], "replay-b", 50),
+    );
+    await user.clear(replayInput);
+    await user.type(replayInput, "replay-b");
+    await user.click(screen.getByRole("button", { name: /open replay/i }));
+    expect(screen.queryByRole("button", { name: /transaction 1001/i })).not.toBeInTheDocument();
+    await screen.findByRole("button", { name: /transaction 2001/i });
+
+    await act(async () => oldCase.resolve(caseItem("case-a", 1001)));
+    expect(screen.queryByText(/case 1001/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/50 of 200 events persisted/i)).toBeInTheDocument();
+  });
+
+  it("invalidates a delayed case as soon as queue pagination starts", async () => {
+    const items = Array.from({ length: 10 }, (_, index) => caseItem(`case-${index}`, 1001 + index));
+    const user = await loadWorkspace(items, 11);
+    const oldCase = deferred<CaseItem>();
+    vi.mocked(api.getCase).mockReturnValueOnce(oldCase.promise);
+    await user.click(screen.getByRole("button", { name: /transaction 1001/i }));
+
+    vi.mocked(api.listCases).mockResolvedValueOnce({
+      ...page([caseItem("case-next", 2001)]), total: 11, offset: 10,
+    });
+    await user.click(screen.getByRole("button", { name: /next queue page/i }));
+    await screen.findByRole("button", { name: /transaction 2001/i });
+    await act(async () => oldCase.resolve(caseItem("case-0", 1001)));
+    expect(screen.queryByText(/case 1001/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/select a released case/i)).toBeInTheDocument();
+  });
+
+  it("does not let delayed advancement success replace a newly opened replay", async () => {
+    const user = await loadWorkspace();
+    const oldAdvance = deferred<Replay>();
+    vi.mocked(api.advanceReplay).mockReturnValueOnce(oldAdvance.promise);
+    await user.click(screen.getByRole("button", { name: /advance one event/i }));
+
+    vi.mocked(api.referenceReplay).mockResolvedValueOnce(replayB);
+    vi.mocked(api.listCases).mockResolvedValueOnce(
+      page([caseItem("case-b1", 2001, "replay-b")], "replay-b", 50),
+    );
+    const replayInput = screen.getByLabelText(/prepared replay id/i);
+    await user.clear(replayInput);
+    await user.type(replayInput, "replay-b");
+    await user.click(screen.getByRole("button", { name: /open replay/i }));
+    await screen.findByText(/50 of 200 events persisted/i);
+
+    await act(async () => oldAdvance.resolve({ ...replay, playback_cursor: 101 }));
+    expect(screen.getByText(/50 of 200 events persisted/i)).toBeInTheDocument();
+    expect(screen.queryByText(/101 of 200 events persisted/i)).not.toBeInTheDocument();
+  });
+
+  it("does not let delayed conflict recovery replace a newly opened replay", async () => {
+    const user = await loadWorkspace();
+    const oldRecovery = deferred<Replay>();
+    vi.mocked(api.advanceReplay).mockRejectedValueOnce(new api.ApiError(409));
+    vi.mocked(api.referenceReplay).mockImplementation(async (id) => {
+      if (id === "replay-a") return oldRecovery.promise;
+      return replayB;
+    });
+    await user.click(screen.getByRole("button", { name: /advance one event/i }));
+    await waitFor(() => expect(api.referenceReplay).toHaveBeenCalledTimes(2));
+
+    vi.mocked(api.listCases).mockResolvedValueOnce(
+      page([caseItem("case-b1", 2001, "replay-b")], "replay-b", 50),
+    );
+    const replayInput = screen.getByLabelText(/prepared replay id/i);
+    await user.clear(replayInput);
+    await user.type(replayInput, "replay-b");
+    await user.click(screen.getByRole("button", { name: /open replay/i }));
+    await screen.findByText(/50 of 200 events persisted/i);
+
+    await act(async () => oldRecovery.resolve({ ...replay, playback_cursor: 101 }));
+    expect(screen.getByText(/50 of 200 events persisted/i)).toBeInTheDocument();
+  });
+
+  it("ignores obsolete case errors and finally while the current case is loading", async () => {
+    const user = await loadWorkspace();
+    const oldCase = deferred<CaseItem>();
+    const currentCase = deferred<CaseItem>();
+    vi.mocked(api.getCase)
+      .mockReturnValueOnce(oldCase.promise)
+      .mockReturnValueOnce(currentCase.promise);
+    await user.click(screen.getByRole("button", { name: /transaction 1001/i }));
+    await user.click(screen.getByRole("button", { name: /transaction 1002/i }));
+    await act(async () => oldCase.reject(new Error("obsolete private error")));
+    expect(screen.getByText(/loading case/i)).toBeInTheDocument();
+    expect(screen.queryByText(/case details are unavailable/i)).not.toBeInTheDocument();
+    await act(async () => currentCase.resolve(caseItem("case-b", 1002)));
+    await screen.findByText(/case 1002/i);
   });
 });
