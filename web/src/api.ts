@@ -1,5 +1,6 @@
 import type {
-  CaseItem, CasePage, DecisionReceipt, Replay, RevealedOutcome, WorkflowState,
+  CaseItem, CasePage, CompletionReceipt, DecisionReceipt, MissedCasePage,
+  Replay, RevealedOutcome, WorkflowState,
 } from "./types";
 
 const API_ROOT = "/api";
@@ -52,6 +53,21 @@ export function advanceReplay(
     method: "POST",
     body: JSON.stringify({ expected_cursor: expectedCursor, target_cursor: targetCursor }),
   });
+}
+
+export function completeReplay(replayId: string): Promise<CompletionReceipt> {
+  return request<CompletionReceipt>(`/replays/${encodeURIComponent(replayId)}/complete`, {
+    method: "POST", body: JSON.stringify({ confirm_end_active_review: true }),
+  });
+}
+
+export function listMissedCases(
+  replayId: string, limit = 100, offset = 0, signal?: AbortSignal,
+): Promise<MissedCasePage> {
+  const query = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+  return request<MissedCasePage>(
+    `/replays/${encodeURIComponent(replayId)}/missed-cases?${query}`, { signal },
+  );
 }
 
 export function getWorkflowState(

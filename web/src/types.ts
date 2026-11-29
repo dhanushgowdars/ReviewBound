@@ -13,6 +13,12 @@ export interface Replay {
   context: string;
 }
 
+export interface CompletionReceipt extends Replay {
+  completed_at: string;
+  audit_event_id: number;
+  audit_recorded_at: string;
+}
+
 export interface PermittedFacts {
   TransactionAmt: number | null;
   ProductCD: string | null;
@@ -122,6 +128,44 @@ export interface WorkflowState {
 
 export interface RevealedOutcome extends RevealReceipt {
   historical_outcome: 0 | 1;
+}
+
+export interface MissedCaseItem {
+  replay_id: string;
+  transaction_id: number;
+  event_ordinal: number;
+  transaction_dt: number;
+  relative_day: number;
+  permitted_facts: PermittedFacts;
+  missing_fields: string[];
+  risk_score: number;
+  risk_score_interpretation: string;
+  historical_outcome: 1;
+  provenance: Provenance;
+}
+
+export interface MissedCaseReconciliation {
+  eligible_scored_rows: number;
+  selected_rows: number;
+  selected_positive_rows: number;
+  missed_positive_rows: number;
+  total_positive_rows: number;
+  decided_selected_rows: number;
+  undecided_selected_rows: number;
+}
+
+export interface MissedCasePage {
+  replay_id: string;
+  total: number;
+  limit: number;
+  offset: number;
+  context: string;
+  release_context: string;
+  declared_start_day: number;
+  declared_end_day: number;
+  completed_at: string;
+  reconciliation: MissedCaseReconciliation;
+  items: MissedCaseItem[];
 }
 
 export type UnresolvedMutation = "unknown" | "retry-ready" | null;

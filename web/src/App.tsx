@@ -1,8 +1,9 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import * as api from "./api";
 import CasePanel from "./components/CasePanel";
+import MissedCases from "./components/MissedCases";
 import ReplayQueue from "./components/ReplayQueue";
-import type { CaseItem, CasePage, DecisionAction, Replay, WorkflowState } from "./types";
+import type { CaseItem, CasePage, DecisionAction, MissedCasePage, Replay, WorkflowState } from "./types";
 
 const PAGE_SIZE = 10;
 
@@ -39,8 +40,17 @@ export default function App() {
   const [revealUnresolved, setRevealUnresolved] = useState<"unknown" | "retry-ready" | null>(null);
   const [advancing, setAdvancing] = useState(false);
   const [advanceError, setAdvanceError] = useState<string | null>(null);
+  const [completionConfirmed, setCompletionConfirmed] = useState(false);
+  const [completing, setCompleting] = useState(false);
+  const [completionError, setCompletionError] = useState<string | null>(null);
+  const [missedPage, setMissedPage] = useState<MissedCasePage | null>(null);
+  const [missedLoading, setMissedLoading] = useState(false);
+  const [missedError, setMissedError] = useState<string | null>(null);
+  const [missedRefresh, setMissedRefresh] = useState(0);
+  const [missedOffset, setMissedOffset] = useState(0);
   const replayRequest = useRef(0), queueRequest = useRef(0), caseRequest = useRef(0);
   const decisionRequest = useRef(0), revealRequest = useRef(0), advanceRequest = useRef(0);
+  const completionRequest = useRef(0), missedRequest = useRef(0);
   const workspaceRequest = useRef(0);
   const advanceLock = useRef(false), decisionLock = useRef(false), revealLock = useRef(false);
   const uncertainAdvance = useRef<AdvanceAttempt | null>(null);
@@ -63,10 +73,14 @@ export default function App() {
     const workspaceId = ++workspaceRequest.current;
     const requestId = ++replayRequest.current;
     ++queueRequest.current; ++caseRequest.current; ++advanceRequest.current;
+    ++completionRequest.current; ++missedRequest.current;
     advanceLock.current = false; uncertainAdvance.current = null; clearWorkflow();
     const controller = new AbortController();
     setReplayLoading(true); setReplayError(null); setAdvanceError(null);
     setReplay(null); setPage(null); setOffset(0); setQueueLoading(false); setQueueError(null);
+    setCompletionConfirmed(false); setCompleting(false); setCompletionError(null);
+    setMissedPage(null); setMissedLoading(false); setMissedError(null);
+    setMissedOffset(0);
     setSelectedId(null); setSelectedCase(null); setCaseLoading(false); setCaseError(null); setAdvancing(false);
     try {
       const recovered = await api.referenceReplay(replayId, controller.signal);
@@ -83,6 +97,7 @@ export default function App() {
 
   useEffect(() => {
     if (!replay) return;
+    if (replay.replay_state === "completed") { setPage(null); setQueueLoading(false); return; }
     const workspaceId = workspaceRequest.current, requestId = ++queueRequest.current;
     const controller = new AbortController();
     setQueueLoading(true); setQueueError(null);
@@ -99,6 +114,30 @@ export default function App() {
       });
     return () => controller.abort();
   }, [replay?.replay_id, replay?.playback_cursor, offset, refreshSequence]);
+
+  useEffect(() => {
+    if (!replay || replay.replay_state !== "completed") {
+      setMissedPage(null); setMissedLoading(false); setMissedError(null); return;
+    }
+    const workspaceId = workspaceRequest.current, requestId = ++missedRequest.current;
+    const replayId = replay.replay_id, controller = new AbortController();
+    setMissedLoading(true); setMissedError(null);
+    api.listMissedCases(replayId, 100, missedOffset, controller.signal)
+      .then((result) => {
+        if (workspaceId === workspaceRequest.current && requestId === missedRequest.current
+            && result.replay_id === replayId) setMissedPage(result);
+      })
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        if (workspaceId === workspaceRequest.current && requestId === missedRequest.current)
+          setMissedError("Completed-period outcomes are unavailable.");
+      })
+      .finally(() => {
+        if (workspaceId === workspaceRequest.current && requestId === missedRequest.current)
+          setMissedLoading(false);
+      });
+    return () => controller.abort();
+  }, [replay?.replay_id, replay?.replay_state, missedRefresh, missedOffset]);
 
   const selectCase = useCallback((recommendationId: string) => {
     if (!replay) return;
@@ -300,6 +339,25 @@ export default function App() {
     }
   };
 
+  const completePeriod = async () => {
+    if (!replay || replay.replay_state !== "active" || !completionConfirmed
+        || replay.playback_cursor !== replay.expected_event_count || completing) return;
+    const workspaceId = workspaceRequest.current, requestId = ++completionRequest.current;
+    const replayId = replay.replay_id;
+    setCompleting(true); setCompletionError(null);
+    try {
+      const completed = await api.completeReplay(replayId);
+      if (workspaceId === workspaceRequest.current && requestId === completionRequest.current
+          && completed.replay_id === replayId) setReplay(completed);
+    } catch {
+      if (workspaceId === workspaceRequest.current && requestId === completionRequest.current)
+        setCompletionError("Completion could not be confirmed. Reopen the replay to recover its durable state.");
+    } finally {
+      if (workspaceId === workspaceRequest.current && requestId === completionRequest.current)
+        setCompleting(false);
+    }
+  };
+
   const changePage = (nextOffset: number) => {
     ++queueRequest.current; ++caseRequest.current; clearWorkflow();
     setPage(null); setQueueLoading(true); setQueueError(null);
@@ -322,7 +380,11 @@ export default function App() {
       </section>
       {replayLoading && !replay ? <div className="workspace-state">Loading replay…</div> : !replay ? (
         <div className="workspace-state">Reference an already prepared replay to recover its durable playback position.</div>
+      ) : replay.replay_state === "completed" ? (
+        <MissedCases page={missedPage} loading={missedLoading} error={missedError}
+          onRetry={() => setMissedRefresh((value) => value + 1)} onPage={setMissedOffset} />
       ) : (
+        <>
         <div className="workspace-grid">
           <ReplayQueue replay={replay} page={page} loading={queueLoading} error={queueError} selectedId={selectedId} advancing={advancing} advanceError={advanceError} onAdvance={advance} onRefresh={() => setRefreshSequence((value) => value + 1)} onSelect={selectCase} onPage={changePage} />
           <CasePanel item={selectedCase} loading={caseLoading} error={caseError}
@@ -335,6 +397,15 @@ export default function App() {
             onReveal={submitReveal} onRevealRecover={() => void recoverReveal()}
             onRevealRetry={() => revealAttempt.current && void performReveal(revealAttempt.current)} />
         </div>
+        {replay.playback_cursor === replay.expected_event_count && <section className="completion-card" aria-labelledby="completion-title">
+          <p className="eyebrow">Irreversible period close</p>
+          <h2 id="completion-title">End active review</h2>
+          <p>Completion permanently ends advancement, decisions and reveals, then releases the separate completed-period historical outcome view.</p>
+          <label><input type="checkbox" checked={completionConfirmed} onChange={(event) => setCompletionConfirmed(event.target.checked)} /> I confirm active review is ending for this declared period.</label>
+          <button type="button" className="primary" disabled={!completionConfirmed || completing} onClick={() => void completePeriod()}>{completing ? "Completing period..." : "Complete declared period"}</button>
+          {completionError && <p role="alert" className="inline-error">{completionError}</p>}
+        </section>}
+        </>
       )}
     </div>
   );

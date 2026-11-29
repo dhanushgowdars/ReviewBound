@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, field_validator
 
 
 class ApiModel(BaseModel):
@@ -35,6 +35,16 @@ class ReplayResponse(ApiModel):
     playback_cursor: int
     replay_state: str
     context: str = "IEEE-CIS historical replay"
+
+
+class CompleteReplayRequest(ApiModel):
+    confirm_end_active_review: StrictBool
+
+
+class CompleteReplayResponse(ReplayResponse):
+    completed_at: datetime
+    audit_event_id: int
+    audit_recorded_at: datetime
 
 
 class PermittedFacts(ApiModel):
@@ -195,6 +205,44 @@ class WorkflowStateResponse(ApiModel):
 
 class RevealedOutcomeResponse(RevealResponse):
     pass
+
+
+class MissedCaseResponse(ApiModel):
+    replay_id: UUID
+    transaction_id: int
+    event_ordinal: int
+    transaction_dt: int
+    relative_day: int
+    permitted_facts: PermittedFacts
+    missing_fields: list[str]
+    risk_score: float
+    risk_score_interpretation: str = "uncalibrated risk score"
+    historical_outcome: Literal[1]
+    provenance: Provenance
+
+
+class MissedCaseReconciliation(ApiModel):
+    eligible_scored_rows: int
+    selected_rows: int
+    selected_positive_rows: int
+    missed_positive_rows: int
+    total_positive_rows: int
+    decided_selected_rows: int
+    undecided_selected_rows: int
+
+
+class MissedCasePage(ApiModel):
+    replay_id: UUID
+    total: int
+    limit: int
+    offset: int
+    context: str = "IEEE-CIS historical replay"
+    release_context: str = "completed-period historical outcomes"
+    declared_start_day: int
+    declared_end_day: int
+    completed_at: datetime
+    reconciliation: MissedCaseReconciliation
+    items: list[MissedCaseResponse]
 
 
 PageLimit = Annotated[int, Field(ge=1, le=100)]

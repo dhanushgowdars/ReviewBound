@@ -5,9 +5,13 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Query, Request
 
 from api.schemas import (
-    AdvanceRequest, EventPage, PageLimit, PageOffset, ReplayReference, ReplayResponse,
+    AdvanceRequest, CompleteReplayRequest, CompleteReplayResponse, EventPage,
+    MissedCasePage, PageLimit, PageOffset, ReplayReference, ReplayResponse,
 )
 from api.services.case_queries import PlaybackConflict, ReplayNotFound
+from api.services.period_completion import (
+    CompletionConflict, CompletionNotFound, PeriodCompletionService,
+)
 
 
 router = APIRouter()
@@ -15,6 +19,13 @@ router = APIRouter()
 
 def _service(request: Request):
     return request.app.state.case_queries
+
+
+def _completion(request: Request):
+    queries = _service(request)
+    return PeriodCompletionService(
+        queries.dsn, query_observer=queries.query_observer
+    )
 
 
 @router.post("/replays", response_model=ReplayResponse)
@@ -59,3 +70,32 @@ def advance_replay(replay_id: UUID, body: AdvanceRequest, request: Request):
         raise HTTPException(409, "playback advancement conflict") from None
     except Exception:
         raise HTTPException(503, "playback advancement unavailable") from None
+
+
+@router.post("/replays/{replay_id}/complete", response_model=CompleteReplayResponse)
+def complete_replay(replay_id: UUID, body: CompleteReplayRequest, request: Request):
+    try:
+        return _completion(request).complete(
+            replay_id, body.confirm_end_active_review
+        )
+    except CompletionNotFound:
+        raise HTTPException(404, "replay not found") from None
+    except CompletionConflict:
+        raise HTTPException(409, "replay cannot be completed") from None
+    except Exception:
+        raise HTTPException(503, "replay completion unavailable") from None
+
+
+@router.get("/replays/{replay_id}/missed-cases", response_model=MissedCasePage)
+def missed_cases(
+    replay_id: UUID, request: Request,
+    limit: PageLimit = Query(100), offset: PageOffset = Query(0),
+):
+    try:
+        return _completion(request).missed_cases(replay_id, limit, offset)
+    except CompletionNotFound:
+        raise HTTPException(404, "replay not found") from None
+    except CompletionConflict:
+        raise HTTPException(409, "completed-period review is unavailable") from None
+    except Exception:
+        raise HTTPException(500, "request failed") from None
