@@ -104,25 +104,35 @@ class ReplayRepository:
 
     def missed_reconciliation(self, connection, replay_id: UUID, start_day: int, end_day: int):
         return self.execute(connection, """
-            SELECT count(*) AS eligible_scored_rows,
-                   count(cr.recommendation_id) AS selected_rows,
-                   count(*) FILTER (WHERE cr.recommendation_id IS NOT NULL
-                                      AND ro.historical_outcome=1) AS selected_positive_rows,
-                   count(*) FILTER (WHERE cr.recommendation_id IS NULL
-                                      AND ro.historical_outcome=1) AS missed_positive_rows,
-                   count(*) FILTER (WHERE ro.historical_outcome=1) AS total_positive_rows,
-                   count(ad.decision_id) AS decided_selected_rows
-              FROM replay_transactions rt
-              JOIN score_records sr
-                ON sr.replay_id=rt.replay_id AND sr.transaction_id=rt.transaction_id
-              JOIN restricted_transaction_outcomes ro
-                ON ro.replay_id=rt.replay_id AND ro.transaction_id=rt.transaction_id
-              LEFT JOIN case_recommendations cr
-                ON cr.replay_id=rt.replay_id AND cr.transaction_id=rt.transaction_id
-              LEFT JOIN analyst_decisions ad
-                ON ad.replay_id=cr.replay_id AND ad.recommendation_id=cr.recommendation_id
-             WHERE rt.replay_id=%s AND rt.relative_day BETWEEN %s AND %s
-        """, (replay_id, start_day, end_day)).fetchone()
+            WITH public_counts AS (
+                SELECT count(*) AS eligible_scored_rows,
+                       count(cr.recommendation_id) AS selected_rows,
+                       count(ad.decision_id) AS decided_selected_rows
+                  FROM replay_transactions rt
+                  JOIN score_records sr
+                    ON sr.replay_id=rt.replay_id AND sr.transaction_id=rt.transaction_id
+                  LEFT JOIN case_recommendations cr
+                    ON cr.replay_id=rt.replay_id AND cr.transaction_id=rt.transaction_id
+                  LEFT JOIN analyst_decisions ad
+                    ON ad.replay_id=cr.replay_id
+                   AND ad.recommendation_id=cr.recommendation_id
+                 WHERE rt.replay_id=%s AND rt.relative_day BETWEEN %s AND %s
+            ), missed_count AS (
+                SELECT count(*) AS missed_positive_rows
+                  FROM replay_transactions rt
+                  JOIN restricted_transaction_outcomes ro
+                    ON ro.replay_id=rt.replay_id AND ro.transaction_id=rt.transaction_id
+                  LEFT JOIN case_recommendations cr
+                    ON cr.replay_id=rt.replay_id AND cr.transaction_id=rt.transaction_id
+                 WHERE rt.replay_id=%s AND rt.relative_day BETWEEN %s AND %s
+                   AND cr.recommendation_id IS NULL AND ro.historical_outcome=1
+            )
+            SELECT public_counts.eligible_scored_rows,public_counts.selected_rows,
+                   public_counts.decided_selected_rows,missed_count.missed_positive_rows
+              FROM public_counts CROSS JOIN missed_count
+        """, (
+            replay_id, start_day, end_day, replay_id, start_day, end_day,
+        )).fetchone()
 
     def list_missed(self, connection, replay_id, start_day, end_day, limit, offset):
         return self.execute(connection, """

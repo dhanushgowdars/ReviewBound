@@ -116,7 +116,7 @@ textarea { width: 100%; resize: vertical; color: var(--text); background: #08132
 .after-period-header { display: flex; justify-content: space-between; gap: 20px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
 .after-period-header .context-badge { margin-bottom: 12px; }
 .after-period-header p { color: var(--muted); }
-.release-reconciliation { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 1px; overflow: hidden; margin: 22px 0 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--line); }
+.release-reconciliation { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1px; overflow: hidden; margin: 22px 0 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--line); }
 .release-reconciliation div { display: grid; gap: 5px; padding: 14px; background: var(--panel); }
 .release-reconciliation span { color: var(--muted); font-size: .76rem; }
 .missed-list { display: grid; gap: 12px; padding: 0; list-style: none; }

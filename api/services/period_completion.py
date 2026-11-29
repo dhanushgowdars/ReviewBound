@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from hashlib import sha256
 from uuid import UUID
 
@@ -19,9 +20,10 @@ class CompletionConflict(Exception):
 
 
 class PeriodCompletionService:
-    def __init__(self, dsn=None, *, query_observer=None):
+    def __init__(self, dsn=None, *, query_observer=None, completion_hook: Callable[[str], None] | None = None):
         self.dsn = dsn
         self.repository = ReplayRepository(query_observer)
+        self.completion_hook = completion_hook
 
     @staticmethod
     def _replay(row):
@@ -82,6 +84,8 @@ class PeriodCompletionService:
             )
             completed_at = self.repository.mark_completed(connection, replay_id)
             replay["replay_state"] = "completed"
+            if self.completion_hook:
+                self.completion_hook("after_state_update")
             payload = {
                 "replay_id": str(replay_id), "replay_kind": replay["replay_kind"],
                 "declared_start_day": replay["declared_start_day"],
@@ -119,9 +123,8 @@ class PeriodCompletionService:
             )
         reconciliation = {
             "eligible_scored_rows": counts[0], "selected_rows": counts[1],
-            "selected_positive_rows": counts[2], "missed_positive_rows": counts[3],
-            "total_positive_rows": counts[4], "decided_selected_rows": counts[5],
-            "undecided_selected_rows": counts[1] - counts[5],
+            "missed_positive_rows": counts[3], "decided_selected_rows": counts[2],
+            "undecided_selected_rows": counts[1] - counts[2],
         }
         items = [{
             "replay_id": row[0], "transaction_id": row[1], "event_ordinal": row[2],

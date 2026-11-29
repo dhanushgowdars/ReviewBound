@@ -224,9 +224,7 @@ class MissedCaseResponse(ApiModel):
 class MissedCaseReconciliation(ApiModel):
     eligible_scored_rows: int
     selected_rows: int
-    selected_positive_rows: int
     missed_positive_rows: int
-    total_positive_rows: int
     decided_selected_rows: int
     undecided_selected_rows: int
 

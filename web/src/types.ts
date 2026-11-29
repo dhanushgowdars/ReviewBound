@@ -147,9 +147,7 @@ export interface MissedCaseItem {
 export interface MissedCaseReconciliation {
   eligible_scored_rows: number;
   selected_rows: number;
-  selected_positive_rows: number;
   missed_positive_rows: number;
-  total_positive_rows: number;
   decided_selected_rows: number;
   undecided_selected_rows: number;
 }

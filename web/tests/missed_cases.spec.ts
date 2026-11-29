@@ -71,12 +71,11 @@ test("active review stays outcome-free, then completion releases a separate dura
   const released = await request.get(`/api/replays/${replayId}/missed-cases?limit=100&offset=0`);
   expect(released.status()).toBe(200);
   const body = await released.json();
-  expect(body.reconciliation.total_positive_rows).toBe(
-    body.reconciliation.selected_positive_rows + body.reconciliation.missed_positive_rows,
-  );
   expect(body.reconciliation.selected_rows).toBe(
     body.reconciliation.decided_selected_rows + body.reconciliation.undecided_selected_rows,
   );
+  expect(body.reconciliation).not.toHaveProperty("selected_positive_rows");
+  expect(body.reconciliation).not.toHaveProperty("total_positive_rows");
   expect(body.items.every((item: { historical_outcome: number }) => item.historical_outcome === 1)).toBe(true);
 
   await page.reload();

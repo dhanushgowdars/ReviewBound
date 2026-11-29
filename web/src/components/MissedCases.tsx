@@ -27,7 +27,6 @@ export default function MissedCases({ page, loading, error, onRetry, onPage }: P
       <section className="release-reconciliation" aria-label="Completed-period reconciliation">
         <div><span>Eligible scored rows</span><strong>{page.reconciliation.eligible_scored_rows}</strong></div>
         <div><span>Frozen selected queue</span><strong>{page.reconciliation.selected_rows}</strong></div>
-        <div><span>Historical positives selected</span><strong>{page.reconciliation.selected_positive_rows}</strong></div>
         <div><span>Historical positives not selected</span><strong>{page.reconciliation.missed_positive_rows}</strong></div>
       </section>
       <p className="helper">{page.reconciliation.undecided_selected_rows} selected {page.reconciliation.undecided_selected_rows === 1 ? "case remains" : "cases remain"} undecided; their outcomes are not shown here.</p>

@@ -350,8 +350,17 @@ export default function App() {
       if (workspaceId === workspaceRequest.current && requestId === completionRequest.current
           && completed.replay_id === replayId) setReplay(completed);
     } catch {
-      if (workspaceId === workspaceRequest.current && requestId === completionRequest.current)
-        setCompletionError("Completion could not be confirmed. Reopen the replay to recover its durable state.");
+      if (workspaceId !== workspaceRequest.current || requestId !== completionRequest.current) return;
+      try {
+        const durable = await api.referenceReplay(replayId, new AbortController().signal);
+        if (workspaceId !== workspaceRequest.current || requestId !== completionRequest.current
+            || durable.replay_id !== replayId) return;
+        if (durable.replay_state === "completed") setReplay(durable);
+        else setCompletionError("Completion was not saved. Confirm the period again when ready.");
+      } catch {
+        if (workspaceId === workspaceRequest.current && requestId === completionRequest.current)
+          setCompletionError("Completion result is unknown. Reopen the replay to recover its durable state.");
+      }
     } finally {
       if (workspaceId === workspaceRequest.current && requestId === completionRequest.current)
         setCompleting(false);

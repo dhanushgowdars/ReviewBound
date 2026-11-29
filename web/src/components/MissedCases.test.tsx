@@ -15,7 +15,7 @@ vi.mock("../api", () => ({
 }));
 
 afterEach(cleanup);
-beforeEach(() => { localStorage.clear(); vi.clearAllMocks(); });
+beforeEach(() => { localStorage.clear(); vi.resetAllMocks(); });
 
 const page: MissedCasePage = {
   replay_id: "replay-a", total: 1, limit: 100, offset: 0,
@@ -24,8 +24,7 @@ const page: MissedCasePage = {
   declared_start_day: 102, declared_end_day: 103,
   completed_at: "2026-11-29T12:00:00Z",
   reconciliation: {
-    eligible_scored_rows: 6, selected_rows: 2, selected_positive_rows: 1,
-    missed_positive_rows: 1, total_positive_rows: 2,
+    eligible_scored_rows: 6, selected_rows: 2, missed_positive_rows: 1,
     decided_selected_rows: 1, undecided_selected_rows: 1,
   },
   items: [{
@@ -57,6 +56,7 @@ describe("completed-period missed cases", () => {
     expect(screen.getByText(/dataset label 1/i)).toBeInTheDocument();
     expect(screen.getByText(/model-v1/i)).toBeInTheDocument();
     expect(screen.getByText(/1 selected case remains undecided/i)).toBeInTheDocument();
+    expect(screen.queryByText(/historical positives selected/i)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /decision|reopen|payment/i })).not.toBeInTheDocument();
   });
 
@@ -65,7 +65,7 @@ describe("completed-period missed cases", () => {
     const { rerender } = render(<MissedCases page={null} loading error={null} onRetry={retry} onPage={vi.fn()} />);
     expect(screen.getByText(/loading completed-period outcomes/i)).toBeInTheDocument();
     rerender(<MissedCases page={{ ...page, total: 0, items: [], reconciliation: {
-      ...page.reconciliation, missed_positive_rows: 0, total_positive_rows: 1,
+      ...page.reconciliation, missed_positive_rows: 0,
     } }} loading={false} error={null} onRetry={retry} onPage={vi.fn()} />);
     expect(screen.getByText(/no unselected historical positives/i)).toBeInTheDocument();
     rerender(<MissedCases page={null} loading={false} error="Completed-period outcomes are unavailable." onRetry={retry} onPage={vi.fn()} />);
@@ -123,5 +123,70 @@ describe("completed-period missed cases", () => {
     await act(async () => resolveOld(page));
     await waitFor(() => expect(screen.queryByText(/transaction 1003/i)).not.toBeInTheDocument());
     expect(screen.getByText(/transaction 2003/i)).toBeInTheDocument();
+  });
+
+  it("recovers a committed completion after its mutation response is lost", async () => {
+    const active: Replay = {
+      replay_id: "replay-a", replay_key: "replay-a", replay_kind: "smoke",
+      declared_start_day: 102, declared_end_day: 103, expected_day_count: 2,
+      expected_event_count: 6, expected_scored_row_count: 6, intake_sealed: true,
+      playback_cursor: 6, replay_state: "active", context: "IEEE-CIS historical replay",
+    };
+    const completed: Replay = { ...active, replay_state: "completed" };
+    vi.mocked(api.referenceReplay)
+      .mockResolvedValueOnce(active)
+      .mockResolvedValueOnce(completed);
+    vi.mocked(api.listCases).mockResolvedValue({
+      replay_id: active.replay_id, playback_cursor: 6, total: 0,
+      limit: 10, offset: 0, items: [],
+    });
+    vi.mocked(api.completeReplay).mockRejectedValueOnce(new Error("response lost"));
+    vi.mocked(api.listMissedCases).mockResolvedValue(page);
+    const user = userEvent.setup();
+    render(<App />);
+    await user.type(screen.getByLabelText(/prepared replay id/i), active.replay_id);
+    await user.click(screen.getByRole("button", { name: /open replay/i }));
+    await screen.findByRole("heading", { name: /end active review/i });
+    await user.click(screen.getByLabelText(/confirm active review is ending/i));
+    await user.click(screen.getByRole("button", { name: /complete declared period/i }));
+    await screen.findByRole("heading", { name: /completed-period historical outcomes/i });
+    expect(api.completeReplay).toHaveBeenCalledTimes(1);
+    expect(api.referenceReplay).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText(/response lost/i)).not.toBeInTheDocument();
+  });
+
+  it("does not let a delayed completion response replace a newly opened replay", async () => {
+    let resolveCompletion!: (value: Replay) => void;
+    const delayed = new Promise<Replay>((resolve) => { resolveCompletion = resolve; });
+    const active = (id: string, cursor: number): Replay => ({
+      replay_id: id, replay_key: id, replay_kind: "smoke", declared_start_day: 102,
+      declared_end_day: 103, expected_day_count: 2, expected_event_count: 6,
+      expected_scored_row_count: 6, intake_sealed: true, playback_cursor: cursor,
+      replay_state: "active", context: "IEEE-CIS historical replay",
+    });
+    vi.mocked(api.referenceReplay)
+      .mockResolvedValueOnce(active("replay-a", 6))
+      .mockResolvedValueOnce(active("replay-b", 0));
+    vi.mocked(api.listCases).mockImplementation(async (replayId) => ({
+      replay_id: replayId, playback_cursor: replayId === "replay-a" ? 6 : 0,
+      total: 0, limit: 10, offset: 0, items: [],
+    }));
+    vi.mocked(api.completeReplay).mockReturnValueOnce(delayed as ReturnType<typeof api.completeReplay>);
+    const user = userEvent.setup();
+    render(<App />);
+    const input = screen.getByLabelText(/prepared replay id/i);
+    await user.type(input, "replay-a");
+    await user.click(screen.getByRole("button", { name: /open replay/i }));
+    await screen.findByRole("heading", { name: /end active review/i });
+    await user.click(screen.getByLabelText(/confirm active review is ending/i));
+    await user.click(screen.getByRole("button", { name: /complete declared period/i }));
+    await user.clear(input); await user.type(input, "replay-b");
+    await user.click(screen.getByRole("button", { name: /open replay/i }));
+    await screen.findByText(/0 of 6 events persisted/i);
+    await act(async () => resolveCompletion({
+      ...active("replay-a", 6), replay_state: "completed",
+    }));
+    expect(screen.getByText(/0 of 6 events persisted/i)).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /completed-period historical outcomes/i })).not.toBeInTheDocument();
   });
 });
