@@ -1,16 +1,17 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
-import { ApiError, advanceReplay, getCase, listCases, referenceReplay } from "./api";
+import * as api from "./api";
 import CasePanel from "./components/CasePanel";
 import ReplayQueue from "./components/ReplayQueue";
-import type { CaseItem, CasePage, Replay } from "./types";
+import type { CaseItem, CasePage, DecisionAction, Replay, WorkflowState } from "./types";
 
 const PAGE_SIZE = 10;
 
-interface AdvanceAttempt {
-  replayId: string;
-  expectedCursor: number;
-  targetCursor: number;
-}
+interface AdvanceAttempt { replayId: string; expectedCursor: number; targetCursor: number; }
+interface MutationAttempt { replayId: string; recommendationId: string; key: string; body: string; }
+
+const emptyWorkflow = (replayId: string, recommendationId: string): WorkflowState => ({
+  replay_id: replayId, recommendation_id: recommendationId, decision: null, reveal: null,
+});
 
 export default function App() {
   const [replayInput, setReplayInput] = useState(() => localStorage.getItem("reviewbound.replayId") ?? "");
@@ -26,15 +27,34 @@ export default function App() {
   const [selectedCase, setSelectedCase] = useState<CaseItem | null>(null);
   const [caseLoading, setCaseLoading] = useState(false);
   const [caseError, setCaseError] = useState<string | null>(null);
+  const [workflow, setWorkflow] = useState<WorkflowState | null>(null);
+  const [workflowLoading, setWorkflowLoading] = useState(false);
+  const [workflowError, setWorkflowError] = useState<string | null>(null);
+  const [historicalOutcome, setHistoricalOutcome] = useState<0 | 1 | null>(null);
+  const [decisionBusy, setDecisionBusy] = useState(false);
+  const [decisionError, setDecisionError] = useState<string | null>(null);
+  const [decisionUnresolved, setDecisionUnresolved] = useState<"unknown" | "retry-ready" | null>(null);
+  const [revealBusy, setRevealBusy] = useState(false);
+  const [revealError, setRevealError] = useState<string | null>(null);
+  const [revealUnresolved, setRevealUnresolved] = useState<"unknown" | "retry-ready" | null>(null);
   const [advancing, setAdvancing] = useState(false);
   const [advanceError, setAdvanceError] = useState<string | null>(null);
-  const replayRequest = useRef(0);
-  const queueRequest = useRef(0);
-  const caseRequest = useRef(0);
-  const advanceRequest = useRef(0);
+  const replayRequest = useRef(0), queueRequest = useRef(0), caseRequest = useRef(0);
+  const decisionRequest = useRef(0), revealRequest = useRef(0), advanceRequest = useRef(0);
   const workspaceRequest = useRef(0);
-  const advanceLock = useRef(false);
+  const advanceLock = useRef(false), decisionLock = useRef(false), revealLock = useRef(false);
   const uncertainAdvance = useRef<AdvanceAttempt | null>(null);
+  const decisionAttempt = useRef<MutationAttempt | null>(null);
+  const revealAttempt = useRef<MutationAttempt | null>(null);
+
+  const clearWorkflow = () => {
+    ++decisionRequest.current; ++revealRequest.current;
+    decisionLock.current = false; revealLock.current = false;
+    decisionAttempt.current = null; revealAttempt.current = null;
+    setWorkflow(null); setWorkflowLoading(false); setWorkflowError(null); setHistoricalOutcome(null);
+    setDecisionBusy(false); setDecisionError(null); setDecisionUnresolved(null);
+    setRevealBusy(false); setRevealError(null); setRevealUnresolved(null);
+  };
 
   const openReplay = async (event: FormEvent) => {
     event.preventDefault();
@@ -42,23 +62,16 @@ export default function App() {
     if (!replayId) { setReplayError("Enter a prepared replay ID."); return; }
     const workspaceId = ++workspaceRequest.current;
     const requestId = ++replayRequest.current;
-    ++queueRequest.current;
-    ++caseRequest.current;
-    ++advanceRequest.current;
-    advanceLock.current = false;
-    uncertainAdvance.current = null;
+    ++queueRequest.current; ++caseRequest.current; ++advanceRequest.current;
+    advanceLock.current = false; uncertainAdvance.current = null; clearWorkflow();
     const controller = new AbortController();
     setReplayLoading(true); setReplayError(null); setAdvanceError(null);
-    setReplay(null); setPage(null); setOffset(0);
-    setQueueLoading(false); setQueueError(null);
-    setSelectedId(null); setSelectedCase(null);
-    setCaseLoading(false); setCaseError(null);
-    setAdvancing(false);
+    setReplay(null); setPage(null); setOffset(0); setQueueLoading(false); setQueueError(null);
+    setSelectedId(null); setSelectedCase(null); setCaseLoading(false); setCaseError(null); setAdvancing(false);
     try {
-      const recovered = await referenceReplay(replayId, controller.signal);
+      const recovered = await api.referenceReplay(replayId, controller.signal);
       if (workspaceId !== workspaceRequest.current || requestId !== replayRequest.current) return;
-      setReplay(recovered);
-      localStorage.setItem("reviewbound.replayId", recovered.replay_id);
+      setReplay(recovered); localStorage.setItem("reviewbound.replayId", recovered.replay_id);
     } catch {
       if (workspaceId === workspaceRequest.current && requestId === replayRequest.current) {
         setReplay(null); setReplayError("Could not open that prepared replay.");
@@ -70,11 +83,10 @@ export default function App() {
 
   useEffect(() => {
     if (!replay) return;
-    const workspaceId = workspaceRequest.current;
-    const requestId = ++queueRequest.current;
+    const workspaceId = workspaceRequest.current, requestId = ++queueRequest.current;
     const controller = new AbortController();
     setQueueLoading(true); setQueueError(null);
-    listCases(replay.replay_id, PAGE_SIZE, offset, controller.signal)
+    api.listCases(replay.replay_id, PAGE_SIZE, offset, controller.signal)
       .then((result) => {
         if (workspaceId === workspaceRequest.current && requestId === queueRequest.current && result.replay_id === replay.replay_id) setPage(result);
       })
@@ -90,103 +102,208 @@ export default function App() {
 
   const selectCase = useCallback((recommendationId: string) => {
     if (!replay) return;
-    const workspaceId = workspaceRequest.current;
-    const replayId = replay.replay_id;
+    const workspaceId = workspaceRequest.current, replayId = replay.replay_id;
     const requestId = ++caseRequest.current;
+    clearWorkflow();
     const controller = new AbortController();
-    setSelectedId(recommendationId); setSelectedCase(null);
-    setCaseLoading(true); setCaseError(null);
-    getCase(replayId, recommendationId, controller.signal)
-      .then((result) => {
-        if (workspaceId === workspaceRequest.current && requestId === caseRequest.current && result.replay_id === replayId && result.recommendation_id === recommendationId) setSelectedCase(result);
-      })
-      .catch((error: unknown) => {
+    const ownsCase = () => workspaceId === workspaceRequest.current && requestId === caseRequest.current;
+    setSelectedId(recommendationId); setSelectedCase(null); setCaseLoading(true); setCaseError(null);
+    void (async () => {
+      let caseLoaded = false;
+      try {
+        const result = await api.getCase(replayId, recommendationId, controller.signal);
+        if (!ownsCase() || result.replay_id !== replayId || result.recommendation_id !== recommendationId) return;
+        caseLoaded = true; setSelectedCase(result); setCaseLoading(false); setWorkflowLoading(true);
+        if (!Object.prototype.hasOwnProperty.call(api, "getWorkflowState")) {
+          setWorkflow(emptyWorkflow(replayId, recommendationId)); return;
+        }
+        const recovered = await api.getWorkflowState(replayId, recommendationId, controller.signal);
+        if (!ownsCase() || recovered.replay_id !== replayId || recovered.recommendation_id !== recommendationId) return;
+        setWorkflow(recovered);
+        if (recovered.reveal) {
+          const outcome = await api.getRevealedOutcome(replayId, recommendationId, controller.signal);
+          if (!ownsCase() || outcome.replay_id !== replayId || outcome.recommendation_id !== recommendationId) return;
+          setHistoricalOutcome(outcome.historical_outcome);
+        }
+      } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") return;
-        if (workspaceId === workspaceRequest.current && requestId === caseRequest.current) setCaseError("Case details are unavailable.");
-      })
-      .finally(() => {
-        if (workspaceId === workspaceRequest.current && requestId === caseRequest.current) setCaseLoading(false);
-      });
+        if (ownsCase()) {
+          if (caseLoaded) setWorkflowError("Saved workflow state is unavailable.");
+          else setCaseError("Case details are unavailable.");
+        }
+      } finally {
+        if (ownsCase()) { setCaseLoading(false); setWorkflowLoading(false); }
+      }
+    })();
   }, [replay]);
+
+  const ownsMutation = (workspaceId: number, caseId: number, requestId: number, requestRef: { current: number }) => (
+    workspaceId === workspaceRequest.current && caseId === caseRequest.current && requestId === requestRef.current
+  );
+
+  const performDecision = async (attempt: MutationAttempt) => {
+    if (decisionLock.current) return;
+    const workspaceId = workspaceRequest.current, caseId = caseRequest.current;
+    const requestId = ++decisionRequest.current;
+    decisionLock.current = true; setDecisionBusy(true); setDecisionError(null);
+    try {
+      const saved = await api.saveDecision(attempt.recommendationId, attempt.body, attempt.key);
+      if (!ownsMutation(workspaceId, caseId, requestId, decisionRequest)
+          || saved.replay_id !== attempt.replayId || saved.recommendation_id !== attempt.recommendationId) return;
+      setWorkflow((current) => ({ ...(current ?? emptyWorkflow(attempt.replayId, attempt.recommendationId)), decision: saved }));
+      decisionAttempt.current = null; setDecisionUnresolved(null);
+    } catch {
+      if (ownsMutation(workspaceId, caseId, requestId, decisionRequest)) {
+        setDecisionUnresolved("unknown");
+        setDecisionError("Decision result is unknown. Recover server state before retrying.");
+      }
+    } finally {
+      if (ownsMutation(workspaceId, caseId, requestId, decisionRequest)) {
+        decisionLock.current = false; setDecisionBusy(false);
+      }
+    }
+  };
+
+  const submitDecision = (input: { action: DecisionAction; reason: string }) => {
+    if (!replay || !selectedCase || workflow?.decision || decisionAttempt.current) return;
+    const attempt = { replayId: replay.replay_id, recommendationId: selectedCase.recommendation_id,
+      key: crypto.randomUUID(), body: JSON.stringify({ replay_id: replay.replay_id, ...input }) };
+    decisionAttempt.current = attempt; void performDecision(attempt);
+  };
+
+  const recoverDecision = async () => {
+    const attempt = decisionAttempt.current;
+    if (!attempt || decisionLock.current) return;
+    const workspaceId = workspaceRequest.current, caseId = caseRequest.current;
+    const requestId = ++decisionRequest.current;
+    decisionLock.current = true; setDecisionBusy(true); setDecisionError(null);
+    try {
+      const recovered = await api.getWorkflowState(attempt.replayId, attempt.recommendationId);
+      if (!ownsMutation(workspaceId, caseId, requestId, decisionRequest)) return;
+      setWorkflow(recovered);
+      if (recovered.decision) { decisionAttempt.current = null; setDecisionUnresolved(null); }
+      else {
+        setDecisionUnresolved("retry-ready");
+        setDecisionError("No saved decision was found. The exact original request can now be retried.");
+      }
+    } catch {
+      if (ownsMutation(workspaceId, caseId, requestId, decisionRequest)) {
+        setDecisionUnresolved("unknown"); setDecisionError("Decision recovery failed. Saved state is still unknown.");
+      }
+    } finally {
+      if (ownsMutation(workspaceId, caseId, requestId, decisionRequest)) {
+        decisionLock.current = false; setDecisionBusy(false);
+      }
+    }
+  };
+
+  const performReveal = async (attempt: MutationAttempt) => {
+    if (revealLock.current) return;
+    const workspaceId = workspaceRequest.current, caseId = caseRequest.current;
+    const requestId = ++revealRequest.current;
+    revealLock.current = true; setRevealBusy(true); setRevealError(null);
+    try {
+      const saved = await api.revealOutcome(attempt.recommendationId, attempt.body, attempt.key);
+      if (!ownsMutation(workspaceId, caseId, requestId, revealRequest)
+          || saved.replay_id !== attempt.replayId || saved.recommendation_id !== attempt.recommendationId) return;
+      const { historical_outcome, ...receipt } = saved;
+      setWorkflow((current) => ({ ...(current ?? emptyWorkflow(attempt.replayId, attempt.recommendationId)), reveal: receipt }));
+      setHistoricalOutcome(historical_outcome); revealAttempt.current = null; setRevealUnresolved(null);
+    } catch {
+      if (ownsMutation(workspaceId, caseId, requestId, revealRequest)) {
+        setRevealUnresolved("unknown"); setRevealError("Reveal result is unknown. Recover server state before retrying.");
+      }
+    } finally {
+      if (ownsMutation(workspaceId, caseId, requestId, revealRequest)) {
+        revealLock.current = false; setRevealBusy(false);
+      }
+    }
+  };
+
+  const submitReveal = () => {
+    if (!replay || !selectedCase || !workflow?.decision || workflow.reveal || revealAttempt.current) return;
+    const attempt = { replayId: replay.replay_id, recommendationId: selectedCase.recommendation_id,
+      key: crypto.randomUUID(), body: JSON.stringify({ replay_id: replay.replay_id }) };
+    revealAttempt.current = attempt; void performReveal(attempt);
+  };
+
+  const recoverReveal = async () => {
+    const attempt = revealAttempt.current;
+    if (!attempt || revealLock.current) return;
+    const workspaceId = workspaceRequest.current, caseId = caseRequest.current;
+    const requestId = ++revealRequest.current;
+    revealLock.current = true; setRevealBusy(true); setRevealError(null);
+    try {
+      const recovered = await api.getWorkflowState(attempt.replayId, attempt.recommendationId);
+      if (!ownsMutation(workspaceId, caseId, requestId, revealRequest)) return;
+      setWorkflow(recovered);
+      if (recovered.reveal) {
+        const outcome = await api.getRevealedOutcome(attempt.replayId, attempt.recommendationId);
+        if (!ownsMutation(workspaceId, caseId, requestId, revealRequest)) return;
+        setHistoricalOutcome(outcome.historical_outcome); revealAttempt.current = null; setRevealUnresolved(null);
+      } else {
+        setRevealUnresolved("retry-ready");
+        setRevealError("No saved reveal was found. The exact original request can now be retried.");
+      }
+    } catch {
+      if (ownsMutation(workspaceId, caseId, requestId, revealRequest)) {
+        setRevealUnresolved("unknown"); setRevealError("Reveal recovery failed. Saved state is still unknown.");
+      }
+    } finally {
+      if (ownsMutation(workspaceId, caseId, requestId, revealRequest)) {
+        revealLock.current = false; setRevealBusy(false);
+      }
+    }
+  };
 
   const advance = async () => {
     if (!replay || advanceLock.current) return;
-    const workspaceId = workspaceRequest.current;
-    const requestId = ++advanceRequest.current;
+    const workspaceId = workspaceRequest.current, requestId = ++advanceRequest.current;
     advanceLock.current = true; setAdvancing(true); setAdvanceError(null);
     const currentReplay = replay;
-    const ownsRequest = () => (
-      workspaceId === workspaceRequest.current && requestId === advanceRequest.current
-    );
+    const ownsRequest = () => workspaceId === workspaceRequest.current && requestId === advanceRequest.current;
     try {
       const unresolved = uncertainAdvance.current;
       if (unresolved?.replayId === currentReplay.replay_id) {
         try {
-          const controller = new AbortController();
-          const durable = await referenceReplay(currentReplay.replay_id, controller.signal);
+          const durable = await api.referenceReplay(currentReplay.replay_id, new AbortController().signal);
           if (ownsRequest() && durable.replay_id === currentReplay.replay_id) {
-            uncertainAdvance.current = null;
-            setReplay(durable);
-            setAdvanceError(null);
+            uncertainAdvance.current = null; setReplay(durable); setAdvanceError(null);
           }
-        } catch {
-          if (ownsRequest()) {
-            setAdvanceError("Could not recover the durable playback position. The prior advance result is still unknown.");
-          }
-        }
+        } catch { if (ownsRequest()) setAdvanceError("Could not recover the durable playback position. The prior advance result is still unknown."); }
         return;
       }
-      const attempt: AdvanceAttempt = {
-        replayId: currentReplay.replay_id,
-        expectedCursor: currentReplay.playback_cursor,
-        targetCursor: currentReplay.playback_cursor + 1,
-      };
-      const acknowledged = await advanceReplay(
-        attempt.replayId, attempt.expectedCursor, attempt.targetCursor,
-      );
+      const attempt = { replayId: currentReplay.replay_id, expectedCursor: currentReplay.playback_cursor,
+        targetCursor: currentReplay.playback_cursor + 1 };
+      const acknowledged = await api.advanceReplay(attempt.replayId, attempt.expectedCursor, attempt.targetCursor);
       if (ownsRequest() && acknowledged.replay_id === currentReplay.replay_id) {
-        uncertainAdvance.current = null;
-        setReplay(acknowledged);
+        uncertainAdvance.current = null; setReplay(acknowledged);
       }
     } catch (error) {
       if (!ownsRequest()) return;
-      const attempt: AdvanceAttempt = {
-        replayId: currentReplay.replay_id,
-        expectedCursor: currentReplay.playback_cursor,
-        targetCursor: currentReplay.playback_cursor + 1,
-      };
-      if (error instanceof ApiError && error.status === 409) {
+      const attempt = { replayId: currentReplay.replay_id, expectedCursor: currentReplay.playback_cursor,
+        targetCursor: currentReplay.playback_cursor + 1 };
+      if (error instanceof api.ApiError && error.status === 409) {
         uncertainAdvance.current = attempt;
         try {
-          const controller = new AbortController();
-          const durable = await referenceReplay(currentReplay.replay_id, controller.signal);
+          const durable = await api.referenceReplay(currentReplay.replay_id, new AbortController().signal);
           if (ownsRequest() && durable.replay_id === currentReplay.replay_id) {
-            uncertainAdvance.current = null;
-            setReplay(durable);
+            uncertainAdvance.current = null; setReplay(durable);
           }
-        } catch {
-          if (ownsRequest()) {
-            setAdvanceError("Could not recover the durable playback position. The prior advance must be reconciled first.");
-          }
-        }
+        } catch { if (ownsRequest()) setAdvanceError("Could not recover the durable playback position. The prior advance must be reconciled first."); }
       } else {
         uncertainAdvance.current = attempt;
         setAdvanceError("Advance result is unknown. Retry will recover the durable position before another advance.");
       }
     } finally {
-      if (ownsRequest()) {
-        advanceLock.current = false; setAdvancing(false);
-      }
+      if (ownsRequest()) { advanceLock.current = false; setAdvancing(false); }
     }
   };
 
   const changePage = (nextOffset: number) => {
-    ++queueRequest.current;
-    ++caseRequest.current;
+    ++queueRequest.current; ++caseRequest.current; clearWorkflow();
     setPage(null); setQueueLoading(true); setQueueError(null);
-    setSelectedId(null); setSelectedCase(null);
-    setCaseLoading(false); setCaseError(null);
-    setOffset(nextOffset);
+    setSelectedId(null); setSelectedCase(null); setCaseLoading(false); setCaseError(null); setOffset(nextOffset);
   };
 
   return (
@@ -208,7 +325,15 @@ export default function App() {
       ) : (
         <div className="workspace-grid">
           <ReplayQueue replay={replay} page={page} loading={queueLoading} error={queueError} selectedId={selectedId} advancing={advancing} advanceError={advanceError} onAdvance={advance} onRefresh={() => setRefreshSequence((value) => value + 1)} onSelect={selectCase} onPage={changePage} />
-          <CasePanel item={selectedCase} loading={caseLoading} error={caseError} />
+          <CasePanel item={selectedCase} loading={caseLoading} error={caseError}
+            workflow={workflow} workflowLoading={workflowLoading} workflowError={workflowError}
+            historicalOutcome={historicalOutcome}
+            decisionBusy={decisionBusy} decisionError={decisionError} decisionUnresolved={decisionUnresolved}
+            onDecision={submitDecision} onDecisionRecover={() => void recoverDecision()}
+            onDecisionRetry={() => decisionAttempt.current && void performDecision(decisionAttempt.current)}
+            revealBusy={revealBusy} revealError={revealError} revealUnresolved={revealUnresolved}
+            onReveal={submitReveal} onRevealRecover={() => void recoverReveal()}
+            onRevealRetry={() => revealAttempt.current && void performReveal(revealAttempt.current)} />
         </div>
       )}
     </div>

@@ -177,6 +177,104 @@ class DecisionRevealApiTests(unittest.TestCase):
             headers=self._headers(key),
         )
 
+    def _workflow_state(self, app=None, *, case=None, replay=None):
+        return _request(
+            app or self.app, "GET",
+            f"/cases/{case or self.primary['case_1']}/workflow-state",
+            query={"replay_id": str(replay or self.primary["replay_id"])},
+        )
+
+    def _revealed_outcome(self, app=None, *, case=None, replay=None):
+        return _request(
+            app or self.app, "GET",
+            f"/cases/{case or self.primary['case_1']}/revealed-outcome",
+            query={"replay_id": str(replay or self.primary["replay_id"])},
+        )
+
+    def test_recovery_reads_are_gated_outcome_safe_and_write_free(self):
+        queries = []
+        observed = self._app(observer=queries.append)
+        status, state = self._workflow_state(observed)
+        self.assertEqual(200, status)
+        self.assertEqual({"decision": None, "reveal": None}, {
+            "decision": state["decision"], "reveal": state["reveal"],
+        })
+        _forbidden_absent(self, state)
+        self.assertNotIn("restricted_transaction_outcomes", "\n".join(queries).lower())
+
+        queries.clear()
+        status, body = self._revealed_outcome(observed)
+        self.assertEqual(409, status)
+        _forbidden_absent(self, body)
+        self.assertNotIn("restricted_transaction_outcomes", "\n".join(queries).lower())
+
+        decision_status, decision = self._decision()
+        self.assertEqual(200, decision_status)
+        queries.clear()
+        status, state = self._workflow_state(observed)
+        self.assertEqual(200, status)
+        self.assertEqual(decision, state["decision"])
+        self.assertIsNone(state["reveal"])
+        _forbidden_absent(self, state)
+        self.assertNotIn("restricted_transaction_outcomes", "\n".join(queries).lower())
+
+        queries.clear()
+        self.assertEqual(409, self._revealed_outcome(observed)[0])
+        self.assertNotIn("restricted_transaction_outcomes", "\n".join(queries).lower())
+        reveal_status, reveal = self._reveal()
+        self.assertEqual(200, reveal_status)
+
+        with connect(DSN) as connection:
+            before = connection.execute(
+                """SELECT (SELECT count(*) FROM analyst_decisions),
+                          (SELECT count(*) FROM outcome_reveals),
+                          (SELECT count(*) FROM audit_events
+                            WHERE event_type IN ('decision_saved','outcome_revealed'))"""
+            ).fetchone()
+        queries.clear()
+        status, recovered = self._workflow_state(observed)
+        self.assertEqual(200, status)
+        self.assertEqual(decision, recovered["decision"])
+        self.assertEqual(reveal["reveal_id"], recovered["reveal"]["reveal_id"])
+        self.assertNotIn("historical_outcome", recovered["reveal"])
+        _forbidden_absent(self, recovered)
+        self.assertNotIn("restricted_transaction_outcomes", "\n".join(queries).lower())
+
+        status, recovered_outcome = self._revealed_outcome(observed)
+        self.assertEqual(200, status)
+        self.assertEqual(reveal, recovered_outcome)
+        with connect(DSN) as connection:
+            after = connection.execute(
+                """SELECT (SELECT count(*) FROM analyst_decisions),
+                          (SELECT count(*) FROM outcome_reveals),
+                          (SELECT count(*) FROM audit_events
+                            WHERE event_type IN ('decision_saved','outcome_revealed'))"""
+            ).fetchone()
+        self.assertEqual(before, after)
+
+        openapi = self.app.openapi()
+        self.assertIn(
+            "/cases/{recommendation_id}/workflow-state", openapi["paths"]
+        )
+        self.assertIn(
+            "/cases/{recommendation_id}/revealed-outcome", openapi["paths"]
+        )
+
+    def test_recovery_reads_reject_unknown_cross_replay_and_future_cases(self):
+        targets = [
+            {"case": uuid4()},
+            {"case": self.other["case_1"], "replay": self.primary["replay_id"]},
+            {"case": self.primary["future_case"]},
+        ]
+        for target in targets:
+            with self.subTest(target=target):
+                status, state = self._workflow_state(**target)
+                self.assertIn(status, {404, 409})
+                _forbidden_absent(self, state)
+                status, outcome = self._revealed_outcome(**target)
+                self.assertIn(status, {404, 409})
+                _forbidden_absent(self, outcome)
+
     def test_reveal_gate_validation_visibility_and_nonactive_replay(self):
         queries = []
         observed = self._app(observer=queries.append)

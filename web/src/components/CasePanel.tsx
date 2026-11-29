@@ -1,10 +1,30 @@
 import ContributionList from "./ContributionList";
-import type { CaseItem, PermittedFacts } from "../types";
+import DecisionForm from "./DecisionForm";
+import OutcomePanel from "./OutcomePanel";
+import type {
+  CaseItem, DecisionAction, PermittedFacts, UnresolvedMutation, WorkflowState,
+} from "../types";
 
 interface Props {
   item: CaseItem | null;
   loading: boolean;
   error: string | null;
+  workflow?: WorkflowState | null;
+  workflowLoading?: boolean;
+  workflowError?: string | null;
+  historicalOutcome?: 0 | 1 | null;
+  decisionBusy?: boolean;
+  decisionError?: string | null;
+  decisionUnresolved?: UnresolvedMutation;
+  onDecision?: (input: { action: DecisionAction; reason: string }) => void;
+  onDecisionRecover?: () => void;
+  onDecisionRetry?: () => void;
+  revealBusy?: boolean;
+  revealError?: string | null;
+  revealUnresolved?: UnresolvedMutation;
+  onReveal?: () => void;
+  onRevealRecover?: () => void;
+  onRevealRetry?: () => void;
 }
 
 const factLabels: Record<keyof PermittedFacts, string> = {
@@ -44,7 +64,14 @@ function Provenance({ item }: { item: CaseItem }) {
   );
 }
 
-export default function CasePanel({ item, loading, error }: Props) {
+export default function CasePanel({
+  item, loading, error, workflow, workflowLoading = false, workflowError = null,
+  historicalOutcome = null, decisionBusy = false, decisionError = null,
+  decisionUnresolved = null, onDecision = () => {}, onDecisionRecover = () => {},
+  onDecisionRetry = () => {}, revealBusy = false, revealError = null,
+  revealUnresolved = null, onReveal = () => {}, onRevealRecover = () => {},
+  onRevealRetry = () => {},
+}: Props) {
   return (
     <main className="case-panel" aria-live="polite">
       <header className="case-context">
@@ -93,6 +120,25 @@ export default function CasePanel({ item, loading, error }: Props) {
           </section>
           <ContributionList explanation={item.explanation} />
           <Provenance item={item} />
+          {workflow !== undefined && (
+            <section className="workflow-section" aria-label="Decision and reveal workflow">
+              {workflowLoading ? <div className="state-card">Recovering saved workflow…</div> : workflowError ? (
+                <div className="state-card error" role="alert">{workflowError}</div>
+              ) : (
+                <>
+                  <DecisionForm decision={workflow?.decision ?? null}
+                    busy={decisionBusy} unresolved={decisionUnresolved}
+                    error={decisionError} onSubmit={onDecision}
+                    onRecover={onDecisionRecover} onRetry={onDecisionRetry} />
+                  <OutcomePanel decision={workflow?.decision ?? null}
+                    reveal={workflow?.reveal ?? null} historicalOutcome={historicalOutcome}
+                    busy={revealBusy} unresolved={revealUnresolved}
+                    error={revealError} onReveal={onReveal}
+                    onRecover={onRevealRecover} onRetry={onRevealRetry} />
+                </>
+              )}
+            </section>
+          )}
         </article>
       )}
     </main>

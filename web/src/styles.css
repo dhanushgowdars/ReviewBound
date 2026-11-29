@@ -6,10 +6,10 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; min-height: 100vh; background: radial-gradient(circle at 85% 0, #12283c 0, #07101d 36rem); }
-button, input { font: inherit; }
+button, input, textarea { font: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: .55; }
-button:focus-visible, input:focus-visible { outline: 3px solid #8ce8d6; outline-offset: 2px; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #8ce8d6; outline-offset: 2px; }
 .app-shell { min-height: 100vh; }
 .topbar { min-height: 68px; padding: 12px 28px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); background: rgba(7,16,29,.9); }
 .topbar > div { display: flex; align-items: center; gap: 12px; }
@@ -89,6 +89,25 @@ button.quiet, .pagination button { border: 1px solid #38506b; border-radius: 7px
 .provenance dt { color: var(--muted); }
 .provenance dd { margin: 0; overflow-wrap: anywhere; }
 code { color: #b9cee3; }
+.workflow-section { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 22px; }
+.workflow-card { min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.workflow-card h3 { margin-bottom: 12px; }
+.workflow-card fieldset { min-width: 0; margin: 0 0 12px; padding: 0; border: 0; }
+.workflow-card legend, .workflow-card form > fieldset > label { display: block; margin-bottom: 7px; color: var(--muted); font-size: .78rem; font-weight: 700; }
+.action-options { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.action-options label { display: inline-flex; align-items: center; gap: 6px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; }
+.action-options input { min-width: auto; }
+textarea { width: 100%; resize: vertical; color: var(--text); background: #081321; border: 1px solid #38506b; border-radius: 8px; padding: 10px 12px; }
+.workflow-card dl { display: grid; gap: 8px; }
+.workflow-card dl div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 10px; }
+.workflow-card dt { color: var(--muted); }
+.workflow-card dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.decision-receipt { border-color: #396f66; }
+.outcome-card { border-color: #655e3c; }
+.separation-note { color: #d8cfa4; }
+.outcome-receipt { display: grid; gap: 4px; margin: 12px 0; padding: 14px; border-left: 3px solid #e2ca6a; background: #242316; }
+.outcome-receipt strong { color: #f1df91; font-size: 1.2rem; }
+.outcome-receipt span { color: var(--muted); font-size: .78rem; }
 @media (max-width: 900px) {
   .topbar-context { display: none; }
   .replay-reference { align-items: stretch; flex-direction: column; }
@@ -101,6 +120,7 @@ code { color: #b9cee3; }
   .replay-reference form > div { display: grid; }
   input, .replay-reference button { border-radius: 8px; }
   .facts-grid, .association-columns, .selection-summary { grid-template-columns: 1fr; }
+  .workflow-section { grid-template-columns: 1fr; }
   .selection-reason { grid-column: auto; }
   .case-title { display: grid; }
 }

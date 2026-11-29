@@ -176,5 +176,26 @@ class RevealResponse(ApiModel):
     audit_recorded_at: datetime
 
 
+class RevealReceipt(ApiModel):
+    replay_id: UUID
+    recommendation_id: UUID
+    reveal_id: UUID
+    decision_id: UUID
+    revealed_at: datetime
+    audit_event_id: int
+    audit_recorded_at: datetime
+
+
+class WorkflowStateResponse(ApiModel):
+    replay_id: UUID
+    recommendation_id: UUID
+    decision: DecisionResponse | None
+    reveal: RevealReceipt | None
+
+
+class RevealedOutcomeResponse(RevealResponse):
+    pass
+
+
 PageLimit = Annotated[int, Field(ge=1, le=100)]
 PageOffset = Annotated[int, Field(ge=0)]

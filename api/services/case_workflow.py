@@ -232,3 +232,73 @@ class CaseWorkflow:
                     connection, replay_id, request_id, safe_response
                 )
         return response
+
+    @staticmethod
+    def _decision_receipt(replay_id, recommendation_id, decision):
+        if decision is None:
+            return None
+        return {
+            "replay_id": str(replay_id),
+            "recommendation_id": str(recommendation_id),
+            "decision_id": str(decision[0]), "action": decision[1],
+            "reason": decision[2], "decided_at": decision[3].isoformat(),
+            "audit_event_id": decision[4],
+            "audit_recorded_at": decision[5].isoformat(),
+        }
+
+    @staticmethod
+    def _reveal_receipt(replay_id, recommendation_id, reveal):
+        if reveal is None:
+            return None
+        return {
+            "replay_id": str(replay_id),
+            "recommendation_id": str(recommendation_id),
+            "reveal_id": str(reveal[0]), "decision_id": str(reveal[1]),
+            "revealed_at": reveal[2].isoformat(), "audit_event_id": reveal[3],
+            "audit_recorded_at": reveal[4].isoformat(),
+        }
+
+    def workflow_state(self, replay_id: UUID, recommendation_id: UUID):
+        with connect(self.dsn) as connection:
+            visible = self.repository.get_visible_case(
+                connection, replay_id, recommendation_id
+            )
+            if visible is None:
+                raise MutationNotFound
+            decision = self.repository.get_decision_receipt(
+                connection, replay_id, recommendation_id
+            )
+            reveal = self.repository.get_reveal_receipt(
+                connection, replay_id, recommendation_id
+            )
+        return {
+            "replay_id": str(replay_id),
+            "recommendation_id": str(recommendation_id),
+            "decision": self._decision_receipt(
+                replay_id, recommendation_id, decision
+            ),
+            "reveal": self._reveal_receipt(replay_id, recommendation_id, reveal),
+        }
+
+    def revealed_outcome(self, replay_id: UUID, recommendation_id: UUID):
+        with connect(self.dsn) as connection:
+            visible = self.repository.get_visible_case(
+                connection, replay_id, recommendation_id
+            )
+            if visible is None:
+                raise MutationNotFound
+            decision = self.repository.get_decision_receipt(
+                connection, replay_id, recommendation_id
+            )
+            reveal = self.repository.get_reveal_receipt(
+                connection, replay_id, recommendation_id
+            )
+            if decision is None or reveal is None or reveal[1] != decision[0]:
+                raise MutationConflict
+            outcome = self.repository.read_restricted_outcome(
+                connection, replay_id, visible[0]
+            )
+            if outcome is None:
+                raise MutationConflict
+        receipt = self._reveal_receipt(replay_id, recommendation_id, reveal)
+        return {**receipt, "historical_outcome": outcome[0]}

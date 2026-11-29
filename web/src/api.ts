@@ -1,4 +1,6 @@
-import type { CaseItem, CasePage, Replay } from "./types";
+import type {
+  CaseItem, CasePage, DecisionReceipt, Replay, RevealedOutcome, WorkflowState,
+} from "./types";
 
 const API_ROOT = "/api";
 
@@ -50,4 +52,44 @@ export function advanceReplay(
     method: "POST",
     body: JSON.stringify({ expected_cursor: expectedCursor, target_cursor: targetCursor }),
   });
+}
+
+export function getWorkflowState(
+  replayId: string, recommendationId: string, signal?: AbortSignal,
+): Promise<WorkflowState> {
+  const query = new URLSearchParams({ replay_id: replayId });
+  return request<WorkflowState>(
+    `/cases/${encodeURIComponent(recommendationId)}/workflow-state?${query}`,
+    { signal },
+  );
+}
+
+export function getRevealedOutcome(
+  replayId: string, recommendationId: string, signal?: AbortSignal,
+): Promise<RevealedOutcome> {
+  const query = new URLSearchParams({ replay_id: replayId });
+  return request<RevealedOutcome>(
+    `/cases/${encodeURIComponent(recommendationId)}/revealed-outcome?${query}`,
+    { signal },
+  );
+}
+
+export function saveDecision(
+  recommendationId: string, serializedBody: string, idempotencyKey: string,
+  signal?: AbortSignal,
+): Promise<DecisionReceipt> {
+  return request<DecisionReceipt>(
+    `/cases/${encodeURIComponent(recommendationId)}/decisions`,
+    { method: "POST", body: serializedBody, headers: { "Idempotency-Key": idempotencyKey }, signal },
+  );
+}
+
+export function revealOutcome(
+  recommendationId: string, serializedBody: string, idempotencyKey: string,
+  signal?: AbortSignal,
+): Promise<RevealedOutcome> {
+  return request<RevealedOutcome>(
+    `/cases/${encodeURIComponent(recommendationId)}/reveal`,
+    { method: "POST", body: serializedBody, headers: { "Idempotency-Key": idempotencyKey }, signal },
+  );
 }

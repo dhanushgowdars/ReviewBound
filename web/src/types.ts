@@ -89,3 +89,39 @@ export interface CasePage {
   offset: number;
   items: CaseItem[];
 }
+
+export type DecisionAction = "dismiss" | "investigate" | "escalate";
+
+export interface DecisionReceipt {
+  replay_id: string;
+  recommendation_id: string;
+  decision_id: string;
+  action: DecisionAction;
+  reason: string;
+  decided_at: string;
+  audit_event_id: number;
+  audit_recorded_at: string;
+}
+
+export interface RevealReceipt {
+  replay_id: string;
+  recommendation_id: string;
+  reveal_id: string;
+  decision_id: string;
+  revealed_at: string;
+  audit_event_id: number;
+  audit_recorded_at: string;
+}
+
+export interface WorkflowState {
+  replay_id: string;
+  recommendation_id: string;
+  decision: DecisionReceipt | null;
+  reveal: RevealReceipt | null;
+}
+
+export interface RevealedOutcome extends RevealReceipt {
+  historical_outcome: 0 | 1;
+}
+
+export type UnresolvedMutation = "unknown" | "retry-ready" | null;

@@ -7,7 +7,7 @@ from starlette.concurrency import run_in_threadpool
 
 from api.schemas import (
     CasePage, CaseResponse, DecisionRequest, DecisionResponse, PageLimit, PageOffset,
-    RevealRequest, RevealResponse,
+    RevealedOutcomeResponse, RevealRequest, RevealResponse, WorkflowStateResponse,
 )
 from api.services.case_queries import PlaybackConflict, ReplayNotFound
 from api.services.case_workflow import CaseWorkflow, MutationConflict, MutationNotFound
@@ -63,6 +63,40 @@ def get_case(recommendation_id: UUID, request: Request, replay_id: UUID = Query(
         raise HTTPException(404, "case not found") from None
     except PlaybackConflict:
         raise HTTPException(409, "replay is unavailable") from None
+    except Exception:
+        raise HTTPException(500, "request failed") from None
+
+
+@router.get(
+    "/cases/{recommendation_id}/workflow-state",
+    response_model=WorkflowStateResponse,
+)
+def get_workflow_state(
+    recommendation_id: UUID, request: Request, replay_id: UUID = Query(...),
+):
+    try:
+        return _workflow(request).workflow_state(replay_id, recommendation_id)
+    except MutationNotFound:
+        raise HTTPException(404, "case workflow not found") from None
+    except MutationConflict:
+        raise HTTPException(409, "case workflow unavailable") from None
+    except Exception:
+        raise HTTPException(500, "request failed") from None
+
+
+@router.get(
+    "/cases/{recommendation_id}/revealed-outcome",
+    response_model=RevealedOutcomeResponse,
+)
+def get_revealed_outcome(
+    recommendation_id: UUID, request: Request, replay_id: UUID = Query(...),
+):
+    try:
+        return _workflow(request).revealed_outcome(replay_id, recommendation_id)
+    except MutationNotFound:
+        raise HTTPException(404, "case workflow not found") from None
+    except MutationConflict:
+        raise HTTPException(409, "revealed outcome unavailable") from None
     except Exception:
         raise HTTPException(500, "request failed") from None
 

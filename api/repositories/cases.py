@@ -154,3 +154,60 @@ class CaseRepository:
               FROM audit_events
              WHERE replay_id=%s AND reveal_id=%s AND event_type='outcome_revealed'
         """, (replay_id, reveal_id)).fetchone()
+
+    def get_visible_case(self, connection, replay_id, recommendation_id):
+        return self.execute(connection, """
+            SELECT cr.transaction_id
+              FROM case_recommendations cr
+              JOIN replay_transactions rt
+                ON rt.replay_id=cr.replay_id AND rt.transaction_id=cr.transaction_id
+              JOIN replay_runs rr ON rr.replay_id=cr.replay_id
+             WHERE cr.replay_id=%s AND cr.recommendation_id=%s
+               AND rr.intake_sealed
+               AND (SELECT max(day_events.event_ordinal)
+                      FROM replay_transactions day_events
+                     WHERE day_events.replay_id=cr.replay_id
+                       AND day_events.relative_day=rt.relative_day) <= rr.playback_cursor
+        """, (replay_id, recommendation_id)).fetchone()
+
+    def get_decision_receipt(self, connection, replay_id, recommendation_id):
+        return self.execute(connection, """
+            SELECT d.decision_id, d.action, d.reason, d.decided_at,
+                   a.audit_event_id, a.recorded_at
+              FROM analyst_decisions d
+              JOIN audit_events a
+                ON a.replay_id=d.replay_id
+               AND a.recommendation_id=d.recommendation_id
+               AND a.decision_id=d.decision_id
+               AND a.event_type='decision_saved'
+             WHERE d.replay_id=%s AND d.recommendation_id=%s
+             ORDER BY a.audit_event_id
+             LIMIT 1
+        """, (replay_id, recommendation_id)).fetchone()
+
+    def get_reveal_receipt(self, connection, replay_id, recommendation_id):
+        return self.execute(connection, """
+            SELECT r.reveal_id, r.decision_id, r.revealed_at,
+                   a.audit_event_id, a.recorded_at
+              FROM outcome_reveals r
+              JOIN analyst_decisions d
+                ON d.replay_id=r.replay_id
+               AND d.recommendation_id=r.recommendation_id
+               AND d.decision_id=r.decision_id
+              JOIN audit_events a
+                ON a.replay_id=r.replay_id
+               AND a.recommendation_id=r.recommendation_id
+               AND a.decision_id=r.decision_id
+               AND a.reveal_id=r.reveal_id
+               AND a.event_type='outcome_revealed'
+             WHERE r.replay_id=%s AND r.recommendation_id=%s
+             ORDER BY a.audit_event_id
+             LIMIT 1
+        """, (replay_id, recommendation_id)).fetchone()
+
+    def read_restricted_outcome(self, connection, replay_id, transaction_id):
+        return self.execute(connection, """
+            SELECT historical_outcome
+              FROM restricted_transaction_outcomes
+             WHERE replay_id=%s AND transaction_id=%s
+        """, (replay_id, transaction_id)).fetchone()
