@@ -1,9 +1,9 @@
 # Progress
 
-**Phase:** 4 planning only. **Next task:** owner review of the P4-SPEC draft; Phase 4 implementation is not authorized. **Code status:** Phase 3 merged through PR #7 as `b83db2adf277c2d6825975fb064830f951cc2f80`. P4-SPEC is drafted on the planning branch. The frozen model, preprocessing, feature schema, 1% policy, Phase 3 outcome-release protections and final-test closure remain unchanged.
-**Working branch:** `phase4/policy-lab-test-mode`. This branch is documentation-only until the owner accepts a Phase 4 specification and separately resolves the analysis-release contract.
+**Phase:** 4 planning only. **Next task:** owner review of the revised P4-SPEC draft, including an explicit analysis-release choice; Phase 4 implementation is not authorized. **Code status:** Phase 3 merged through PR #7 as `b83db2adf277c2d6825975fb064830f951cc2f80`. P4-SPEC-REVISION now documents aggregate inference attacks, neutral owner Choices A/B, bounded webhook receipt/reconciliation/concurrency contracts, trusted evidence classification and partial-versus-pass gate status. The frozen model, preprocessing, feature schema, 1% policy, Phase 3 outcome-release protections and final-test closure remain unchanged.
+**Working branch:** `phase4/policy-lab-test-mode`. This branch remains documentation-only. Unresolved decisions are the P4-T5 release choice/condition and F11 account, public-route, credential, provider-delivery and status-fetch feasibility; a documented delivery blocker is honest but cannot satisfy F11 or the Phase 4 gate.
 
-Historical entries below retain the status and next steps recorded at the time; `docs/PHASE_3_RESULTS.md` remains the Phase 3 gate evidence, while draft `docs/phases/phase-4.md` governs only the proposed Phase 4 scope pending owner review.
+Historical entries below retain the status and next steps recorded at the time; `docs/PHASE_3_RESULTS.md` remains the Phase 3 gate evidence, while revised draft `docs/phases/phase-4.md` governs only the proposed Phase 4 scope pending owner review.
 
 ## P3-T9 integration verification and Phase 3 gate — 30 November 2026
 
