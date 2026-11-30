@@ -36,7 +36,13 @@ class TestModeService:
 
     def __init__(self, dsn: str | None, settings: TestModeSettings, *, clock=monotonic):
         self.settings = settings
-        self.repository = TestModeRepository(dsn)
+        self.repository = TestModeRepository(
+            dsn,
+            environment=settings.environment,
+            account_fingerprint=settings.account_fingerprint,
+            evidence_source=settings.evidence_source,
+            connection_timeout_seconds=settings.connection_timeout_seconds,
+        )
         self.clock = clock
 
     def _verify(self, raw: bytes, signature: str | None) -> None:
@@ -106,12 +112,27 @@ class TestModeService:
             "provider_entity_created_at": self._timestamp(entity.get("created_at")),
         }
 
-    def receive(self, raw: bytes, signature: str | None, event_id: str | None) -> Receipt:
+    def receive(
+        self,
+        raw: bytes,
+        signature: str | None,
+        event_id: str | None,
+        *,
+        deadline: float | None = None,
+    ) -> Receipt:
         started = self.clock()
+        request_deadline = deadline or (
+            started + self.settings.ingress_budget_seconds
+        )
         self._verify(raw, signature)
         normalized = self._normalize(raw, event_id)
-        receipt, created = self.repository.store_receipt(normalized)
-        if self.clock() - started >= 4.0:
+        remaining = request_deadline - self.clock()
+        if remaining <= 0:
+            raise ReceiptDeadline
+        receipt, _created = self.repository.store_receipt(
+            normalized, timeout_seconds=remaining
+        )
+        if self.clock() >= request_deadline:
             raise ReceiptDeadline
         return receipt
 
@@ -142,9 +163,24 @@ class TestModeService:
     def reconcile(self, client, *, limit: int = 100) -> dict[str, int]:
         counts = {"claimed": 0, "applied": 0, "evaluated_no_change": 0,
                   "retryable": 0, "terminal": 0, "stale": 0}
-        claims = self.repository.claim_due(limit=limit)
-        counts["claimed"] = len(claims)
-        for claim in claims:
+        bounded = max(1, min(limit, 100))
+
+        def finalize_failure(claim, code, *, terminal=False):
+            try:
+                self.repository.mark_failure(claim, code, terminal=terminal)
+            except StaleLease:
+                counts["stale"] += 1
+                return
+            counts[
+                "terminal" if terminal or claim.attempt_count >= 5 else "retryable"
+            ] += 1
+
+        for _index in range(bounded):
+            claims = self.repository.claim_due(limit=1)
+            if not claims:
+                break
+            claim = claims[0]
+            counts["claimed"] += 1
             try:
                 snapshot = client.fetch_payment(claim.payment_id)
                 normalized = self._validate_snapshot(claim, snapshot)
@@ -153,15 +189,13 @@ class TestModeService:
             except StaleLease:
                 counts["stale"] += 1
             except ProviderError as error:
-                self.repository.mark_failure(
-                    claim, getattr(error, "code", "provider_unavailable"),
+                finalize_failure(
+                    claim,
+                    getattr(error, "code", "provider_unavailable"),
                     terminal=getattr(error, "terminal", False),
                 )
-                counts["terminal" if getattr(error, "terminal", False) or claim.attempt_count >= 5 else "retryable"] += 1
             except TimeoutError:
-                self.repository.mark_failure(claim, "provider_timeout")
-                counts["terminal" if claim.attempt_count >= 5 else "retryable"] += 1
+                finalize_failure(claim, "provider_timeout")
             except Exception:
-                self.repository.mark_failure(claim, "provider_unavailable")
-                counts["terminal" if claim.attempt_count >= 5 else "retryable"] += 1
+                finalize_failure(claim, "provider_unavailable")
         return counts

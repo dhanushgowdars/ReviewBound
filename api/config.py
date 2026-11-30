@@ -35,6 +35,8 @@ class TestModeSettings(BaseModel):
     webhook_secret: str = Field(min_length=16)
     razorpay_key_id: str | None = None
     razorpay_key_secret: str | None = None
+    ingress_budget_seconds: float = Field(default=4.0, gt=0, le=4.0)
+    connection_timeout_seconds: int = Field(default=2, ge=1, le=2)
 
     @model_validator(mode="after")
     def validate_provider_configuration(self) -> "TestModeSettings":

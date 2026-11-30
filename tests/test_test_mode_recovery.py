@@ -7,17 +7,22 @@ import os
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
+from threading import Event
+from time import monotonic, sleep
 
 from api.config import TestModeSettings
 from api.db import apply_migrations, connect
 from api.services.test_mode import TestModeService
-from api.providers.razorpay import ProviderUnsafeResponse, RazorpayPaymentClient
+from api.providers.razorpay import (
+    ProviderError, ProviderUnsafeResponse, RazorpayPaymentClient,
+)
 from api.repositories.test_mode import StaleLease
 
 
 DSN = os.environ.get("REVIEWBOUND_P4_T2_TEST_DATABASE_URL")
 SECRET = "fixture-webhook-secret-32-bytes"
 FINGERPRINT = "b" * 64
+OTHER_FINGERPRINT = "c" * 64
 
 
 class FakeClient:
@@ -31,6 +36,19 @@ class FakeClient:
         if isinstance(response, BaseException):
             raise response
         return response
+
+
+class MappingClient:
+    def __init__(self, records, *, before_fetch=None):
+        self.records = records
+        self.before_fetch = before_fetch
+        self.calls = []
+
+    def fetch_payment(self, payment_id):
+        self.calls.append(payment_id)
+        if self.before_fetch:
+            self.before_fetch(payment_id)
+        return dict(self.records[payment_id])
 
 
 class FakeHttpResponse:
@@ -77,13 +95,247 @@ class TestModeRecoveryTests(unittest.TestCase):
         self.service = TestModeService(DSN, self.settings)
 
     def ingest(self, event_id, status, payment_id="pay_same", order_id="order_same"):
+        return self.ingest_with(
+            self.service, event_id, status, payment_id=payment_id, order_id=order_id
+        )
+
+    def ingest_with(
+        self, service, event_id, status, payment_id="pay_same", order_id="order_same"
+    ):
         body = {"event": f"payment.{status}", "created_at": 1_796_000_000,
                 "payload": {"payment": {"entity": {"id": payment_id,
                 "order_id": order_id, "status": status, "amount": 500,
                 "currency": "INR", "created_at": 1_795_999_990}}}}
         raw = json.dumps(body, separators=(",", ":")).encode()
         signature = hmac.new(SECRET.encode(), raw, hashlib.sha256).hexdigest()
-        return self.service.receive(raw, signature, event_id)
+        return service.receive(raw, signature, event_id)
+
+    @staticmethod
+    def provider_settings(fingerprint=FINGERPRINT):
+        return TestModeSettings(
+            evidence_source="provider_test_mode",
+            account_fingerprint=fingerprint,
+            webhook_secret=SECRET,
+            razorpay_key_id="rzp_test_fixture",
+            razorpay_key_secret="fixture-provider-secret",
+        )
+
+    @staticmethod
+    def receipt_snapshot(receipt_id):
+        with connect(DSN) as connection:
+            return connection.execute(
+                """
+                SELECT processing_state, attempt_count, lease_token, lease_expires_at,
+                       next_attempt_at, last_error_code, row_version,
+                       (SELECT count(*) FROM test_mode_audit_events
+                         WHERE receipt_id=test_mode_receipts.receipt_id)
+                  FROM test_mode_receipts WHERE receipt_id=%s
+                """,
+                (receipt_id,),
+            ).fetchone()
+
+    @staticmethod
+    def provider_record(payment_id, order_id, fingerprint, status="authorized"):
+        return {
+            "id": payment_id, "order_id": order_id, "status": status,
+            "amount": 500, "currency": "INR", "created_at": 1_795_999_990,
+            "account_fingerprint": fingerprint,
+        }
+
+    def test_recovery_is_scoped_to_server_environment_account_and_source(self):
+        fixture_service = self.service
+        intended = TestModeService(DSN, self.provider_settings())
+        other_account = TestModeService(
+            DSN, self.provider_settings(OTHER_FINGERPRINT)
+        )
+        fixture = self.ingest_with(
+            fixture_service, "evt_fixture_scope", "authorized",
+            payment_id="pay_fixture_scope", order_id="order_fixture_scope",
+        )
+        foreign = self.ingest_with(
+            other_account, "evt_foreign_scope", "authorized",
+            payment_id="pay_foreign_scope", order_id="order_foreign_scope",
+        )
+        target = self.ingest_with(
+            intended, "evt_provider_scope", "authorized",
+            payment_id="pay_provider_scope", order_id="order_provider_scope",
+        )
+        fixture_before = self.receipt_snapshot(fixture.receipt_id)
+        foreign_before = self.receipt_snapshot(foreign.receipt_id)
+        client = MappingClient({
+            "pay_fixture_scope": self.provider_record(
+                "pay_fixture_scope", "order_fixture_scope", FINGERPRINT
+            ),
+            "pay_foreign_scope": self.provider_record(
+                "pay_foreign_scope", "order_foreign_scope", OTHER_FINGERPRINT
+            ),
+            "pay_provider_scope": self.provider_record(
+                "pay_provider_scope", "order_provider_scope", FINGERPRINT
+            ),
+        })
+        counts = intended.reconcile(client, limit=100)
+        self.assertEqual(["pay_provider_scope"], client.calls)
+        self.assertEqual(1, counts["claimed"])
+        self.assertEqual(fixture_before, self.receipt_snapshot(fixture.receipt_id))
+        self.assertEqual(foreign_before, self.receipt_snapshot(foreign.receipt_id))
+        self.assertEqual("applied", self.receipt_snapshot(target.receipt_id)[0])
+
+    def test_scoped_exhaustion_sweep_leaves_mixed_expired_receipts_untouched(self):
+        intended = TestModeService(DSN, self.provider_settings())
+        foreign_service = TestModeService(
+            DSN, self.provider_settings(OTHER_FINGERPRINT)
+        )
+        fixture = self.ingest(
+            "evt_fixture_expired", "authorized", payment_id="pay_fixture_expired"
+        )
+        foreign = self.ingest_with(
+            foreign_service, "evt_foreign_expired", "authorized",
+            payment_id="pay_foreign_expired", order_id="order_same",
+        )
+        target = self.ingest_with(
+            intended, "evt_target_expired", "authorized",
+            payment_id="pay_target_expired", order_id="order_same",
+        )
+        with connect(DSN, autocommit=True) as connection:
+            connection.execute(
+                """
+                UPDATE test_mode_receipts
+                   SET processing_state='processing', attempt_count=5,
+                       lease_token=gen_random_uuid(),
+                       lease_expires_at=clock_timestamp()-interval '1 second',
+                       row_version=row_version+1
+                 WHERE receipt_id=ANY(%s)
+                """,
+                ([fixture.receipt_id, foreign.receipt_id, target.receipt_id],),
+            )
+        fixture_before = self.receipt_snapshot(fixture.receipt_id)
+        foreign_before = self.receipt_snapshot(foreign.receipt_id)
+        self.assertEqual([], intended.repository.claim_due(limit=1))
+        self.assertEqual(fixture_before, self.receipt_snapshot(fixture.receipt_id))
+        self.assertEqual(foreign_before, self.receipt_snapshot(foreign.receipt_id))
+        self.assertEqual(
+            ("unresolved_terminal", "retry_exhausted"),
+            (self.receipt_snapshot(target.receipt_id)[0],
+             self.receipt_snapshot(target.receipt_id)[5]),
+        )
+
+    def test_late_batch_item_is_claimed_only_when_fetch_is_ready(self):
+        service = TestModeService(DSN, self.provider_settings())
+        first = self.ingest_with(
+            service, "evt_jit_first", "authorized",
+            payment_id="pay_jit_first", order_id="order_jit",
+        )
+        second = self.ingest_with(
+            service, "evt_jit_second", "authorized",
+            payment_id="pay_jit_second", order_id="order_jit",
+        )
+        observed = []
+
+        def before_fetch(payment_id):
+            if payment_id == "pay_jit_first":
+                observed.append(self.receipt_snapshot(second.receipt_id)[0:4])
+                with connect(DSN, autocommit=True) as connection:
+                    connection.execute(
+                        """UPDATE test_mode_receipts
+                              SET lease_expires_at=clock_timestamp()-interval '1 second'
+                            WHERE receipt_id=%s AND processing_state='processing'""",
+                        (second.receipt_id,),
+                    )
+
+        client = MappingClient({
+            "pay_jit_first": self.provider_record(
+                "pay_jit_first", "order_jit", FINGERPRINT
+            ),
+            "pay_jit_second": self.provider_record(
+                "pay_jit_second", "order_jit", FINGERPRINT
+            ),
+        }, before_fetch=before_fetch)
+        counts = service.reconcile(client, limit=2)
+        self.assertEqual([("received", 0, None, None)], observed)
+        self.assertEqual(2, counts["applied"])
+        self.assertEqual("applied", self.receipt_snapshot(first.receipt_id)[0])
+        self.assertEqual("applied", self.receipt_snapshot(second.receipt_id)[0])
+
+    def test_expired_claim_cannot_write_success_failure_or_audit(self):
+        receipt = self.ingest("evt_expired_write", "authorized",
+                              payment_id="pay_expired_write")
+        claim = self.service.repository.claim_due(limit=1)[0]
+        with connect(DSN, autocommit=True) as connection:
+            connection.execute(
+                "UPDATE test_mode_receipts SET lease_expires_at=clock_timestamp()-interval '1 second' WHERE receipt_id=%s",
+                (receipt.receipt_id,),
+            )
+        before = self.receipt_snapshot(receipt.receipt_id)
+        with self.assertRaises(StaleLease):
+            self.service.repository.apply_snapshot(claim, {
+                "status": "authorized", "amount": 500, "currency": "INR",
+                "created_at": None,
+            })
+        self.assertEqual(before, self.receipt_snapshot(receipt.receipt_id))
+        with self.assertRaises(StaleLease):
+            self.service.repository.mark_failure(claim, "provider_timeout")
+        self.assertEqual(before, self.receipt_snapshot(receipt.receipt_id))
+        with connect(DSN) as connection:
+            self.assertEqual(0, connection.execute(
+                "SELECT count(*) FROM test_mode_entity_states WHERE payment_id='pay_expired_write'"
+            ).fetchone()[0])
+
+    def test_lease_loss_during_failure_finalization_does_not_abort_remaining_work(self):
+        for provider_error in (TimeoutError("timeout"), ProviderError("unavailable")):
+            with self.subTest(error=type(provider_error).__name__):
+                with connect(DSN, autocommit=True) as connection:
+                    connection.execute(
+                        "TRUNCATE test_mode_receipts, test_mode_entity_states, test_mode_audit_events CASCADE"
+                    )
+                service = TestModeService(DSN, self.provider_settings())
+                first = self.ingest_with(
+                    service, "evt_lost_failure_first", "authorized",
+                    payment_id="pay_lost_failure_first", order_id="order_failure",
+                )
+                second = self.ingest_with(
+                    service, "evt_lost_failure_second", "authorized",
+                    payment_id="pay_lost_failure_second", order_id="order_failure",
+                )
+
+                def before_fetch(payment_id):
+                    if payment_id != "pay_lost_failure_first":
+                        return
+                    with connect(DSN, autocommit=True) as connection:
+                        connection.execute(
+                            "UPDATE test_mode_receipts SET lease_expires_at=clock_timestamp()-interval '1 second' WHERE receipt_id=%s",
+                            (first.receipt_id,),
+                        )
+                    replacement = service.repository.claim_due(limit=1)
+                    self.assertEqual(1, len(replacement))
+                    raise provider_error
+
+                class FailureThenSuccessClient(MappingClient):
+                    def fetch_payment(inner_self, payment_id):
+                        inner_self.calls.append(payment_id)
+                        if payment_id == "pay_lost_failure_first":
+                            before_fetch(payment_id)
+                        return dict(inner_self.records[payment_id])
+
+                client = FailureThenSuccessClient({
+                    "pay_lost_failure_first": self.provider_record(
+                        "pay_lost_failure_first", "order_failure", FINGERPRINT
+                    ),
+                    "pay_lost_failure_second": self.provider_record(
+                        "pay_lost_failure_second", "order_failure", FINGERPRINT
+                    ),
+                })
+                counts = service.reconcile(client, limit=2)
+                self.assertEqual(
+                    ["pay_lost_failure_first", "pay_lost_failure_second"],
+                    client.calls,
+                )
+                self.assertEqual(1, counts["stale"])
+                self.assertEqual(1, counts["applied"])
+                first_state = self.receipt_snapshot(first.receipt_id)
+                self.assertEqual(("processing", 2, None, 1),
+                                 (first_state[0], first_state[1],
+                                  first_state[5], first_state[7]))
+                self.assertEqual("applied", self.receipt_snapshot(second.receipt_id)[0])
 
     def test_delayed_authorized_never_regresses_captured(self):
         self.ingest("evt_captured", "captured")
@@ -227,11 +479,44 @@ class TestModeRecoveryTests(unittest.TestCase):
             "captured": {"status": "captured", "amount": 500,
                          "currency": "INR", "created_at": None},
         }
-        with ThreadPoolExecutor(max_workers=2) as pool:
-            futures = [pool.submit(self.service.repository.apply_snapshot,
-                                   claim, snapshots[claim.entity_status])
-                       for claim in claims]
-            [future.result(timeout=5) for future in futures]
+        order_key = self.service.repository._advisory_key(
+            ("test", FINGERPRINT, "order", "order_same")
+        )
+        started = [Event(), Event()]
+        holder = connect(DSN, autocommit=True)
+        holder.execute("SELECT pg_advisory_lock(%s)", (order_key,))
+        try:
+            def apply(index, claim):
+                started[index].set()
+                return self.service.repository.apply_snapshot(
+                    claim, snapshots[claim.entity_status]
+                )
+
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                futures = [pool.submit(apply, index, claim)
+                           for index, claim in enumerate(claims)]
+                self.assertTrue(all(event.wait(timeout=1) for event in started))
+                deadline = monotonic() + 2
+                blocked = 0
+                with connect(DSN, autocommit=True) as observer:
+                    while monotonic() < deadline:
+                        blocked = observer.execute(
+                            """
+                            SELECT count(*) FROM pg_stat_activity
+                             WHERE datname=current_database()
+                               AND wait_event_type='Lock' AND wait_event='advisory'
+                            """
+                        ).fetchone()[0]
+                        if blocked >= 2:
+                            break
+                        sleep(0.01)
+                self.assertGreaterEqual(blocked, 2)
+                self.assertTrue(all(not future.done() for future in futures))
+                holder.execute("SELECT pg_advisory_unlock(%s)", (order_key,))
+                [future.result(timeout=5) for future in futures]
+        finally:
+            holder.execute("SELECT pg_advisory_unlock_all()")
+            holder.close()
         with connect(DSN) as connection:
             state = connection.execute("SELECT status FROM test_mode_entity_states WHERE payment_id='pay_race'").fetchone()[0]
         self.assertEqual("captured", state)

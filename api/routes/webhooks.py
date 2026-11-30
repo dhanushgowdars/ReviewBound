@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
+from functools import partial
+from time import monotonic
+
+import anyio
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
@@ -23,17 +28,28 @@ def _service(request: Request):
 
 @router.post("/webhooks/razorpay")
 async def receive_razorpay_webhook(request: Request):
-    body = bytearray()
-    async for chunk in request.stream():
-        body.extend(chunk)
-        if len(body) > 262_144:
-            return JSONResponse(status_code=413, content={"detail": "webhook too large"})
-    raw = bytes(body)
-    try:
-        receipt = _service(request).receive(
+    service = _service(request)
+    budget = service.settings.ingress_budget_seconds
+    deadline = monotonic() + budget
+
+    async def bounded_receive():
+        body = bytearray()
+        async for chunk in request.stream():
+            body.extend(chunk)
+            if len(body) > 262_144:
+                return JSONResponse(
+                    status_code=413, content={"detail": "webhook too large"}
+                )
+        raw = bytes(body)
+        call = partial(
+            service.receive,
             raw,
             request.headers.get("x-razorpay-signature"),
             request.headers.get("x-razorpay-event-id"),
+            deadline=deadline,
+        )
+        receipt = await anyio.to_thread.run_sync(
+            call, abandon_on_cancel=True
         )
         response = WebhookReceiptResponse(
             receipt_id=receipt.receipt_id,
@@ -48,6 +64,15 @@ async def receive_razorpay_webhook(request: Request):
         return JSONResponse(
             status_code=201 if receipt.created else 200,
             content=response.model_dump(mode="json"),
+        )
+
+    try:
+        return await asyncio.wait_for(
+            bounded_receive(), timeout=budget
+        )
+    except TimeoutError:
+        return JSONResponse(
+            status_code=503, content={"detail": "receipt deadline exceeded"}
         )
     except InvalidSignature:
         return JSONResponse(status_code=401, content={"detail": "invalid signature"})
