@@ -1,6 +1,6 @@
 # Razorpay Test Mode boundary
 
-**Status (30 November 2026, P4-T1): documented feasibility confirmed; account readiness partially attested; checkpoint not fully passed.** The owner confirmed an existing Test Mode key and access to add a webhook with the required payment events. Local availability of the saved API secret, Razorpay acceptance of a candidate zrok URL, authenticated status fetch and actual provider delivery remain unknown. No concrete account blocker has been demonstrated. This is an integration boundary, not a fraud evaluation, and it does not authorize P4-T2.
+**Status (30 November 2026, P4-T2): local fixture implementation and recovery tests pass; real integration remains unverified.** The owner generated a new Test Mode key in the owner's own Razorpay account and saved it privately for ReviewBound. Credential validity, the selected account's webhook capabilities, hosted zrok URL acceptance, authenticated status fetch and actual provider delivery remain unknown. Earlier dashboard observations came from the separate account used by ReclaimRail and are not evidence about the newly selected ReviewBound account. No key or secret was read or imported. This is an integration boundary, not a fraud evaluation, and it does not authorize P4-T3 or real provider operations.
 
 ## Official documentation recheck — 30 November 2026
 
@@ -50,11 +50,10 @@ IEEE-CIS has masked transaction/identity features, a historical `isFraud` label,
 
 | Requirement | Current state |
 | --- | --- |
-| Owner's Test Mode dashboard access | Owner confirmed Test Mode enabled on 26 November 2026 |
-| Test Mode API key | Owner confirmed on 30 November 2026 that an existing Test Mode key is visible. It belongs to the same account used by ReclaimRail. No key value was disclosed. Availability of its saved secret to ReviewBound is unknown. Do not regenerate it. |
-| Webhook settings/events | Owner confirmed Add New Webhook is accessible and `payment.authorized`, `payment.captured` and `payment.failed` are selectable. No ReviewBound webhook was created. |
-| Existing ReclaimRail webhook | Owner confirmed it is enabled. It is out of scope and must remain unchanged; ReviewBound must use a separately authorized new webhook later. |
-| Capture and refund settings page | Link visible; selected capture policy and behavior not checked |
+| Selected ReviewBound account/key | Owner reports generating a new Test Mode key in the owner's own Razorpay account and saving it privately for ReviewBound. No credential was displayed, read, imported or tested. |
+| Selected account webhook settings/events | Unknown. Earlier access and selectable-event observations were made against the separate ReclaimRail account and cannot be attributed to this account. No ReviewBound webhook was created. |
+| Separate ReclaimRail account/webhook | ReclaimRail uses the owner's mother's account and has an enabled webhook. That account, key and webhook are out of scope and must remain unchanged and uninspected. |
+| Selected account capture/refund settings | Unknown; earlier settings-page visibility belonged to the separate ReclaimRail account |
 | Test order and simulated payment completed | Not attempted |
 | Hosted zrok URL accepted by Razorpay | Unknown; not attempted. Current documentation supports zrok as a candidate, but only an authorized account-level configuration attempt can establish acceptance. |
 | Authenticated payment-status fetch | Unknown; no API call attempted and local saved-secret availability is unverified. No account restriction is known. |
@@ -65,11 +64,11 @@ IEEE-CIS has masked transaction/identity features, a historical `isFraud` label,
 ## P4-T1 verdict and next action
 
 - **Documented feasibility:** supported. Official Razorpay documentation provides Test Mode webhooks, raw-body signature verification, duplicate/event-order guidance, public HTTPS requirements and a read-only payment fetch. Razorpay explicitly names zrok for localhost testing, and NetFoundry documents a hosted ephemeral public HTTPS share.
-- **Account-attested readiness:** partial. An existing Test Mode key is visible, webhook creation is accessible and all three required payment events are selectable. No known account restriction was reported.
-- **Unknown prerequisites:** local availability of the existing Test Mode API secret; hosted zrok URL acceptance; authenticated `GET /v1/payments/{id}` access; a separately authorized ReviewBound webhook/secret; and actual provider delivery.
+- **Account-attested readiness:** partial. A newly generated Test Mode key is privately saved for ReviewBound in the owner's account; its validity has not been tested. Earlier webhook-setting observations belong to the separate ReclaimRail account and provide no readiness evidence for the selected account.
+- **Unknown prerequisites:** credential validity; selected-account webhook/event access; hosted zrok URL acceptance; authenticated `GET /v1/payments/{id}` access; a separately authorized ReviewBound webhook/secret; and actual provider delivery.
 - **Concrete blocker:** none demonstrated. Unknown is not impossible. The existing ReclaimRail webhook is a preservation boundary, not a blocker, provided ReviewBound later receives a separate webhook.
-- **Verdict:** **conditionally feasible; P4-T1 not fully passed.** Documentation and dashboard capability support the proposed path, but the missing local-secret confirmation and untested endpoint/fetch prevent a full feasibility pass.
-- **Exact next action before P4-T2:** the owner reviews this record, confirms only whether the existing Test Mode API secret is available in an approved local secret store without displaying it or accessing/modifying any ReclaimRail resource, and decides whether to authorize a P4-T2 amendment adding the dedicated `api/webhook_app.py` listener. If the secret is unavailable and regeneration remains forbidden, record that as the credential blocker and stop the real-provider path. Zrok URL acceptance, new webhook creation and authenticated fetch remain later explicitly authorized P4-T4 checks, not P4-T1 actions.
+- **Verdict:** **local fixture implementation may proceed; real account feasibility and integration are not passed.** The new private credential report removes the earlier saved-secret availability question but does not establish validity, endpoint acceptance, fetch access or delivery.
+- **Exact next action:** complete P4-T2 with synthetic signed fixtures only. Credential validation, selected-account dashboard observations, zrok URL acceptance, new webhook creation, authenticated fetch and provider delivery remain later explicitly authorized P4-T4 checks.
 
 The unresolved Phase 4 analysis-release choice is unrelated to this verdict and remains untouched.
 

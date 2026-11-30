@@ -245,3 +245,17 @@ class MissedCasePage(ApiModel):
 
 PageLimit = Annotated[int, Field(ge=1, le=100)]
 PageOffset = Annotated[int, Field(ge=0)]
+
+
+class WebhookReceiptResponse(ApiModel):
+    receipt_id: UUID
+    event_id: str
+    event_type: str
+    evidence_source: Literal["local_fixture", "provider_test_mode"]
+    environment: Literal["test"]
+    processing_state: Literal[
+        "received", "processing", "applied", "evaluated_no_change",
+        "unresolved_retryable", "unresolved_terminal",
+    ]
+    duplicate_disposition: Literal["new", "exact_duplicate"]
+    received_at: datetime
