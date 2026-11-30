@@ -1,0 +1,40 @@
+"""ReviewBound FastAPI application factory."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+
+from api.routes.cases import router as cases_router
+from api.routes.replays import router as replays_router
+from api.services.case_queries import CaseQueryService
+
+
+def create_app(
+    dsn: str | None = None,
+    *,
+    query_observer: Callable[[str], None] | None = None,
+    advancement_hook: Callable[[str], None] | None = None,
+) -> FastAPI:
+    application = FastAPI(title="ReviewBound", version="3.0")
+    application.state.case_queries = CaseQueryService(
+        dsn, query_observer=query_observer, advancement_hook=advancement_hook
+    )
+
+    @application.exception_handler(RequestValidationError)
+    async def request_validation_error(_request: Request, _error: RequestValidationError):
+        return JSONResponse(status_code=422, content={"detail": "request validation failed"})
+
+    @application.exception_handler(Exception)
+    async def internal_error(_request: Request, _error: Exception):
+        return JSONResponse(status_code=500, content={"detail": "request failed"})
+
+    application.include_router(replays_router)
+    application.include_router(cases_router)
+    return application
+
+
+app = create_app()
