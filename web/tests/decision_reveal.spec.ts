@@ -139,3 +139,47 @@ for (const [index, action] of (["dismiss", "investigate", "escalate"] as const).
     await expect(page.getByText("uncalibrated risk score").first()).toBeVisible();
   });
 }
+
+test("fresh application processes recover the same cursor, provenance and receipts", async ({ page, request }) => {
+  const cursorBefore = (await database.query(
+    "SELECT playback_cursor FROM replay_runs WHERE replay_id=$1", [replayId],
+  )).rows[0].playback_cursor;
+
+  for (const target of targets) {
+    await page.goto("/");
+    await page.getByLabel(/prepared replay id/i).fill(replayId!);
+    await page.getByRole("button", { name: /open replay/i }).click();
+    await page.getByRole("button", { name: new RegExp(`Transaction ${target.transaction_id}`) }).click();
+    await expect(page.getByText(/saved analyst decision/i)).toBeVisible();
+    await expect(page.getByText(/dataset label [01]/i)).toBeVisible();
+    await expect(page.getByText("IEEE-CIS historical replay").first()).toBeVisible();
+    await expect(page.getByText("uncalibrated risk score").first()).toBeVisible();
+
+    const ordinary = await request.get(
+      `/api/cases/${target.recommendation_id}?replay_id=${replayId}`,
+    );
+    expect(ordinary.status()).toBe(200);
+    const ordinaryBody = await ordinary.json();
+    expect(JSON.stringify(ordinaryBody)).not.toContain("historical_outcome");
+    expect(ordinaryBody.provenance).toMatchObject({
+      model_hash: "0d1a1f6a5db266b2b49d6fc7611a32bf6516c0a6d0c30a579976f2de0bf61234",
+      preprocessor_hash: "849525aaf44237bfc9dfb7045d182bb23d41d0540a6692b07cc553c2d3107e52",
+      policy_version: "daily-top-share-v1",
+    });
+  }
+
+  const aggregate = (await database.query(`
+    SELECT
+      (SELECT count(*)::int FROM analyst_decisions WHERE replay_id=$1) AS decisions,
+      (SELECT count(*)::int FROM outcome_reveals WHERE replay_id=$1) AS reveals,
+      (SELECT count(*)::int FROM audit_events
+        WHERE replay_id=$1 AND event_type='decision_saved') AS decision_audits,
+      (SELECT count(*)::int FROM audit_events
+        WHERE replay_id=$1 AND event_type='outcome_revealed') AS reveal_audits,
+      (SELECT playback_cursor FROM replay_runs WHERE replay_id=$1) AS playback_cursor
+  `, [replayId])).rows[0];
+  expect(aggregate).toEqual({
+    decisions: 3, reveals: 3, decision_audits: 3, reveal_audits: 3,
+    playback_cursor: cursorBefore,
+  });
+});
