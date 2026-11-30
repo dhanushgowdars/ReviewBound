@@ -1,6 +1,6 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import * as api from "../api";
-import type { TestModeEvidenceDetail, TestModeEvidencePage, TestModeEvidenceStatus } from "../types";
+import type { TestModeEvidenceDetail, TestModeEvidenceItem, TestModeEvidencePage, TestModeEvidenceStatus } from "../types";
 
 const PAGE_SIZE = 25;
 const labels: Record<TestModeEvidenceStatus, string> = {
@@ -8,6 +8,14 @@ const labels: Record<TestModeEvidenceStatus, string> = {
   pending: "Pending", unresolved: "Unresolved",
 };
 interface NoteAttempt { receiptId: string; serializedBody: string; key: string; }
+
+function sourceNotice(source: TestModeEvidenceItem["evidence_source"] | undefined): string {
+  if (source === "local_fixture") return "Trusted local fixture — not provider delivery.";
+  if (source === "provider_test_mode") {
+    return "Configured provider Test Mode source. Classification alone does not prove actual provider delivery.";
+  }
+  return "Evidence source is fixed by server configuration.";
+}
 
 export default function TestModeView() {
   const [page, setPage] = useState<TestModeEvidencePage | null>(null);
@@ -37,9 +45,10 @@ export default function TestModeView() {
 
   const openDetail = useCallback((receiptId: string) => {
     const requestId = ++detailRequest.current;
+    ++noteRequest.current;
     const controller = new AbortController();
     setSelectedId(receiptId); setDetail(null); setDetailError(null);
-    setNoteError(null); setNoteUnknown(false); noteAttempt.current = null;
+    setNoteBusy(false); setNoteError(null); setNoteUnknown(false); noteAttempt.current = null;
     api.getTestModeEvidence(receiptId, controller.signal)
       .then((value) => { if (requestId === detailRequest.current) setDetail(value); })
       .catch(() => { if (requestId === detailRequest.current && !controller.signal.aborted)
@@ -80,7 +89,7 @@ export default function TestModeView() {
     <section className="test-mode-heading">
       <p className="eyebrow">Bounded evidence workspace</p>
       <h1>Test Mode evidence</h1>
-      <p>Trusted local fixture — not provider delivery. Server-owned scope: test environment, configured account and evidence source.</p>
+      <p>{sourceNotice(detail?.evidence_source ?? page?.items[0]?.evidence_source)} Server-owned scope: test environment, configured account and evidence source.</p>
     </section>
     {listError ? <p role="alert" className="inline-error">{listError}</p> : !page ?
       <div className="workspace-state">Loading evidence…</div> : page.items.length === 0 ?
@@ -103,6 +112,7 @@ export default function TestModeView() {
           {detailError ? <p role="alert" className="inline-error">{detailError}</p> : !selectedId ?
             <p>Select an evidence receipt.</p> : !detail ? <p>Loading evidence detail…</p> : <>
               <h2>Evidence detail: {detail.provider_reference}</h2>
+              <p>{sourceNotice(detail.evidence_source)}</p>
               <dl><div><dt>Status</dt><dd>{labels[detail.evidence_status]}</dd></div>
                 <div><dt>Event digest</dt><dd>{detail.event_id_digest}</dd></div>
                 <div><dt>Duplicate disposition</dt><dd>{detail.duplicate_disposition}</dd></div>
