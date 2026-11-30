@@ -167,3 +167,31 @@ export interface MissedCasePage {
 }
 
 export type UnresolvedMutation = "unknown" | "retry-ready" | null;
+
+export type TestModeEvidenceStatus = "pending" | "verified_applied" | "verified_no_change" | "unresolved";
+export interface TestModeAuditEvent {
+  audit_event_id: number; event_type: string; reason_code: string | null; recorded_at: string;
+}
+export interface TestModeHumanNote {
+  note_id: string; note_text: string; created_at: string;
+  audit_event_id: number; audit_recorded_at: string;
+}
+export interface TestModeEvidenceItem {
+  receipt_id: string; environment: "test";
+  evidence_source: "local_fixture" | "provider_test_mode";
+  event_type: "payment.authorized" | "payment.captured" | "payment.failed";
+  event_id_digest: string; provider_reference: string;
+  provider_state: "authorized" | "captured" | "failed" | null;
+  provider_state_source_time: string | null; receipt_time: string;
+  processing_state: "received" | "processing" | "applied" | "evaluated_no_change" | "unresolved_retryable" | "unresolved_terminal";
+  evidence_status: TestModeEvidenceStatus;
+  duplicate_disposition: "new_only" | "exact_duplicate_observed";
+  latest_audit: TestModeAuditEvent | null;
+}
+export interface TestModeEvidencePage {
+  total: number; limit: number; offset: number; items: TestModeEvidenceItem[];
+}
+export interface TestModeEvidenceDetail extends TestModeEvidenceItem {
+  audit_provenance: TestModeAuditEvent[]; human_notes: TestModeHumanNote[];
+}
+export interface TestModeNoteReceipt extends TestModeHumanNote { exact_retry: boolean; }

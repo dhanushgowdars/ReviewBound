@@ -3,6 +3,7 @@ import * as api from "./api";
 import CasePanel from "./components/CasePanel";
 import MissedCases from "./components/MissedCases";
 import ReplayQueue from "./components/ReplayQueue";
+import TestModeView from "./components/TestModeView";
 import type { CaseItem, CasePage, DecisionAction, MissedCasePage, Replay, WorkflowState } from "./types";
 
 const PAGE_SIZE = 10;
@@ -15,6 +16,7 @@ const emptyWorkflow = (replayId: string, recommendationId: string): WorkflowStat
 });
 
 export default function App() {
+  const [workspace, setWorkspace] = useState<"replay" | "test-mode">("replay");
   const [replayInput, setReplayInput] = useState(() => localStorage.getItem("reviewbound.replayId") ?? "");
   const [replay, setReplay] = useState<Replay | null>(null);
   const [replayLoading, setReplayLoading] = useState(false);
@@ -376,9 +378,14 @@ export default function App() {
   return (
     <div className="app-shell">
       <header className="topbar">
-        <div><span className="brand-mark">RB</span><div><strong>ReviewBound</strong><span>Investigator workspace</span></div></div>
-        <span className="topbar-context">IEEE-CIS historical replay · uncalibrated risk score</span>
+        <div><span className="brand-mark">RB</span><div><strong>ReviewBound</strong><span>{workspace === "replay" ? "Investigator workspace" : "Test Mode workspace"}</span></div></div>
+        <nav className="workspace-switch" aria-label="Workspace">
+          <button type="button" aria-pressed={workspace === "replay"} onClick={() => setWorkspace("replay")}>Investigator replay</button>
+          <button type="button" aria-pressed={workspace === "test-mode"} onClick={() => setWorkspace("test-mode")}>Test Mode evidence</button>
+        </nav>
+        <span className="topbar-context">{workspace === "replay" ? "IEEE-CIS historical replay · uncalibrated risk score" : "Trusted scoped evidence"}</span>
       </header>
+      {workspace === "test-mode" ? <TestModeView /> : <>
       <section className="replay-reference" aria-labelledby="reference-title">
         <div><p className="eyebrow">Durable local workflow</p><h1 id="reference-title">Open a prepared replay</h1></div>
         <form onSubmit={openReplay}>
@@ -416,6 +423,7 @@ export default function App() {
         </section>}
         </>
       )}
+      </>}
     </div>
   );
 }

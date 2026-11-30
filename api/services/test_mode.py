@@ -45,6 +45,15 @@ class TestModeService:
         )
         self.clock = clock
 
+    def list_evidence(self, *, limit: int, offset: int):
+        return self.repository.list_evidence(limit=limit, offset=offset)
+
+    def get_evidence(self, receipt_id):
+        return self.repository.get_evidence(receipt_id)
+
+    def append_note(self, receipt_id, note_text: str, idempotency_key: str):
+        return self.repository.append_note(receipt_id, note_text, idempotency_key)
+
     def _verify(self, raw: bytes, signature: str | None) -> None:
         if not signature or not re.fullmatch(r"[0-9a-fA-F]{64}", signature):
             raise InvalidSignature

@@ -10,7 +10,10 @@ from fastapi.responses import JSONResponse
 
 from api.routes.cases import router as cases_router
 from api.routes.replays import router as replays_router
+from api.routes.webhooks import evidence_router
+from api.config import TestModeSettings
 from api.services.case_queries import CaseQueryService
+from api.services.test_mode import TestModeService
 
 
 def create_app(
@@ -18,10 +21,14 @@ def create_app(
     *,
     query_observer: Callable[[str], None] | None = None,
     advancement_hook: Callable[[str], None] | None = None,
+    test_mode_settings: TestModeSettings | None = None,
 ) -> FastAPI:
     application = FastAPI(title="ReviewBound", version="3.0")
     application.state.case_queries = CaseQueryService(
         dsn, query_observer=query_observer, advancement_hook=advancement_hook
+    )
+    application.state.test_mode_service_factory = lambda: TestModeService(
+        dsn, test_mode_settings or TestModeSettings.from_environment()
     )
 
     @application.exception_handler(RequestValidationError)
@@ -34,6 +41,7 @@ def create_app(
 
     application.include_router(replays_router)
     application.include_router(cases_router)
+    application.include_router(evidence_router)
     return application
 
 

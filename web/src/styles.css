@@ -4,6 +4,29 @@
   --panel: #0c1727; --panel-2: #111f32; --line: #24364e; --muted: #91a5bd;
   --text: #eaf1fb; --accent: #4fd1b5; --accent-dark: #173f42; --danger: #ff9b9b;
 }
+
+.workspace-switch { display: flex; gap: .45rem; }
+.workspace-switch button { background: transparent; border: 1px solid #6c788a; color: inherit; padding: .45rem .7rem; }
+.workspace-switch button[aria-pressed="true"] { background: #e7eef8; color: #16233a; }
+.test-mode-workspace { max-width: 1180px; margin: 0 auto; padding: 2rem; }
+.test-mode-heading { border-left: 4px solid #4277a8; padding-left: 1rem; margin-bottom: 1.5rem; }
+.test-mode-grid { display: grid; grid-template-columns: minmax(280px, .8fr) minmax(360px, 1.2fr); gap: 1rem; }
+.evidence-list, .evidence-detail { background: #fff; border: 1px solid #d8dee8; border-radius: 8px; padding: 1rem; }
+.evidence-row { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: .35rem .75rem; text-align: left; padding: .8rem; margin-bottom: .5rem; background: #f7f9fc; color: #16233a; border: 1px solid #d8dee8; }
+.evidence-row small { grid-column: 1 / -1; }
+.evidence-row.selected { border-color: #295e91; box-shadow: inset 3px 0 #295e91; }
+.state-badge { border-radius: 999px; padding: .2rem .55rem; font-size: .78rem; }
+.state-badge.verified_applied, .state-badge.verified_no_change { background: #dcefe4; color: #195b36; }
+.state-badge.pending { background: #fff0c9; color: #704d00; }
+.state-badge.unresolved { background: #f6dada; color: #7a2424; }
+.evidence-detail dl div { display: grid; grid-template-columns: 10rem 1fr; border-bottom: 1px solid #e4e8ef; padding: .55rem 0; }
+.evidence-detail dt { font-weight: 700; }
+.evidence-detail dd { margin: 0; overflow-wrap: anywhere; }
+.human-notes { border-top: 3px solid #66758a; margin-top: 1.5rem; padding-top: 1rem; }
+.human-notes article { background: #f5f6f8; padding: .7rem; margin: .5rem 0; }
+.human-notes form { display: grid; gap: .55rem; margin-top: 1rem; }
+.human-notes textarea { min-height: 6rem; }
+@media (max-width: 760px) { .test-mode-grid { grid-template-columns: 1fr; } .topbar-context { display: none; } }
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; min-height: 100vh; background: radial-gradient(circle at 85% 0, #12283c 0, #07101d 36rem); }
 button, input, textarea { font: inherit; }

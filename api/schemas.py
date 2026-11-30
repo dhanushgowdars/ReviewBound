@@ -259,3 +259,66 @@ class WebhookReceiptResponse(ApiModel):
     ]
     duplicate_disposition: Literal["new", "exact_duplicate"]
     received_at: datetime
+
+
+class TestModeAuditEvent(ApiModel):
+    audit_event_id: int
+    event_type: str
+    reason_code: str | None
+    recorded_at: datetime
+
+
+class TestModeHumanNote(ApiModel):
+    note_id: UUID
+    note_text: str
+    created_at: datetime
+    audit_event_id: int
+    audit_recorded_at: datetime
+
+
+class TestModeEvidenceItem(ApiModel):
+    receipt_id: UUID
+    environment: Literal["test"]
+    evidence_source: Literal["local_fixture", "provider_test_mode"]
+    event_type: Literal["payment.authorized", "payment.captured", "payment.failed"]
+    event_id_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
+    provider_reference: str
+    provider_state: Literal["authorized", "captured", "failed"] | None
+    provider_state_source_time: datetime | None
+    receipt_time: datetime
+    processing_state: Literal[
+        "received", "processing", "applied", "evaluated_no_change",
+        "unresolved_retryable", "unresolved_terminal",
+    ]
+    evidence_status: Literal[
+        "pending", "verified_applied", "verified_no_change", "unresolved"
+    ]
+    duplicate_disposition: Literal["new_only", "exact_duplicate_observed"]
+    latest_audit: TestModeAuditEvent | None
+
+
+class TestModeEvidencePage(ApiModel):
+    total: int
+    limit: int
+    offset: int
+    items: list[TestModeEvidenceItem]
+
+
+class TestModeEvidenceDetail(TestModeEvidenceItem):
+    audit_provenance: list[TestModeAuditEvent]
+    human_notes: list[TestModeHumanNote]
+
+
+class TestModeNoteRequest(ApiModel):
+    note_text: str = Field(min_length=1, max_length=4000)
+
+    @field_validator("note_text")
+    @classmethod
+    def note_must_not_be_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("note cannot be blank")
+        return value
+
+
+class TestModeNoteReceipt(TestModeHumanNote):
+    exact_retry: bool

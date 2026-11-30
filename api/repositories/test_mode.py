@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 from hashlib import sha256
+import json
 from math import ceil
 from uuid import UUID, uuid4
 
@@ -51,6 +52,24 @@ class StaleLease(Exception):
     pass
 
 
+class EvidenceNotFound(Exception):
+    pass
+
+
+class NoteConflict(Exception):
+    pass
+
+
+@dataclass(frozen=True)
+class NoteReceipt:
+    note_id: UUID
+    note_text: str
+    created_at: datetime
+    audit_event_id: int
+    audit_recorded_at: datetime
+    exact_retry: bool
+
+
 class TestModeRepository:
     def __init__(
         self,
@@ -84,6 +103,200 @@ class TestModeRepository:
             claim.account_fingerprint,
             claim.evidence_source,
         ) == self.scope
+
+    @staticmethod
+    def _digest(value: str) -> str:
+        return sha256(value.encode()).hexdigest()
+
+    @classmethod
+    def _public_receipt(cls, row) -> dict:
+        state = row[5]
+        verified = state in ("applied", "evaluated_no_change")
+        evidence_status = {
+            "applied": "verified_applied",
+            "evaluated_no_change": "verified_no_change",
+            "received": "pending",
+            "processing": "pending",
+            "unresolved_retryable": "unresolved",
+            "unresolved_terminal": "unresolved",
+        }[state]
+        return {
+            "receipt_id": row[0],
+            "environment": row[1],
+            "evidence_source": row[2],
+            "event_type": row[3],
+            "event_id_digest": cls._digest(row[4]),
+            "provider_reference": f"payment:{cls._digest(row[6])[:16]}",
+            "provider_state": row[7] if verified else None,
+            "provider_state_source_time": row[8] if verified else None,
+            "receipt_time": row[9],
+            "processing_state": state,
+            "evidence_status": evidence_status,
+            "duplicate_disposition": (
+                "exact_duplicate_observed" if row[10] else "new_only"
+            ),
+            "latest_audit": None if row[11] is None else {
+                "audit_event_id": row[11], "event_type": row[12],
+                "reason_code": row[13], "recorded_at": row[14],
+            },
+        }
+
+    def list_evidence(self, *, limit: int, offset: int) -> tuple[int, list[dict]]:
+        bounded_limit = max(1, min(limit, 100))
+        bounded_offset = max(0, offset)
+        with self._connect() as connection:
+            total = connection.execute(
+                "SELECT count(*) FROM test_mode_receipts WHERE environment=%s "
+                "AND account_fingerprint=%s AND evidence_source=%s", self.scope,
+            ).fetchone()[0]
+            rows = connection.execute(
+                """
+                SELECT r.receipt_id, r.environment, r.evidence_source, r.event_type,
+                       r.event_id, r.processing_state, r.payment_id, r.entity_status,
+                       COALESCE(r.provider_entity_created_at, r.provider_event_created_at),
+                       r.received_at,
+                       EXISTS (SELECT 1 FROM test_mode_audit_events d
+                                WHERE d.receipt_id=r.receipt_id
+                                  AND d.event_type='receipt_duplicate'),
+                       a.audit_event_id, a.event_type, a.reason_code, a.recorded_at
+                  FROM test_mode_receipts r
+                  LEFT JOIN LATERAL (
+                       SELECT audit_event_id, event_type, reason_code, recorded_at
+                         FROM test_mode_audit_events
+                        WHERE receipt_id=r.receipt_id
+                        ORDER BY audit_event_id DESC LIMIT 1
+                  ) a ON true
+                 WHERE r.environment=%s AND r.account_fingerprint=%s
+                   AND r.evidence_source=%s
+                 ORDER BY r.received_at DESC, r.receipt_id DESC
+                 LIMIT %s OFFSET %s
+                """, (*self.scope, bounded_limit, bounded_offset),
+            ).fetchall()
+        return total, [self._public_receipt(row) for row in rows]
+
+    def get_evidence(self, receipt_id: UUID) -> dict:
+        with self._connect() as connection:
+            row = connection.execute(
+                """
+                SELECT r.receipt_id, r.environment, r.evidence_source, r.event_type,
+                       r.event_id, r.processing_state, r.payment_id, r.entity_status,
+                       COALESCE(r.provider_entity_created_at, r.provider_event_created_at),
+                       r.received_at,
+                       EXISTS (SELECT 1 FROM test_mode_audit_events d
+                                WHERE d.receipt_id=r.receipt_id
+                                  AND d.event_type='receipt_duplicate'),
+                       a.audit_event_id, a.event_type, a.reason_code, a.recorded_at
+                  FROM test_mode_receipts r
+                  LEFT JOIN LATERAL (
+                       SELECT audit_event_id, event_type, reason_code, recorded_at
+                         FROM test_mode_audit_events
+                        WHERE receipt_id=r.receipt_id
+                        ORDER BY audit_event_id DESC LIMIT 1
+                  ) a ON true
+                 WHERE r.receipt_id=%s AND r.environment=%s
+                   AND r.account_fingerprint=%s AND r.evidence_source=%s
+                """, (receipt_id, *self.scope),
+            ).fetchone()
+            if row is None:
+                raise EvidenceNotFound
+            audits = connection.execute(
+                """SELECT audit_event_id, event_type, reason_code, recorded_at
+                     FROM test_mode_audit_events WHERE receipt_id=%s
+                     ORDER BY audit_event_id""", (receipt_id,),
+            ).fetchall()
+            notes = connection.execute(
+                """
+                SELECT n.note_id, n.note_text, n.created_at,
+                       a.audit_event_id, a.recorded_at
+                  FROM test_mode_notes n
+                  JOIN test_mode_audit_events a ON a.receipt_id=%s
+                   AND a.event_type='human_note_added'
+                   AND a.reason_code=('note_' || replace(n.note_id::text, '-', ''))
+                 WHERE n.environment=%s AND n.account_fingerprint=%s
+                   AND n.payment_id=%s
+                 ORDER BY n.created_at, n.note_id
+                """, (receipt_id, self.environment, self.account_fingerprint, row[6]),
+            ).fetchall()
+        result = self._public_receipt(row)
+        result["audit_provenance"] = [
+            {"audit_event_id": item[0], "event_type": item[1],
+             "reason_code": item[2], "recorded_at": item[3]} for item in audits
+        ]
+        result["human_notes"] = [
+            {"note_id": item[0], "note_text": item[1], "created_at": item[2],
+             "audit_event_id": item[3], "audit_recorded_at": item[4]}
+            for item in notes
+        ]
+        return result
+
+    def append_note(
+        self, receipt_id: UUID, note_text: str, idempotency_key: str
+    ) -> NoteReceipt:
+        namespaced_key = f"{self.evidence_source}:{idempotency_key}"
+        payload = json.dumps(
+            {"receipt_id": str(receipt_id), "note_text": note_text},
+            sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+        )
+        payload_digest = sha256(payload.encode()).hexdigest()
+        with self._connect() as connection:
+            with connection.transaction():
+                connection.execute(
+                    "SELECT pg_advisory_xact_lock(%s)",
+                    (self._advisory_key((self.environment, self.account_fingerprint,
+                                         namespaced_key)),),
+                )
+                existing = connection.execute(
+                    """
+                    SELECT i.payload_sha256, n.note_id, n.note_text, n.created_at,
+                           a.audit_event_id, a.recorded_at
+                      FROM test_mode_note_idempotency i
+                      JOIN test_mode_notes n ON n.note_id=i.note_id
+                      JOIN test_mode_audit_events a
+                        ON a.event_type='human_note_added'
+                       AND a.reason_code=('note_' || replace(n.note_id::text, '-', ''))
+                     WHERE i.environment=%s AND i.account_fingerprint=%s
+                       AND i.idempotency_key=%s
+                    """, (self.environment, self.account_fingerprint, namespaced_key),
+                ).fetchone()
+                if existing is not None:
+                    if existing[0] != payload_digest:
+                        raise NoteConflict
+                    return NoteReceipt(*existing[1:], exact_retry=True)
+                target = connection.execute(
+                    """SELECT payment_id FROM test_mode_receipts
+                        WHERE receipt_id=%s AND environment=%s
+                          AND account_fingerprint=%s AND evidence_source=%s
+                        FOR SHARE""", (receipt_id, *self.scope),
+                ).fetchone()
+                if target is None:
+                    raise EvidenceNotFound
+                note_id, idempotency_id = uuid4(), uuid4()
+                created_at = connection.execute("SELECT clock_timestamp()").fetchone()[0]
+                connection.execute(
+                    """INSERT INTO test_mode_notes
+                       (note_id, environment, account_fingerprint, payment_id,
+                        note_text, created_at) VALUES (%s,%s,%s,%s,%s,%s)""",
+                    (note_id, self.environment, self.account_fingerprint, target[0],
+                     note_text, created_at),
+                )
+                connection.execute(
+                    """INSERT INTO test_mode_note_idempotency
+                       (idempotency_id, environment, account_fingerprint,
+                        idempotency_key, payload_sha256, note_id, created_at)
+                       VALUES (%s,%s,%s,%s,%s,%s,%s)""",
+                    (idempotency_id, self.environment, self.account_fingerprint,
+                     namespaced_key, payload_digest, note_id, created_at),
+                )
+                audit = connection.execute(
+                    """INSERT INTO test_mode_audit_events
+                       (receipt_id, event_type, reason_code, recorded_at)
+                       VALUES (%s, 'human_note_added', %s, %s)
+                       RETURNING audit_event_id, recorded_at""",
+                    (receipt_id, f"note_{note_id.hex}", created_at),
+                ).fetchone()
+                return NoteReceipt(
+                    note_id, note_text, created_at, audit[0], audit[1], False
+                )
 
     @staticmethod
     def _receipt(row, *, created: bool) -> Receipt:

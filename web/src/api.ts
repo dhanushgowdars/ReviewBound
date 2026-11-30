@@ -1,6 +1,7 @@
 import type {
   CaseItem, CasePage, CompletionReceipt, DecisionReceipt, MissedCasePage,
   Replay, RevealedOutcome, WorkflowState,
+  TestModeEvidenceDetail, TestModeEvidencePage, TestModeNoteReceipt,
 } from "./types";
 
 const API_ROOT = "/api";
@@ -10,6 +11,32 @@ export class ApiError extends Error {
     super(`Request failed (${status}).`);
     this.name = "ApiError";
   }
+}
+
+export function listTestModeEvidence(
+  limit = 25, offset = 0, signal?: AbortSignal,
+): Promise<TestModeEvidencePage> {
+  const query = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+  return request<TestModeEvidencePage>(`/test-mode/events?${query}`, { signal });
+}
+
+export function getTestModeEvidence(
+  receiptId: string, signal?: AbortSignal,
+): Promise<TestModeEvidenceDetail> {
+  return request<TestModeEvidenceDetail>(
+    `/test-mode/events/${encodeURIComponent(receiptId)}`, { signal },
+  );
+}
+
+export function appendTestModeNote(
+  receiptId: string, serializedBody: string, idempotencyKey: string,
+  signal?: AbortSignal,
+): Promise<TestModeNoteReceipt> {
+  return request<TestModeNoteReceipt>(
+    `/test-mode/events/${encodeURIComponent(receiptId)}/notes`,
+    { method: "POST", body: serializedBody,
+      headers: { "Idempotency-Key": idempotencyKey }, signal },
+  );
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {

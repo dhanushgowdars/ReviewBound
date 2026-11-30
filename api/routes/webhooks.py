@@ -5,17 +5,22 @@ from __future__ import annotations
 import asyncio
 from functools import partial
 from time import monotonic
+from uuid import UUID
 
 import anyio
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Header, Query, Request
 from fastapi.responses import JSONResponse
 
-from api.repositories.test_mode import ReceiptConflict
-from api.schemas import WebhookReceiptResponse
+from api.repositories.test_mode import EvidenceNotFound, NoteConflict, ReceiptConflict
+from api.schemas import (
+    TestModeEvidenceDetail, TestModeEvidencePage, TestModeNoteReceipt,
+    TestModeNoteRequest, WebhookReceiptResponse,
+)
 from api.services.test_mode import InvalidSignature, InvalidWebhook, ReceiptDeadline
 
 
 router = APIRouter()
+evidence_router = APIRouter(prefix="/test-mode", tags=["test-mode-evidence"])
 
 
 def _service(request: Request):
@@ -84,3 +89,64 @@ async def receive_razorpay_webhook(request: Request):
         return JSONResponse(status_code=503, content={"detail": "receipt deadline exceeded"})
     except Exception:
         return JSONResponse(status_code=503, content={"detail": "receipt unavailable"})
+
+
+@evidence_router.get("/events", response_model=TestModeEvidencePage)
+async def list_test_mode_evidence(
+    request: Request,
+    limit: int = Query(default=25, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+):
+    try:
+        total, items = await anyio.to_thread.run_sync(
+            partial(_service(request).list_evidence, limit=limit, offset=offset)
+        )
+        return TestModeEvidencePage(
+            total=total, limit=limit, offset=offset, items=items
+        )
+    except Exception:
+        return JSONResponse(status_code=503, content={"detail": "evidence unavailable"})
+
+
+@evidence_router.get("/events/{receipt_id}", response_model=TestModeEvidenceDetail)
+async def get_test_mode_evidence(receipt_id: UUID, request: Request):
+    try:
+        evidence = await anyio.to_thread.run_sync(
+            _service(request).get_evidence, receipt_id
+        )
+        return TestModeEvidenceDetail(**evidence)
+    except EvidenceNotFound:
+        return JSONResponse(status_code=404, content={"detail": "evidence not found"})
+    except Exception:
+        return JSONResponse(status_code=503, content={"detail": "evidence unavailable"})
+
+
+@evidence_router.post(
+    "/events/{receipt_id}/notes", response_model=TestModeNoteReceipt,
+    status_code=201,
+)
+async def append_test_mode_note(
+    receipt_id: UUID,
+    body: TestModeNoteRequest,
+    request: Request,
+    idempotency_key: str = Header(
+        alias="Idempotency-Key", min_length=1, max_length=220,
+        pattern=r"^[A-Za-z0-9._:-]+$",
+    ),
+):
+    try:
+        result = await anyio.to_thread.run_sync(
+            _service(request).append_note,
+            receipt_id, body.note_text, idempotency_key,
+        )
+        response = TestModeNoteReceipt(**result.__dict__)
+        return JSONResponse(
+            status_code=200 if result.exact_retry else 201,
+            content=response.model_dump(mode="json"),
+        )
+    except EvidenceNotFound:
+        return JSONResponse(status_code=404, content={"detail": "evidence not found"})
+    except NoteConflict:
+        return JSONResponse(status_code=409, content={"detail": "idempotency conflict"})
+    except Exception:
+        return JSONResponse(status_code=503, content={"detail": "note unavailable"})
