@@ -1,9 +1,9 @@
 # Progress
 
-**Phase:** 3 — investigator workflow implementation. **Next task:** owner review of the pushed P3-T9 evidence, followed by the single Phase 3 pull request only if accepted. **Code status:** P3-T9 clean-checkout integration verification passes locally across the complete backend/database/schema suite, frontend gates, real browser workflow, application recreation and independent full service playback. The Phase 2 model, preprocessing, feature schema, 1% policy and guardrails remain frozen; final-test labels remain unopened. The Phase 3 gate passes locally and awaits owner review.
-**Working branch:** `phase3/investigator-workflow`. Use one commit per Phase 3 task and one pull request only at the phase gate.
+**Phase:** 4 planning only. **Next task:** owner review of the P4-SPEC draft; Phase 4 implementation is not authorized. **Code status:** Phase 3 merged through PR #7 as `b83db2adf277c2d6825975fb064830f951cc2f80`. P4-SPEC is drafted on the planning branch. The frozen model, preprocessing, feature schema, 1% policy, Phase 3 outcome-release protections and final-test closure remain unchanged.
+**Working branch:** `phase4/policy-lab-test-mode`. This branch is documentation-only until the owner accepts a Phase 4 specification and separately resolves the analysis-release contract.
 
-Historical entries below retain the status and next steps recorded at the time; the newest P3-T9 entry and docs/PHASE_3_RESULTS.md govern the current Phase 3 status.
+Historical entries below retain the status and next steps recorded at the time; `docs/PHASE_3_RESULTS.md` remains the Phase 3 gate evidence, while draft `docs/phases/phase-4.md` governs only the proposed Phase 4 scope pending owner review.
 
 ## P3-T9 integration verification and Phase 3 gate — 30 November 2026
 
