@@ -3,6 +3,8 @@
 **Phase:** 3 — investigator workflow implementation. **Next task:** owner review of the pushed P3-T9 evidence, followed by the single Phase 3 pull request only if accepted. **Code status:** P3-T9 clean-checkout integration verification passes locally across the complete backend/database/schema suite, frontend gates, real browser workflow, application recreation and independent full service playback. The Phase 2 model, preprocessing, feature schema, 1% policy and guardrails remain frozen; final-test labels remain unopened. The Phase 3 gate passes locally and awaits owner review.
 **Working branch:** `phase3/investigator-workflow`. Use one commit per Phase 3 task and one pull request only at the phase gate.
 
+Historical entries below retain the status and next steps recorded at the time; the newest P3-T9 entry and docs/PHASE_3_RESULTS.md govern the current Phase 3 status.
+
 ## P3-T9 integration verification and Phase 3 gate — 30 November 2026
 
 - **Clean implementation identity:** verification used a detached clean worktree at reviewed commit `ba6eb1f9b5135d1509cd3962a32818efc187e31a` (tree `5124308aba1de3818400e2960affa9adf179dba9`) with separate pinned backend/frontend environments and ignored permitted data/artifact junctions. CPython 3.14.7, LightGBM 4.6.0, scikit-learn 1.9.1, FastAPI 0.165.0, Pydantic 2.14.4, Psycopg 3.3.9, React 19.3.1, TypeScript 7.0.2, Vite 8.4.0, Vitest 5.1.2 and Playwright 1.65.1 were observed. `pip check` passed and the lockfile-exact frontend tree resolved without vulnerabilities.
