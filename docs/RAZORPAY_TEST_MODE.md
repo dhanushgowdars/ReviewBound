@@ -1,11 +1,42 @@
 # Razorpay Test Mode boundary
 
-**Status (26 November 2026): Test Mode dashboard access confirmed; integration unverified.** The owner saw Test Mode enabled and links for API keys, Webhooks, and Capture and refund settings. This confirms the presence of those settings pages only. No key value, selected capture policy, configured webhook, test order, test payment, or received event has been verified. This is an integration boundary, not a fraud evaluation.
+**Status (30 November 2026, P4-T1): documented feasibility confirmed; account readiness partially attested; checkpoint not fully passed.** The owner confirmed an existing Test Mode key and access to add a webhook with the required payment events. Local availability of the saved API secret, Razorpay acceptance of a candidate zrok URL, authenticated status fetch and actual provider delivery remain unknown. No concrete account blocker has been demonstrated. This is an integration boundary, not a fraud evaluation, and it does not authorize P4-T2.
+
+## Official documentation recheck — 30 November 2026
+
+- Razorpay's [Validate and Test Webhooks](https://razorpay.com/docs/webhooks/validate-test) says Test Mode transactions can trigger test webhooks; direct localhost cannot receive them; several testing/tunnel domains are blocked; zrok is the documented localhost-tunnel suggestion; signatures use HMAC-SHA256 over the raw request body; `x-razorpay-event-id` identifies duplicates; and event delivery order is not guaranteed.
+- [Set Up and Edit Payments Webhooks](https://razorpay.com/docs/webhooks/setup-edit-payments) requires a public URL, recommends HTTPS, provides selectable active events, and treats a non-2xx response or a response outside five seconds as a delivery failure. The webhook secret is distinct from the API key secret and must remain private.
+- [About Webhooks](https://razorpay.com/docs/webhooks) documents separate Test/Live webhook URLs, ports 80/443, asynchronous delivery and a current API fetch when state must be verified.
+- [Fetch a Payment With ID](https://razorpay.com/docs/api/payments/fetch-with-id) documents the read-only `GET /v1/payments/{id}` operation proposed for later status reconciliation. P4-T1 did not call it.
+
+These pages establish documented product behavior, not acceptance by this account or proof of a provider delivery.
+
+## Concrete public HTTPS routing candidate
+
+**Candidate, not account-accepted:** hosted `myzrok.io` public sharing through `zrok2`.
+
+| Property | P4-T1 evidence and boundary |
+| --- | --- |
+| Operator | NetFoundry operates the hosted `myzrok.io` infrastructure; zrok is open source and self-hostable. [Get started with zrok](https://netfoundry.io/docs/zrok/get-started/) distinguishes hosted NetFoundry operation from self-hosting. ReviewBound proposes the hosted option only; nothing was installed or registered in P4-T1. |
+| Prerequisites | A separate zrok account/token, the `zrok2` Windows command, an enabled local zrok environment, outbound connectivity and a local HTTP listener. NetFoundry documents the [account token](https://netfoundry.io/docs/zrok/get-started/get-token/), [Windows installation](https://netfoundry.io/docs/zrok/get-started/install-zrok2/) and [environment enablement](https://netfoundry.io/docs/zrok/get-started/enable-env/). A zrok token is a zrok credential, not a Razorpay credential, and must not enter Git or chat. |
+| Lifecycle | `zrok2 share public` runs in the foreground. The share exists while the command runs and is torn down when it stops; the assigned URL then stops working. NetFoundry describes this as ephemeral by default in [Create your first share](https://netfoundry.io/docs/zrok/get-started/create-share/). No agent, reserved name or persistent share is proposed for the bounded acceptance run. |
+| Exposure | A public share is reachable from the general internet and proxy mode forwards the whole local HTTP listener. Anyone with the URL can reach that listener. See [Public shares](https://netfoundry.io/docs/zrok/concepts/public-shares/) and [Share an HTTP service](https://netfoundry.io/docs/zrok/how-tos/shares/share-http-proxy/). Signature verification remains mandatory; a hard-to-guess URL is not authentication. |
+| Limits | Hosted shares are subject to subscription, bandwidth and per-IP/per-share rate limits documented in [Service limits](https://netfoundry.io/docs/zrok/myzrok/service-limits/). These limits are acceptable for a bounded test candidate but have not been exercised. |
+| Account acceptance | Unknown. Razorpay currently recommends zrok, but this account has not attempted to save a zrok URL. No endpoint was configured in P4-T1. |
+
+### Proposed local path, not implemented
+
+1. A future P4-T2 amendment would add a dedicated `api/webhook_app.py` FastAPI application containing only `POST /webhooks/razorpay`, with OpenAPI/docs disabled and every other path returning `404`. This prevents the zrok proxy from exposing replay, case or policy routes. The existing P4-T2 draft allowlist does not yet name this file, so it must be explicitly amended and owner-reviewed before implementation.
+2. P4-T2 would pin Uvicorn, bind this dedicated application to a loopback-only port and keep the general ReviewBound API on its separate listener. Neither Uvicorn nor zrok was installed or started in P4-T1.
+3. For a later separately authorized P4-T4 run, an ephemeral hosted zrok public share would forward only that dedicated loopback listener. The dashboard URL would use the assigned HTTPS origin plus `/webhooks/razorpay`. URL acceptance remains untested.
+4. The proposed provider-fetch path remains the revised specification's read-only `api/providers/razorpay.py` client for `GET /v1/payments/{id}`, invoked only by the bounded `pipeline/reconcile_test_mode_events.py` command with a two-second timeout and credentials from local environment variables. No provider client, command or authenticated call exists yet.
+
+This candidate is documented as technically plausible. It is not a selected deployment platform, an accepted account endpoint or evidence that provider delivery works.
 
 ## Supported demonstration path
 
 1. In a later integration task, use the owner's Razorpay **Test Mode** account and test keys only, create a test order through the supported Orders API, and complete a simulated payment through test checkout. This has not been attempted in P0-T5. Keep credentials and webhook secret in local environment variables, never in source control. Razorpay's [testing guidance](https://razorpay.com/blog/payment-gateway-testing) describes simulated transactions and current-state checks.
-2. Configure a separate Test Mode webhook for selected payment/order events only when a receiver is ready. Razorpay's current [setup guide](https://razorpay.com/docs/webhooks/setup-edit-payments) requires a **public URL**, recommends HTTPS, and rejects direct `localhost`; its [webhook overview](https://razorpay.com/docs/webhooks) restricts webhook URLs to ports **80 or 443**. The current [test guide](https://razorpay.com/docs/webhooks/validate-test) lists blocked local and third-party testing domains, including some common tunnel domains. Check any proposed endpoint against the current list and the owner's dashboard before relying on it; no endpoint or tunnel is selected or verified here.
+2. Configure a new, separate Test Mode webhook for selected payment/order events only when a receiver is ready and a later task explicitly authorizes the account change. Preserve the existing ReclaimRail webhook byte-for-byte and do not inspect, edit, disable or reuse it. Razorpay's current [setup guide](https://razorpay.com/docs/webhooks/setup-edit-payments) requires a **public URL**, recommends HTTPS, and rejects direct `localhost`; its [webhook overview](https://razorpay.com/docs/webhooks) restricts webhook URLs to ports **80 or 443**. The current [test guide](https://razorpay.com/docs/webhooks/validate-test) lists blocked local and third-party testing domains and recommends zrok for localhost testing. Hosted zrok is the documented P4-T1 candidate, but its URL is not accepted or verified for this account.
 3. Verify `X-Razorpay-Signature` over the **raw request bytes** with the configured webhook secret before parsing or storing an accepted event. Reject invalid signatures. If a secret rotates, account for retries signed by the earlier secret under a bounded rotation policy. See Razorpay's [raw-body validation guidance](https://razorpay.com/docs/webhooks/validate-test).
 4. Use `x-razorpay-event-id` as a unique deduplication key in the `webhook_events` table. Repeated delivery is expected. Make the downstream state update idempotent as well. See [validation and idempotency](https://razorpay.com/docs/webhooks/validate-test).
 5. Store the received event and its processing state. Payment/order truth is obtained from verified event snapshots and, when needed, a current-status fetch. Webhook delivery order is not guaranteed: `payment.authorized` can arrive after `payment.captured`. An old authorized snapshot never demotes a captured state. See [payment event snapshots](https://razorpay.com/docs/payments/payments/dashboard/) and [webhook order](https://razorpay.com/docs/webhooks/validate-test).
@@ -15,18 +46,32 @@
 
 IEEE-CIS has masked transaction/identity features, a historical `isFraud` label, relative time and dataset USD amounts. Razorpay Test Mode exposes simulated payment/order events but no real fraud outcome and a different field schema. A Test Mode event cannot be fed through the IEEE-CIS model or counted as a true/false positive. The adapter validates **event handling**, while the frozen held-out IEEE-CIS run validates **fraud-label ranking**.
 
-## Account-specific prerequisites still to verify
+## Account-attested facts and unverified prerequisites
 
 | Requirement | Current state |
 | --- | --- |
 | Owner's Test Mode dashboard access | Owner confirmed Test Mode enabled on 26 November 2026 |
-| API keys page | Link visible; no key value or key availability verified; never request keys in chat |
-| Webhooks page | Link visible; no webhook configuration, endpoint, subscribed events, or delivery verified |
+| Test Mode API key | Owner confirmed on 30 November 2026 that an existing Test Mode key is visible. It belongs to the same account used by ReclaimRail. No key value was disclosed. Availability of its saved secret to ReviewBound is unknown. Do not regenerate it. |
+| Webhook settings/events | Owner confirmed Add New Webhook is accessible and `payment.authorized`, `payment.captured` and `payment.failed` are selectable. No ReviewBound webhook was created. |
+| Existing ReclaimRail webhook | Owner confirmed it is enabled. It is out of scope and must remain unchanged; ReviewBound must use a separately authorized new webhook later. |
 | Capture and refund settings page | Link visible; selected capture policy and behavior not checked |
 | Test order and simulated payment completed | Not attempted |
-| Test webhook configured to reachable endpoint | Not attempted; endpoint restrictions require a later account-level check |
-| Webhook signing secret and rotation plan | Not verified |
+| Hosted zrok URL accepted by Razorpay | Unknown; not attempted. Current documentation supports zrok as a candidate, but only an authorized account-level configuration attempt can establish acceptance. |
+| Authenticated payment-status fetch | Unknown; no API call attempted and local saved-secret availability is unverified. No account restriction is known. |
+| Test webhook configured to reachable endpoint | Not attempted; prohibited during P4-T1 |
+| New ReviewBound webhook signing secret and rotation plan | Not created or verified; prohibited during P4-T1 |
 | Received Test Mode event and event sequence | None verified; no pre-capture intervention claim |
+
+## P4-T1 verdict and next action
+
+- **Documented feasibility:** supported. Official Razorpay documentation provides Test Mode webhooks, raw-body signature verification, duplicate/event-order guidance, public HTTPS requirements and a read-only payment fetch. Razorpay explicitly names zrok for localhost testing, and NetFoundry documents a hosted ephemeral public HTTPS share.
+- **Account-attested readiness:** partial. An existing Test Mode key is visible, webhook creation is accessible and all three required payment events are selectable. No known account restriction was reported.
+- **Unknown prerequisites:** local availability of the existing Test Mode API secret; hosted zrok URL acceptance; authenticated `GET /v1/payments/{id}` access; a separately authorized ReviewBound webhook/secret; and actual provider delivery.
+- **Concrete blocker:** none demonstrated. Unknown is not impossible. The existing ReclaimRail webhook is a preservation boundary, not a blocker, provided ReviewBound later receives a separate webhook.
+- **Verdict:** **conditionally feasible; P4-T1 not fully passed.** Documentation and dashboard capability support the proposed path, but the missing local-secret confirmation and untested endpoint/fetch prevent a full feasibility pass.
+- **Exact next action before P4-T2:** the owner reviews this record, confirms only whether the existing Test Mode API secret is available in an approved local secret store without displaying it or accessing/modifying any ReclaimRail resource, and decides whether to authorize a P4-T2 amendment adding the dedicated `api/webhook_app.py` listener. If the secret is unavailable and regeneration remains forbidden, record that as the credential blocker and stop the real-provider path. Zrok URL acceptance, new webhook creation and authenticated fetch remain later explicitly authorized P4-T4 checks, not P4-T1 actions.
+
+The unresolved Phase 4 analysis-release choice is unrelated to this verdict and remains untouched.
 
 ## Acceptance tests for F11
 

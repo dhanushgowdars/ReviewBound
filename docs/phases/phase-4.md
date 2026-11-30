@@ -8,6 +8,8 @@
 
 **Approved roadmap scope:** required F10 (equal-capacity policy lab and explicitly assumption-based cost scenarios) and required F11 (a separate Razorpay Test Mode integration and evidence view). This draft does not authorize any task below.
 
+**Limited authorization/status (30 November 2026):** the owner authorized P4-T1 only. Its documentation assessment is conditionally feasible but not fully passed because local availability of the existing Test Mode API secret, hosted zrok URL acceptance and authenticated status fetch remain unverified. P4-T2 through P4-T9 and both analysis-release choices remain draft and unauthorized.
+
 ## 1. Frozen boundaries
 
 - The LightGBM 4.6.0 model at 626 iterations, serialized preprocessor, point-in-time feature contract, `daily-top-share-v1` frozen 1% operating policy and all Phase 3 release protections remain unchanged.
@@ -70,7 +72,7 @@ Official Razorpay documentation was rechecked on **30 November 2026**:
 - [Payments dashboard actions](https://razorpay.com/docs/payments/payments/dashboard) lists `payment.authorized`, `payment.captured` and `payment.failed` and explains that event payloads are historical snapshots; an authorized snapshot can arrive after the payment is already captured.
 - [Create an Order](https://razorpay.com/docs/api/orders/create) and [Fetch a Payment With ID](https://razorpay.com/docs/api/payments/fetch-with-id) document the supported API operations that a later, separately authorized Test Mode acceptance run may use.
 
-Documented support is not account-specific evidence. The owner previously confirmed only that Test Mode and links to API keys, Webhooks, and capture/refund settings were visible. Key availability, signing-secret setup, reachable endpoint acceptance, selected events, capture behavior, order creation, simulated checkout, provider delivery and status-fetch access remain unverified. P4-T1 must resolve feasibility before any task depends on real delivery. It must not request secrets in chat, store them in Git, configure an endpoint, create an order/payment or alter the owner's account.
+Documented support is not account-specific evidence. During P4-T1 the owner confirmed that an existing Test Mode key is visible, Add New Webhook is accessible, and `payment.authorized`, `payment.captured` and `payment.failed` are selectable. The same account has an enabled ReclaimRail webhook that must remain untouched. Local availability of the saved Test Mode API secret, a separately accepted ReviewBound endpoint/signing secret, hosted zrok URL acceptance, authenticated status fetch, order/payment creation and provider delivery remain unverified. The concrete candidate and evidence boundaries are recorded in `docs/RAZORPAY_TEST_MODE.md`. No secret was requested, endpoint configured, order/payment created or account changed.
 
 ## 5. Proposed task table
 
@@ -92,6 +94,7 @@ The proposed integration-first ordering is P4-T1 → P4-T2 → P4-T3 → P4-T4, 
 
 ### P4-T1 — Test Mode feasibility checkpoint
 
+- **Status:** authorized as a documentation-only checkpoint on 30 November 2026; assessment recorded as conditionally feasible but not fully passed. This status does not authorize P4-T2.
 - **Purpose:** decide whether a compliant public HTTPS receiver and the owner's Test Mode account can support the later F11 acceptance path before provider delivery becomes a dependency.
 - **Allowed files:** `docs/RAZORPAY_TEST_MODE.md`, `docs/PROGRESS.md`. No source, configuration, secret, account or endpoint change.
 - **Behavior/evidence contract:** recheck only official documentation; record URLs and date; select for owner review one concrete public-routing mechanism that can expose only `/webhooks/razorpay` over HTTPS port 443 to the local ASGI application without deploying during this task; record its operator, lifecycle, hostname class and any untracked executable/account prerequisite. The proposed repository path is a pinned Uvicorn process bound to loopback, behind that owner-approved TLS/public route. The proposed status-fetch path is the P4-T2 allowlisted HTTPS client, never a browser call. Record owner-provided yes/no attestations for Test Mode key availability, webhook configuration ability, selectable events and status-fetch permission. Never record a key, signing secret, full payment identity or account credential.
@@ -200,4 +203,4 @@ Subject to owner approval of this specification and an explicit P4-T5 choice/rel
 5. at least one real Test Mode provider delivery is established through trusted server configuration, account/environment evidence and provider correlation, while local failure evidence remains classified as fixtures; and
 6. no final-test label, model fit, payment action, financial-savings claim or optional feature enters the gate.
 
-A genuine real-delivery feasibility blocker must be disclosed and preserved, but it leaves F11 and Phase 4 partial/blocked and does not satisfy item 5. Until the owner accepts this draft, there is no authorized P4-T1 and no Phase 4 implementation may begin.
+A genuine real-delivery feasibility blocker must be disclosed and preserved, but it leaves F11 and Phase 4 partial/blocked and does not satisfy item 5. P4-T1 alone was separately authorized and remains conditionally feasible/not fully passed; no P4-T2 or later task, analysis-release choice or Phase 4 implementation is authorized.
