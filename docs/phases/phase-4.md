@@ -1,14 +1,14 @@
 # Phase 4 — policy lab and Razorpay Test Mode
 
-> **DRAFT — pending owner review; implementation not authorized.**
+> **P4-T5 decision recorded; P4-T6 implementation not authorized.**
 
 **Drafted:** 30 November 2026
 
 **Entry:** Phase 3 merged through PR #7 as merge commit `b83db2adf277c2d6825975fb064830f951cc2f80`. P3-T1 through P3-T9 are complete and must not be repeated.
 
-**Approved roadmap scope:** required F10 (equal-capacity policy lab and explicitly assumption-based cost scenarios) and required F11 (a separate Razorpay Test Mode integration and evidence view). This draft does not authorize any task below.
+**Approved roadmap scope:** required F10 (equal-capacity policy lab and explicitly assumption-based cost scenarios) and required F11 (a separate Razorpay Test Mode integration and evidence view). Recorded task completion or a decision boundary does not authorize a later task.
 
-**Limited authorization/status (30 November 2026):** the owner authorized P4-T1 and P4-T2 only. P4-T1 documented conditional feasibility without establishing real integration. P4-T2 is authorized solely for local synthetic-fixture implementation, including the dedicated receiver amendment below. Hosted zrok URL acceptance, authenticated status fetch and provider delivery remain P4-T4 gates. P4-T3 through P4-T9 and both analysis-release choices remain draft and unauthorized.
+**Current authorization/status (2 December 2026):** P4-T1 through P4-T4 are complete, with P4-T4 accepted as the separate real Test Mode integration proof. The owner explicitly accepted P4-T5 Choice A as D-009. This documentation-only decision fixes the future development-validation analysis-release boundary; it does not authorize P4-T6 implementation, benchmark execution, label access, artifact generation, application/database changes or provider operations. P4-T6 through P4-T9 require separate sequential authorization.
 
 ## 1. Frozen boundaries
 
@@ -46,12 +46,12 @@ Two boundaries must therefore remain distinct:
 - **Replay enforcement is unchanged:** ordinary replay endpoints remain outcome-free, and each selected case still requires its own committed decision and explicit reveal. `selected_positive_rows`, `total_positive_rows` and equivalents remain absent from replay API/SQL/types/UI.
 - **Independent analysis can add knowledge:** a separately published benchmark total can be combined with revealed cases, raw-data access or other information. Keeping it outside replay endpoints prevents a direct bypass in those endpoints, but does not prove that an unknown selected outcome is unrecoverable.
 
-P4-T5 must present and the owner must explicitly choose one of these approaches without this draft selecting either:
+P4-T5 presented the following approaches for explicit owner selection:
 
 - **Choice A — authorize fixed benchmark publication:** separately authorize one immutable development-validation benchmark release for the exact rankers, capacities and fields below, expressly acknowledging that published counts or exact amounts may permit inference when combined with other information. Fixed scope, no adaptive filters and provenance still limit unreviewed expansion; they are not a privacy guarantee.
 - **Choice B — retain strict unknown-outcome protection:** withhold selected-positive counts, exact selected-positive amounts, marginal values or other conflicting outputs until a reviewed release condition holds. The owner must define that condition and the permissible reduced F10 output. Until then, the affected policy-lab work remains blocked; revealed-only cases are not a valid equal-capacity denominator.
 
-Candidate public field schema for owner review, not authorization:
+D-009 public field schema boundary for a future separately authorized P4-T6:
 
 - release: `schema_version`, `release_id`, `result_kind`, fixed cohort days/row count, capacities, ranker identities, source/input/code/model/preprocessor/policy hashes, bootstrap identity and artifact digest;
 - each ranker/capacity cell: `eligible_rows`, `reviewed`, `tp`, `fp`, `fn`, `tn`, precision/recall/FP-per-1,000 point and `{lower, upper, defined_draws}`, capacity ceiling fields, and amount coverage fields described in P4-T6;
@@ -60,7 +60,7 @@ Candidate public field schema for owner review, not authorization:
 
 Existing uncertainty can be reused for LightGBM absolute metrics and paired comparisons against the preserved logistic/tree references. If Choice A or an accepted Choice B condition requires `historical_amount_rule` versus LightGBM intervals, P4-T6 may derive only aggregate intervals from their frozen daily selections using the established 39-day paired block bootstrap: 2,000 draws, seed `20261126`, the preserved sampled-day matrix identity, no refit and no queue reallocation inside draws. No benchmark access or computation is authorized by this revision.
 
-This choice is **unresolved**. Until P4-T5 records explicit owner acceptance in owner-controlled `docs/DECISIONS.md`, P4-T6 through P4-T9 are blocked and are not implementation-ready.
+**Owner decision:** on 2 December 2026 the owner accepted Choice A exactly as D-009 records it. Any future output is a fixed **development-validation analysis**, never final performance. D-009 fixes the cohort, rankers, capacities, public-field allowlist, prohibited fields, dataset-USD and missing-amount treatment, frozen uncertainty method, provenance hashes, atomic release gate and explicit inference-risk acknowledgement. P4-T6 remains unstarted and unauthorized until a separate owner instruction; P4-T7 through P4-T9 likewise remain sequentially gated.
 
 ## 4. Razorpay documentation verification and feasibility boundary
 
@@ -82,7 +82,7 @@ Documented support is not account-specific evidence. During P4-T1 the owner conf
 | P4-T2 | Required F11 | Build the durable, raw-byte-verified Test Mode webhook inbox and state reducer using local fixtures. | P4-T1 feasible |
 | P4-T3 | Required F11 | Add the separate Test Mode evidence/notes API and React view. | P4-T2 |
 | P4-T4 | Required F11 evidence | Attempt the authorized real Test Mode delivery path; prove it or classify the exact blocker without treating the blocker as acceptance. | P4-T3 and explicit owner authorization for account changes |
-| P4-T5 | Required F10 decision gate | Obtain or decline the explicit analysis-release contract. | Owner review of this draft |
+| P4-T5 | Required F10 decision gate, complete | Choice A recorded as D-009: one fixed immutable development-validation analysis release, subject to its release gate. | Explicit owner acceptance |
 | P4-T6 | Required F10, conditional | Build one fixed, hashed validation aggregate for rules versus frozen model at 0.5%, 1%, 2% and 5%, including amount coverage. | Accepted P4-T5 |
 | P4-T7 | Required F10, conditional | Serve immutable measured aggregates and pure assumption-based scenario arithmetic. | P4-T6 |
 | P4-T8 | Required F10, conditional | Add the policy-lab UI with measured/assumed separation and provenance. | P4-T7 |
@@ -141,6 +141,7 @@ The proposed integration-first ordering is P4-T1 → P4-T2 → P4-T3 → P4-T4, 
 
 ### P4-T5 — analysis-release owner decision gate
 
+- **Status:** complete as a documentation-only owner decision on 2 December 2026. Choice A is recorded as D-009. No data, label, artifact, benchmark, application, database or provider access occurred, and P4-T6 is not authorized by this status.
 - **Purpose:** explicitly choose Choice A, Choice B with a concrete reviewed release condition, or reject the proposed analysis before label-derived policy-lab work.
 - **Allowed files:** `docs/DECISIONS.md` **only after explicit owner acceptance**, `docs/phases/phase-4.md`, `docs/PROGRESS.md`. If declined, do not edit `docs/DECISIONS.md` and record the blocker only in progress/spec.
 - **Acceptance:** the recorded decision fixes the choice, cohort, exact rankers/functions/artifacts, capacities, public field schema, amount handling, uncertainty derivation, release condition/granularity, provenance and prohibited outputs. It explicitly acknowledges the all-but-one, exact-amount and cross-capacity/ranker differencing risks; distinguishes unchanged replay enforcement from knowledge released independently; states that UI separation/direct-join prevention is not an inference guarantee; and confirms that replay completion grants no analysis authority.
