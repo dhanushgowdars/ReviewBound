@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import re
+from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -22,6 +23,21 @@ class DatabaseSettings(BaseModel):
         if not value:
             raise RuntimeError(f"{variable} must be set")
         return cls(url=value)
+
+
+class PolicyLabSettings(BaseModel):
+    """Server-controlled location of the immutable P4-T6 release."""
+
+    model_config = ConfigDict(frozen=True)
+
+    release_path: Path = Field()
+
+    @classmethod
+    def from_environment(cls) -> "PolicyLabSettings":
+        value = os.environ.get("REVIEWBOUND_POLICY_LAB_RELEASE_PATH")
+        if not value:
+            raise RuntimeError("REVIEWBOUND_POLICY_LAB_RELEASE_PATH must be set")
+        return cls(release_path=Path(value))
 
 
 class TestModeSettings(BaseModel):
