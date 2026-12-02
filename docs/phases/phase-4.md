@@ -1,6 +1,6 @@
 # Phase 4 — policy lab and Razorpay Test Mode
 
-> **P4-T5 decision recorded; P4-T6 implementation not authorized.**
+> **P4-T1 through P4-T7 complete; P4-T8 implemented locally with reviewed corrections pending.**
 
 **Drafted:** 30 November 2026
 
@@ -8,7 +8,7 @@
 
 **Approved roadmap scope:** required F10 (equal-capacity policy lab and explicitly assumption-based cost scenarios) and required F11 (a separate Razorpay Test Mode integration and evidence view). Recorded task completion or a decision boundary does not authorize a later task.
 
-**Current authorization/status (2 December 2026):** P4-T1 through P4-T4 are complete, with P4-T4 accepted as the separate real Test Mode integration proof. The owner explicitly accepted P4-T5 Choice A as D-009. This documentation-only decision fixes the future development-validation analysis-release boundary; it does not authorize P4-T6 implementation, benchmark execution, label access, artifact generation, application/database changes or provider operations. P4-T6 through P4-T9 require separate sequential authorization.
+**Current authorization/status (2 December 2026):** P4-T1 through P4-T7 are complete. P4-T4 is the accepted separate real Test Mode integration proof; P4-T5 records Choice A as D-009; P4-T6 publishes the one immutable development-validation aggregate; and P4-T7 serves that verified release plus pure assumption arithmetic. P4-T8 exists only as an uncommitted local implementation under review. The five accepted review findings and approved presentation additions below must be implemented and pass the revised acceptance gate before P4-T8 can be described as complete or accepted. P4-T9 is not started or authorized by this status. Final-test rows and labels remain closed, and the active replay remains frozen at 1%.
 
 ## 1. Frozen boundaries
 
@@ -60,7 +60,7 @@ D-009 public field schema boundary for a future separately authorized P4-T6:
 
 Existing uncertainty can be reused for LightGBM absolute metrics and paired comparisons against the preserved logistic/tree references. If Choice A or an accepted Choice B condition requires `historical_amount_rule` versus LightGBM intervals, P4-T6 may derive only aggregate intervals from their frozen daily selections using the established 39-day paired block bootstrap: 2,000 draws, seed `20261126`, the preserved sampled-day matrix identity, no refit and no queue reallocation inside draws. No benchmark access or computation is authorized by this revision.
 
-**Owner decision:** on 2 December 2026 the owner accepted Choice A exactly as D-009 records it. Any future output is a fixed **development-validation analysis**, never final performance. D-009 fixes the cohort, rankers, capacities, public-field allowlist, prohibited fields, dataset-USD and missing-amount treatment, frozen uncertainty method, provenance hashes, atomic release gate and explicit inference-risk acknowledgement. P4-T6 remains unstarted and unauthorized until a separate owner instruction; P4-T7 through P4-T9 likewise remain sequentially gated.
+**Owner decision:** on 2 December 2026 the owner accepted Choice A exactly as D-009 records it. Every output remains a fixed **development-validation analysis**, never final performance. D-009 fixes the cohort, rankers, capacities, public-field allowlist, prohibited fields, dataset-USD and missing-amount treatment, frozen uncertainty method, provenance hashes, atomic release gate and explicit inference-risk acknowledgement. P4-T6 and P4-T7 subsequently completed under separate authorization. P4-T8 remains an uncommitted local implementation under review; P4-T9 remains separately gated and unstarted.
 
 ## 4. Razorpay documentation verification and feasibility boundary
 
@@ -78,17 +78,17 @@ Documented support is not account-specific evidence. During P4-T1 the owner conf
 
 | Task | Roadmap status | Purpose | Depends on |
 | --- | --- | --- | --- |
-| P4-T1 | Required F11 checkpoint | Verify current documentation and account/endpoint feasibility without configuring or transacting. | Phase 3 merge |
-| P4-T2 | Required F11 | Build the durable, raw-byte-verified Test Mode webhook inbox and state reducer using local fixtures. | P4-T1 feasible |
-| P4-T3 | Required F11 | Add the separate Test Mode evidence/notes API and React view. | P4-T2 |
-| P4-T4 | Required F11 evidence | Attempt the authorized real Test Mode delivery path; prove it or classify the exact blocker without treating the blocker as acceptance. | P4-T3 and explicit owner authorization for account changes |
+| P4-T1 | Required F11 checkpoint, complete | Verify current documentation and account/endpoint feasibility without configuring or transacting. | Phase 3 merge |
+| P4-T2 | Required F11, complete | Build the durable, raw-byte-verified Test Mode webhook inbox and state reducer using local fixtures. | P4-T1 feasible |
+| P4-T3 | Required F11, complete | Add the separate Test Mode evidence/notes API and React view. | P4-T2 |
+| P4-T4 | Required F11 evidence, complete | Attempt the authorized real Test Mode delivery path; prove it or classify the exact blocker without treating the blocker as acceptance. | P4-T3 and explicit owner authorization for account changes |
 | P4-T5 | Required F10 decision gate, complete | Choice A recorded as D-009: one fixed immutable development-validation analysis release, subject to its release gate. | Explicit owner acceptance |
-| P4-T6 | Required F10, conditional | Build one fixed, hashed validation aggregate for rules versus frozen model at 0.5%, 1%, 2% and 5%, including amount coverage. | Accepted P4-T5 |
-| P4-T7 | Required F10, conditional | Serve immutable measured aggregates and pure assumption-based scenario arithmetic. | P4-T6 |
-| P4-T8 | Required F10, conditional | Add the policy-lab UI with measured/assumed separation and provenance. | P4-T7 |
-| P4-T9 | Required phase gate, conditional | Clean-checkout integration verification for F10/F11 and Phase 4 report. | P4-T4 and P4-T8 |
+| P4-T6 | Required F10, complete | Build one fixed, hashed validation aggregate for rules versus frozen model at 0.5%, 1%, 2% and 5%, including amount coverage. | Accepted P4-T5 |
+| P4-T7 | Required F10, complete | Serve immutable measured aggregates and pure assumption-based scenario arithmetic. | P4-T6 |
+| P4-T8 | Required F10, implemented locally and under review | Add the policy-lab UI with measured/assumed separation and provenance; complete the accepted correction and presentation plan before acceptance. | P4-T7 |
+| P4-T9 | Required phase gate, not started | Clean-checkout integration verification for F10/F11 and Phase 4 report. | Accepted P4-T8 |
 
-The proposed integration-first ordering is P4-T1 → P4-T2 → P4-T3 → P4-T4, while P4-T5 owner review may occur in parallel. If P4-T5 is accepted, continue P4-T6 → P4-T7 → P4-T8, then P4-T9. This ordering is a proposal, not an owner decision.
+The completed sequence is P4-T1 → P4-T2 → P4-T3 → P4-T4 and P4-T5 → P4-T6 → P4-T7. P4-T8 is the current uncommitted review/correction task. P4-T9 may begin only after P4-T8 corrections and acceptance; this status does not authorize it.
 
 ## 6. Proposed task contracts
 
@@ -170,17 +170,28 @@ The proposed integration-first ordering is P4-T1 → P4-T2 → P4-T3 → P4-T4, 
 
 ### P4-T8 — policy-lab interface
 
+- **Status:** implemented locally and uncommitted, but not complete or accepted. Independent review found two medium- and three low-severity findings. The correction and presentation requirements below are finalized; this documentation amendment does not implement them.
 - **Purpose:** make equal-capacity trade-offs and assumptions inspectable without turning the application into a generic dashboard.
 - **Allowed files:** `web/src/App.tsx`, `web/src/api.ts`, `web/src/types.ts`, `web/src/styles.css`, new `web/src/components/PolicyLab.tsx`, new `web/src/components/PolicyLab.test.tsx`, new `web/tests/policy_lab.spec.ts`, `docs/PROGRESS.md`.
-- **Contract:** a separate Policy Lab view shows rules and frozen model side-by-side at 0.5%, 1%, 2% and 5%; identical daily slots; counts, intervals, ceiling/headroom, marginal yield, amount coverage and full provenance. A visually separate scenario panel shows editable assumptions, formula terms, break-even state and `dataset USD` limitations. The frozen 1% replay is labeled and never changed by a simulation.
-- **Acceptance:** component/browser tests prove capacity switching changes only the displayed artifact cell; rules/model reviewed counts match at every capacity; measured and assumed regions remain semantically labeled; missing/undefined/impossible states render honestly; stale responses cannot cross release/scenario ownership; no case ID or selected-outcome aggregate is added to replay contracts; the page states that separately published aggregates may enable inference under the accepted owner choice; permanent uncalibrated/retrospective limitations remain visible.
-- **Stop conditions/out of scope:** no active replay reallocation, arbitrary filters, saved merchant-budget claim, daily selected-positive panel, evidence walkthrough, stability panel, Test Mode mixing or financial-savings language.
+- **Core contract:** a separate Policy Lab view shows rules and frozen model side-by-side at 0.5%, 1%, 2% and 5%; identical daily slots; counts, intervals, ceiling/headroom, marginal yield, amount coverage and full provenance. A visually separate scenario panel shows editable assumptions, formula terms, break-even state and `dataset USD` limitations. The frozen 1% replay is labeled and never changed by a simulation.
+- **Reviewed correction A — independent request ownership:** workspace navigation must not invalidate another workspace's pending request. Investigator replay/queue/decision/reveal/advance/completion, Test Mode and Policy Lab require independent request ownership and cleanup. Add deferred-response coverage for Investigator → Policy Lab → Investigator so switching cannot strand loading, mutation locks or recovery state.
+- **Reviewed correction B — decimal input precision:** preserve scenario assumptions as raw strings. Review cost and false-positive friction support four fractional digits with HTML step `0.0001`; prevention fraction supports six fractional digits with step `0.000001`.
+- **Reviewed correction C — exact decimal presentation:** scenario decimal strings returned by P4-T7 must not pass through JavaScript `Number`. Display the exact returned string; any deliberate decimal-safe formatting must be explicitly labelled as rounded.
+- **Reviewed correction D — authoritative reviewed counts:** fixtures and assertions use exactly 562, 1,143, 2,299 and 5,773 reviews at 0.5%, 1%, 2% and 5%. Tests assert every ranker/capacity cell against the authoritative immutable release fixture.
+- **Reviewed correction E — complete break-even states:** table-driven rendering tests cover `calculated`, `zero_cost_break_even`, `already_non_worse_at_zero_percent`, `no_finite_break_even`, `undefined_indifferent`, `impossible_above_100_percent` and `incomplete_amount_coverage`, including each state's displayed message and required numeric/null convention.
+- **Presentation addition A — frozen 1% headline:** show a concise headline derived at runtime from the immutable 1% cells: the frozen model's additional labelled-positive transactions and fewer unnecessary reviews versus the amount rule. Do not hardcode values or use prevented-fraud, savings or causal wording. Keep the headline explicitly fixed to 1% when another capacity is inspected, and handle loading, unavailable or undefined inputs honestly.
+- **Presentation addition B — accessible comparison chart:** add one compact precision/recall comparison across all four capacities using only immutable evaluation-response values. Use existing React/CSS and accessible SVG or equivalent; add no chart dependency. Exact tables remain authoritative. Do not plot null as zero. Rankers must differ by more than colour, controls must be keyboard operable, and an accessible name/description plus equivalent text/table presentation must remain available on narrow screens.
+- **Presentation addition C — illustrative assumptions:** default to `lightgbm_selected_626`, 1%, review cost `"10"`, false-positive friction `"2"` and prevention fraction `"0.25"`. Label them **Illustrative assumptions** and state they are examples, not measured, recommended or merchant-specific. Preserve strings, never auto-submit, require an explicit run, and do not overwrite scenario inputs when measured capacity inspection changes.
+- **Presentation addition D — collapsed provenance:** keep release ID and the fixed development-validation label visible, but place complete provenance in a collapsed semantic `details`/`summary` or equivalent keyboard-accessible control. Retain every hash, cohort identity, ranker identity, approved capacity, bootstrap identity and artifact digest.
+- **Presentation addition E — accessibility/responsive gate:** require logical tab order, visible focus, programmatic scenario labels, keyboard-operable capacity/chart controls, announced loading/error states where supported by existing patterns, non-colour-only chart meaning, semantic measured/assumed headings, narrow-mobile readability and no horizontal clipping of essential comparison or scenario information.
+- **Revised acceptance:** all five reviewed findings are fixed; the dynamic headline derives only from immutable 1% cells; the chart uses only immutable precision/recall values; illustrative assumptions are labelled and not auto-submitted; provenance remains complete and accessible; all seven break-even states pass table-driven tests; deferred Investigator tests prove workspace switching cannot strand loading or mutation state; exact decimal strings reach the API and return to display without `Number` conversion; authoritative reviewed counts are 562/1,143/2,299/5,773; typecheck, component tests, production build, Policy Lab and Test Mode Playwright flows, and `git diff --check` pass. Investigator browser tests run when their documented PostgreSQL prerequisite is available; any unavailability is recorded and must be resolved at P4-T9 before the Phase 4 gate. P4-T6/P4-T7 and the canonical artifact remain unchanged.
+- **Stop conditions/out of scope:** no new backend endpoint, benchmark calculation, model retraining/calibration, threshold/capacity selection, arbitrary filter/date, saved scenario, merchant-budget recommendation, financial-savings claim, final-test result, replay mutation, Test Mode mixing, charting library or dependency. No active replay reallocation, daily selected-positive panel, evidence walkthrough or stability panel.
 
 ### P4-T9 — Phase 4 integration verification and gate
 
 - **Purpose:** verify the accepted F10/F11 implementation from a clean checkout without repeating model selection or Phase 3 replay experiments.
 - **Allowed files:** new `tests/test_phase4_integration.py`, existing `web/tests/test_mode.spec.ts`, existing `web/tests/policy_lab.spec.ts`, new `docs/PHASE_4_RESULTS.md`, `docs/PROGRESS.md`. Product defects require an explicit amendment.
-- **Acceptance:** complete backend/schema tests, frontend typecheck/tests/build and browser flows pass; manifest/hash/release scans enforce the accepted owner field schema/condition without claiming non-inference; policy comparisons reconcile to frozen evidence and never mutate the 1% replay; scenario arithmetic passes hand-worked edge cases; webhook raw-byte signature, duplicate and distinct-same-entity concurrency, transaction rollback, lease/timeout/exhaustion, lost-response recovery, restart and out-of-order tests pass; trusted server classification distinguishes provider evidence from fixtures; both views retain provenance and limitations.
+- **Acceptance:** clean-checkout frontend and backend verification passes; PostgreSQL-backed Investigator regressions, Policy Lab browser flow and Test Mode browser flow pass; artifact digest, full provenance and replay isolation reconcile; policy comparisons remain frozen and never mutate the 1% replay; scenario arithmetic passes hand-worked edge cases; webhook raw-byte signature, duplicate and distinct-same-entity concurrency, transaction rollback, lease/timeout/exhaustion, lost-response recovery, restart and out-of-order tests pass; trusted server classification distinguishes provider evidence from fixtures; both views retain provenance and limitations; P4-T4's real Test Mode evidence status is reported accurately. No final-test row or label is accessed.
 - **Real evidence/status:** cite P4-T4's redacted provider result or exact feasibility blocker, never manufacture a pass. Real provider delivery plus the required local resilience evidence is necessary for F11 complete. A documented blocker yields **F11 partial/blocked**; even if F10 passes, the Phase 4 result is **partial/blocked**, not a gate pass. Record clean-checkout commands, versions, hashes, aggregate counts, schema evidence, audit/restart evidence, resource observations and limitations.
 - **Stop conditions/out of scope:** do not open a PR until owner review of the gate. No final-test access, training/scoring beyond the accepted P4-T6 derivation, Docker/database/ReclaimRail mutation outside separately authorized disposable acceptance resources, Phase 5 work, merge or tag.
 
@@ -198,7 +209,7 @@ The Test Mode resilience work is required F11, and amount coverage plus minimal 
 
 ## 8. Draft Phase 4 gate
 
-Subject to owner approval of this specification and an explicit P4-T5 choice/release condition, Phase 4 passes only when:
+Under accepted D-009 and the sequential task contracts above, Phase 4 passes only when:
 
 1. rules and the frozen model are compared at identical daily capacity at all four approved validation capacities only under the owner-authorized field schema/release condition, with the inference risk stated rather than claimed away;
 2. measured counts/amount coverage/uncertainty and assumption-based scenario terms remain visibly and structurally separate, with edge cases handled honestly, replay endpoint decision/reveal enforcement unchanged, and independently published knowledge distinguished from direct replay leakage;
@@ -207,4 +218,4 @@ Subject to owner approval of this specification and an explicit P4-T5 choice/rel
 5. at least one real Test Mode provider delivery is established through trusted server configuration, account/environment evidence and provider correlation, while local failure evidence remains classified as fixtures; and
 6. no final-test label, model fit, payment action, financial-savings claim or optional feature enters the gate.
 
-A genuine real-delivery feasibility blocker must be disclosed and preserved, but it leaves F11 and Phase 4 partial/blocked and does not satisfy item 5. P4-T1 and local-fixture P4-T2 alone were separately authorized; no P4-T3 or later task, analysis-release choice, public route, account operation or real provider integration is authorized.
+A genuine real-delivery feasibility blocker must be disclosed and preserved, but it leaves F11 and Phase 4 partial/blocked and does not satisfy item 5. P4-T1 through P4-T7 are complete; P4-T8 remains uncommitted and under correction review; P4-T9 remains unstarted and separately gated. No final-test access or later task is authorized by this status.

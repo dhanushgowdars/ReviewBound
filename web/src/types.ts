@@ -195,3 +195,97 @@ export interface TestModeEvidenceDetail extends TestModeEvidenceItem {
   audit_provenance: TestModeAuditEvent[]; human_notes: TestModeHumanNote[];
 }
 export interface TestModeNoteReceipt extends TestModeHumanNote { exact_retry: boolean; }
+
+export type PolicyLabCapacity = "0.005" | "0.01" | "0.02" | "0.05";
+export type PolicyLabRankerId = "historical_amount_rule" | "lightgbm_selected_626";
+
+export interface PolicyLabInterval {
+  point: number | null; lower: number | null; upper: number | null; defined_draws: number;
+}
+export interface PolicyLabAmountCoverage {
+  known_count: number; missing_count: number; known_amount_sum_dataset_usd: number;
+}
+export interface PolicyLabCell {
+  ranker_id: PolicyLabRankerId; capacity: PolicyLabCapacity; eligible_rows: number;
+  reviewed: number; tp: number; fp: number; fn: number; tn: number;
+  precision: PolicyLabInterval; recall: PolicyLabInterval;
+  false_positives_per_1000: PolicyLabInterval;
+  capacity_ceiling: {
+    maximum_found: number; ceiling_recall: number; actual_found_divided_by_maximum: number;
+  };
+  amount_coverage: {
+    cohort_positives: PolicyLabAmountCoverage; found_positives: PolicyLabAmountCoverage;
+    missed_positives: PolicyLabAmountCoverage; unnecessary_reviews: PolicyLabAmountCoverage;
+  };
+}
+export interface PolicyLabMarginal {
+  ranker_id: PolicyLabRankerId; from_capacity: PolicyLabCapacity; to_capacity: PolicyLabCapacity;
+  incremental_reviews: number; incremental_tp: number; incremental_fp: number;
+  marginal_precision: number | null;
+  incremental_known_found_positive_amount_dataset_usd: number;
+  incremental_missing_found_positive_amount_count: number;
+}
+export interface PolicyLabComparison {
+  capacity: PolicyLabCapacity; reference: "historical_amount_rule";
+  challenger: "lightgbm_selected_626";
+  difference: { precision: PolicyLabInterval; recall: PolicyLabInterval;
+    false_positives_per_1000: PolicyLabInterval };
+}
+export interface PolicyLabRelease {
+  schema_version: number; release_id: string; result_kind: "development_validation_analysis";
+  analysis_release_choice: "D-009-choice-A"; artifact_digest: string;
+  cohort: { first_day: number; last_day: number; day_count: number; eligible_rows: number;
+    positive_labels: number; negative_labels: number };
+  capacities: PolicyLabCapacity[];
+  rankers: Array<{ ranker_id: PolicyLabRankerId; implementation: string; version: string }>;
+  cohort_positive_amount_coverage: PolicyLabAmountCoverage;
+  cells: PolicyLabCell[]; adjacent_capacity_marginals: PolicyLabMarginal[];
+  ranker_comparisons: PolicyLabComparison[];
+  bootstrap: { draws: number; seed: number; unique_days: number; method: string;
+    sample_indices_sha256: string; reused_lightgbm_intervals: boolean;
+    derived_rule_and_paired_intervals: boolean };
+  provenance: {
+    code_sha256: Record<string, string>; configuration_sha256: string;
+    input_sha256: Record<string, string>; model_sha256: string; policy_sha256: string;
+    preprocessor_sha256: string; source_sha256: Record<string, string>;
+  };
+  limitations: string[];
+}
+
+export interface PolicyLabScenarioRequest {
+  release_id: string; ranker_id: PolicyLabRankerId; capacity: PolicyLabCapacity;
+  review_cost: string; false_positive_friction: string; prevention_fraction: string;
+}
+export type PolicyLabBreakEvenState = "calculated" | "no_finite_break_even" |
+  "undefined_indifferent" | "zero_cost_break_even" | "impossible_above_100_percent" |
+  "already_non_worse_at_zero_percent" | "incomplete_amount_coverage";
+export interface PolicyLabScenarioResponse {
+  release_id: string; ranker_id: PolicyLabRankerId; capacity: PolicyLabCapacity;
+  assumptions: { review_cost: string; false_positive_friction: string; prevention_fraction: string };
+  measured: { reviewed: number; unnecessary_reviews: number;
+    found_positive_amount_coverage: { known_count: number; missing_count: number;
+      known_amount_sum_dataset_usd: string } };
+  formula_terms: {
+    prevention_fraction_times_known_found_positive_amount_dataset_usd: string;
+    review_cost_times_reviews: string;
+    false_positive_friction_times_unnecessary_reviews: string;
+  };
+  estimated_scenario_value_dataset_usd: string;
+  estimate_status: "complete" | "incomplete_amount_coverage";
+  scenario_label: "assumption_based_scenario_estimate";
+  marginal_break_even: Array<{
+    from_capacity: "0.005" | "0.01" | "0.02"; to_capacity: "0.01" | "0.02" | "0.05";
+    incremental_reviews: number; incremental_unnecessary_reviews: number;
+    incremental_assumed_cost_dataset_usd: string;
+    amount_coverage: { status: "complete" | "incomplete";
+      known_amount_sum_dataset_usd: string; missing_count: number;
+      missing_amount_treatment: "not_imputed_as_zero" };
+    state: PolicyLabBreakEvenState; break_even_prevention_fraction: string | null;
+  }>;
+  limitations: {
+    scenario_basis: "supplied_assumptions_not_observed_savings"; amount_units: "dataset USD";
+    amount_interpretation: "associated_amount_not_loss_or_prevented_loss";
+    missing_amount_treatment: "not_imputed_or_extrapolated";
+    inference_boundary: "published_aggregates_may_enable_inference_no_privacy_guarantee";
+  };
+}

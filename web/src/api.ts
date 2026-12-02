@@ -2,6 +2,7 @@ import type {
   CaseItem, CasePage, CompletionReceipt, DecisionReceipt, MissedCasePage,
   Replay, RevealedOutcome, WorkflowState,
   TestModeEvidenceDetail, TestModeEvidencePage, TestModeNoteReceipt,
+  PolicyLabRelease, PolicyLabScenarioRequest, PolicyLabScenarioResponse,
 } from "./types";
 
 const API_ROOT = "/api";
@@ -37,6 +38,20 @@ export function appendTestModeNote(
     { method: "POST", body: serializedBody,
       headers: { "Idempotency-Key": idempotencyKey }, signal },
   );
+}
+
+export function getPolicyLabEvaluation(
+  releaseId: string, signal?: AbortSignal,
+): Promise<PolicyLabRelease> {
+  return request<PolicyLabRelease>(`/evaluations/${encodeURIComponent(releaseId)}`, { signal });
+}
+
+export function simulatePolicy(
+  body: PolicyLabScenarioRequest, signal?: AbortSignal,
+): Promise<PolicyLabScenarioResponse> {
+  return request<PolicyLabScenarioResponse>("/policies/simulate", {
+    method: "POST", body: JSON.stringify(body), signal,
+  });
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
