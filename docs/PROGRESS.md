@@ -3,6 +3,15 @@
 **Phase:** 4 with P4-T4 accepted and P4-T5 Choice A recorded as D-009. **Next task:** P4-T6 only after separate explicit owner authorization; P4-T6 through P4-T9 are not authorized by the P4-T5 decision record. **Code status:** Phase 3 merged through PR #7 as `b83db2adf277c2d6825975fb064830f951cc2f80`; P4-T2-FIX remains the trusted scoped receiver/recovery foundation, P4-T3-FIX owns the separate evidence view, and P4-T4 establishes one bounded real Test Mode delivery and recovery proof. The frozen model, 1% policy, Phase 3 release protections and final-test closure remain unchanged.
 **Working branch:** `phase4/policy-lab-test-mode`. D-009 authorizes only the future boundary for one fixed immutable development-validation analysis; it does not authorize implementation, benchmark execution, label/dataset/artifact access, application/database changes or provider operations. Test Mode evidence remains separate and ReclaimRail remains isolated.
 
+## Forward continuity priorities — 2 December 2026
+
+- **Current sequence:** P4-T6 through P4-T9 remain the current sequential work, each requiring its own authorization. P4-T6 may produce only the fixed D-009 development-validation analysis; it is not final performance and does not open final-test labels.
+- **Prominent scenario boundary:** P4-T7/P4-T8 should make the already specified assumption-based false-review cost scenario prominent while keeping it visually and contractually separate from measured results. Show every input and formula term, dataset-USD units, and missing-amount limitations. Never present assumed review cost as a real merchant cost or the result as observed savings.
+- **Held-out evaluation after the Phase 4 gate:** after P4-T9 and before submission, separately scope and pre-register one held-out final-test evaluation under the frozen D-008 thresholds. It must report precision, recall, false-positive burden, and pass/failure honestly. This documentation task and P4-T6 through P4-T9 must not open final-test labels.
+- **Post-gate submission evidence:** make a judge-facing three-minute demo, README, short video, reproducibility steps, and a factual “what broke and how it was fixed” account explicit deliverables after the required gate.
+- **Proposals requiring review:** segment failure analysis, historical week-by-week variation, and a Razorpay payload-to-model feature-gap mapping require separate scope, data, and privacy review. Verify actual provider fields before claiming any mapping, and never mix Test Mode evidence with benchmark metrics.
+- **Deferred additions:** new datasets, new models, synthetic group features, and LLM summaries remain deferred until the required product and submission evidence are complete.
+
 ## P4-T5 analysis-release owner decision — 2 December 2026
 
 - **Accepted choice:** the owner explicitly accepted Choice A and the complete D-009 text. Any future result must be labeled development-validation analysis, never final performance. The fixed cohort is relative days 102–140: 39 complete days, 115,790 eligible rows, 4,551 positives and 111,239 negatives.
