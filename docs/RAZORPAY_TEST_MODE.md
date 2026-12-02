@@ -1,6 +1,18 @@
 # Razorpay Test Mode boundary
 
-**Status (30 November 2026, P4-T2): local fixture implementation and recovery tests pass; real integration remains unverified.** The owner generated a new Test Mode key in the owner's own Razorpay account and saved it privately for ReviewBound. Credential validity, the selected account's webhook capabilities, hosted zrok URL acceptance, authenticated status fetch and actual provider delivery remain unknown. Earlier dashboard observations came from the separate account used by ReclaimRail and are not evidence about the newly selected ReviewBound account. No key or secret was read or imported. This is an integration boundary, not a fraud evaluation, and it does not authorize P4-T3 or real provider operations.
+**Current status (1 December 2026, P4-T4): PASS.** One ₹1 INR Test Mode order, a separately authorized successful Checkout attempt against that same order, two provider-delivered and signature-validated receipts, bounded read-only recovery, non-regressing captured state and the separate evidence view were verified. Full sanitized evidence is recorded in `docs/PHASE_4_TEST_MODE_RESULTS.md`. This remains an integration proof, not a fraud evaluation or financial-benefit claim.
+
+## P4-T4 verified result — 1 December 2026
+
+- The first Checkout attempt created a non-terminal `Created` payment entity but did not complete. No `payment.failed` delivery was observed or claimed.
+- One separately authorized attempt reused the same order and completed successfully; no second order was created.
+- Razorpay delivered `payment.captured` before `payment.authorized`. Both raw-body signatures validated and both distinct receipts persisted exactly once.
+- Both receipts reconciled to one order/payment under the configured `test` / `provider_test_mode` / account-fingerprint scope. Authorized finished as `verified_applied`; captured finished as `verified_no_change`; the durable provider state remained `captured`.
+- Final counts were processed 2, unresolved 0, pending 0, recovery-required 0 and cross-scope 0.
+- A receiver launch initially supplied `DATABASE_URL` instead of ReviewBound's `REVIEWBOUND_DATABASE_URL`. Stale proxy variables also initially blocked provider reads. Both were corrected only in the relevant local processes; no tracked or global configuration changed.
+- Focused recovery tests passed 11/11 in 5.317 seconds. The temporary webhook and every disposable local resource were removed. ReclaimRail remained untouched.
+
+No secret, complete provider identifier, customer contact detail or complete public URL is retained in tracked evidence.
 
 ## Official documentation recheck — 30 November 2026
 
