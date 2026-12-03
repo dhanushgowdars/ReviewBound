@@ -13,11 +13,24 @@ from api.config import PolicyLabSettings
 from api.main import create_app
 from api.schemas import PolicyLabScenarioResponse
 from api.services.policy_lab import PolicyLabService, PolicyLabUnavailable
+from api.services.policy_lab import (
+    HISTORICAL_IDENTITY,
+    RECONSTRUCTION_ARTIFACT_DIGEST,
+    RECONSTRUCTION_IDENTITY,
+)
 
 
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACT = ROOT / "artifacts/p4_t6_policy_lab/release.json"
 RELEASE_ID = "p4-t6-development-validation-v1"
+
+
+def configured_release_path() -> Path:
+    """Use the verified external bundle when configured; retain the local default."""
+    try:
+        return PolicyLabSettings.from_environment().release_path
+    except RuntimeError:
+        return ARTIFACT
 
 
 def request(app, method, path, *, payload=None):
@@ -52,7 +65,7 @@ def request(app, method, path, *, payload=None):
 
 class PolicyLabApiTests(unittest.TestCase):
     def setUp(self):
-        self.release_path = ARTIFACT
+        self.release_path = configured_release_path()
         settings = PolicyLabSettings(release_path=self.release_path)
         self.app = create_app(policy_lab_settings=settings)
 
@@ -71,13 +84,35 @@ class PolicyLabApiTests(unittest.TestCase):
 
     def test_unknown_and_tampered_release_fail_closed(self):
         self.assertEqual((404, {"detail": "release not found"}), request(self.app, "GET", "/evaluations/unknown"))
-        with patch("api.services.policy_lab.ARTIFACT_DIGEST", "0" * 64):
+        with patch("api.services.policy_lab.RECONSTRUCTION_ARTIFACT_DIGEST", "0" * 64):
             status, body = request(self.app, "GET", f"/evaluations/{RELEASE_ID}")
             self.assertEqual((503, {"detail": "policy lab release unavailable"}), (status, body))
         self.app.state.policy_lab_settings = PolicyLabSettings(release_path=Path("missing-release.json"))
         status, body = request(self.app, "GET", f"/evaluations/{RELEASE_ID}")
         self.assertEqual((503, {"detail": "policy lab release unavailable"}), (status, body))
         self.assertNotIn("missing-release", json.dumps(body))
+
+    def test_historical_and_reconstructed_identity_sets_are_explicit(self):
+        self.assertNotEqual(HISTORICAL_IDENTITY["digest"], RECONSTRUCTION_IDENTITY["digest"])
+        self.assertNotEqual(
+            HISTORICAL_IDENTITY["configuration_sha256"],
+            RECONSTRUCTION_IDENTITY["configuration_sha256"],
+        )
+        self.assertNotEqual(
+            HISTORICAL_IDENTITY["preprocessor_sha256"],
+            RECONSTRUCTION_IDENTITY["preprocessor_sha256"],
+        )
+        self.assertEqual(
+            RECONSTRUCTION_ARTIFACT_DIGEST,
+            RECONSTRUCTION_IDENTITY["digest"],
+        )
+
+    def test_reconstructed_provenance_mutation_fails_closed(self):
+        release = json.loads(ARTIFACT.read_text(encoding="utf-8"))
+        release["provenance"]["preprocessor_sha256"] = "0" * 64
+        with patch.object(Path, "read_text", return_value=json.dumps(release)):
+            with self.assertRaises(PolicyLabUnavailable):
+                PolicyLabService(PolicyLabSettings(release_path=ARTIFACT))._load_verified()
 
     def test_scenario_arithmetic_exposes_assumptions_and_terms(self):
         payload = {

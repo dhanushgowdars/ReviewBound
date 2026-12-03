@@ -1,17 +1,24 @@
 import json
+import copy
 import unittest
 import uuid
 from pathlib import Path
 from unittest.mock import patch
 
 from pipeline.build_policy_lab import (
+    CHECKPOINT_SEMANTIC_EXCLUSIONS,
+    RECONSTRUCTION_CHECKPOINT_SEMANTIC_SHA256,
+    RECONSTRUCTION_HASHES,
+    RECONSTRUCTION_SCORE_SHA256,
     PUBLIC_TOP_LEVEL_FIELDS,
     add_artifact_digest,
     atomic_publish,
     build_release,
+    checkpoint_semantic_digest,
     derive_adjacent_marginals,
     validate_public_release,
     verify_artifact_digest,
+    _verify_inputs,
 )
 from pipeline.bootstrap import bootstrap_paired_day_metrics
 from pipeline.metrics import evaluate_amount_coverage
@@ -179,6 +186,83 @@ class PolicyLabReleaseTests(unittest.TestCase):
         ]
         self.assertGreater(comparison["recall"]["point_estimate"], 0)
         self.assertEqual(20, comparison["recall"]["defined_replicates"])
+
+
+class PolicyLabReconstructionCompatibilityTests(unittest.TestCase):
+    ROOT = Path(__file__).resolve().parents[1]
+    RECONSTRUCTED_CHECKPOINT = ROOT / "artifacts" / "p2_t4_selection" / "daily_checkpoint.json"
+
+    def test_reconstructed_checkpoint_semantic_digest_matches(self) -> None:
+        reconstructed = json.loads(self.RECONSTRUCTED_CHECKPOINT.read_text(encoding="utf-8"))
+        self.assertEqual(
+            RECONSTRUCTION_CHECKPOINT_SEMANTIC_SHA256,
+            checkpoint_semantic_digest(reconstructed),
+        )
+
+    def test_exactly_fifteen_identity_pointers_are_excluded(self) -> None:
+        self.assertEqual(15, len(CHECKPOINT_SEMANTIC_EXCLUSIONS))
+        self.assertIn(("configuration_sha256",), CHECKPOINT_SEMANTIC_EXCLUSIONS)
+        self.assertNotIn(("configuration",), CHECKPOINT_SEMANTIC_EXCLUSIONS)
+        self.assertNotIn(("artifact_sha256",), CHECKPOINT_SEMANTIC_EXCLUSIONS)
+
+    def test_nonapproved_configuration_mutation_changes_digest(self) -> None:
+        checkpoint = json.loads(self.RECONSTRUCTED_CHECKPOINT.read_text(encoding="utf-8"))
+        changed = copy.deepcopy(checkpoint)
+        changed["configuration"]["bootstrap_draws"] += 1
+        self.assertNotEqual(checkpoint_semantic_digest(checkpoint), checkpoint_semantic_digest(changed))
+
+    def test_approved_identity_mutation_is_the_only_ignored_change(self) -> None:
+        checkpoint = json.loads(self.RECONSTRUCTED_CHECKPOINT.read_text(encoding="utf-8"))
+        changed = copy.deepcopy(checkpoint)
+        changed["artifact_sha256"]["phase1_report"] = "0" * 64
+        changed["configuration"]["artifact_sha256"]["phase1_report"] = "1" * 64
+        changed["configuration_sha256"] = "2" * 64
+        self.assertEqual(checkpoint_semantic_digest(checkpoint), checkpoint_semantic_digest(changed))
+
+    def test_nonapproved_queue_mutation_changes_digest(self) -> None:
+        checkpoint = json.loads(self.RECONSTRUCTED_CHECKPOINT.read_text(encoding="utf-8"))
+        changed = copy.deepcopy(checkpoint)
+        changed["queue_evidence"]["candidates"]["lightgbm_selected_626"]["capacities"]["0.01"]["reviewed"] += 1
+        self.assertNotEqual(checkpoint_semantic_digest(checkpoint), checkpoint_semantic_digest(changed))
+
+    def test_reconstruction_mode_accepts_only_reconstructed_inputs(self) -> None:
+        manifest, observed = _verify_inputs(self.ROOT, reconstruction=True)
+        self.assertEqual(RECONSTRUCTION_HASHES["p2_configuration"], manifest["configuration_sha256"])
+        self.assertEqual(RECONSTRUCTION_HASHES["p2_manifest"], observed["p2_manifest"])
+
+    def test_default_mode_rejects_reconstructed_inputs(self) -> None:
+        with self.assertRaisesRegex(ValueError, "frozen input hash mismatch"):
+            _verify_inputs(self.ROOT)
+
+    def test_wrong_configuration_hash_fails_closed(self) -> None:
+        from pipeline import build_policy_lab
+
+        original_json = build_policy_lab._json
+
+        def changed_manifest(path):
+            value = original_json(path)
+            if path.name == "run_manifest.json":
+                value = copy.deepcopy(value)
+                value["configuration_sha256"] = "0" * 64
+            return value
+
+        with patch("pipeline.build_policy_lab._json", side_effect=changed_manifest):
+            with self.assertRaisesRegex(ValueError, "P2 configuration hash mismatch"):
+                _verify_inputs(self.ROOT, reconstruction=True)
+
+    def test_wrong_checkpoint_semantic_digest_fails_closed(self) -> None:
+        with patch(
+            "pipeline.build_policy_lab.checkpoint_semantic_digest",
+            return_value="0" * 64,
+        ):
+            with self.assertRaisesRegex(ValueError, "checkpoint semantic digest mismatch"):
+                _verify_inputs(self.ROOT, reconstruction=True)
+
+    def test_reconstruction_score_identity_is_explicit(self) -> None:
+        self.assertEqual(
+            RECONSTRUCTION_SCORE_SHA256,
+            "4f601332e2a68c024177ca064c0a5f19f58d1f1040189f35d422df9a22d10822",
+        )
 
 
 if __name__ == "__main__":

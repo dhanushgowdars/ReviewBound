@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import hashlib
 import json
 import os
@@ -39,6 +40,37 @@ EXPECTED_HASHES = {
     "stability_report": "09301f7d95e0fe5aac950a904ec26c74ab2c8b09b0846b6dfe2af27dcd92f671",
     "bootstrap_sample_identity": "77f494b2a146908ec1bf780df53b7574b9003dc4a1b2b763cee403132ee06014",
 }
+RECONSTRUCTION_HASHES = {
+    "p1_rules_report": "f5842a00b722b1f12fd9af2300ffee905e350b108b3976c87ef8ca8b0bb3456e",
+    "p2_lightgbm_report": "50d0fb9ad673f12d021402eccbb88b8208e2b7736f314f5ec89fade7ee76b3f6",
+    "p2_analysis": "79c413794d221be9861167319a25dd480f7bfaeb544119a3a04d3e3e173f2952",
+    "p2_checkpoint": "5df57c1b272e46e02a2e528107c25cf850982c04bcfe2a10eb26cb06eb8677b3",
+    "p2_manifest": "e9a47d9eac0337814f9f4fbd38bfe1370e3e0509786737b4ed8c010bc756aaca",
+    "stability_report": "7a624b99df8e3b1378628b64b9a7bc2a022bd8418c7ccd802660c3ec65d888d2",
+    "preprocessor": "e093cf2bd4ca0fdbac256d83928f58660438836e9ad94b9e81f7a3dbbbb92cce",
+    "p2_configuration": "32af9801cf3f2bc53a13b2f3317d1b5aa7cdb46d53ed99b6cd656b8df2a2e45f",
+    "transaction_source": "3a5c83ab6b3cc13dcabe5ffa9f522307fd5f7f7b6e6f6a60c32284ca6283d642",
+    "identity_source": "b63c725d8377be90a995268d97f347c17d456b95db45807adcf9f59cd603c37c",
+    "model": "0d1a1f6a5db266b2b49d6fc7611a32bf6516c0a6d0c30a579976f2de0bf61234",
+}
+RECONSTRUCTION_MODEL_SHA256 = "0d1a1f6a5db266b2b49d6fc7611a32bf6516c0a6d0c30a579976f2de0bf61234"
+RECONSTRUCTION_CHECKPOINT_SEMANTIC_SHA256 = "7b6dcfb934cf21865f897c4ce461bd5873217f6829bc0b09900c96e6b29e29d4"
+RECONSTRUCTION_BOOTSTRAP_SAMPLE_SHA256 = "77f494b2a146908ec1bf780df53b7574b9003dc4a1b2b763cee403132ee06014"
+RECONSTRUCTION_SCORE_SHA256 = "4f601332e2a68c024177ca064c0a5f19f58d1f1040189f35d422df9a22d10822"
+RECONSTRUCTION_FEATURE_COUNT = 12_967
+RECONSTRUCTION_VALIDATION_ROWS = 115_790
+RECONSTRUCTION_VALIDATION_DAYS = (102, 140)
+CHECKPOINT_SEMANTIC_EXCLUSIONS = frozenset({
+    ("artifact_sha256", name) for name in (
+        "lightgbm_preprocessor", "lightgbm_report", "logistic_preprocessor",
+        "phase1_report", "stability_report", "tree_preprocessor", "tree_report",
+    )
+} | {
+    ("configuration", "artifact_sha256", name) for name in (
+        "lightgbm_preprocessor", "lightgbm_report", "logistic_preprocessor",
+        "phase1_report", "stability_report", "tree_preprocessor", "tree_report",
+    )
+} | {("configuration_sha256",)})
 INPUT_PATHS = {
     "p1_rules_report": "artifacts/p1_t5_full/run-1/evaluation_report.json",
     "p2_lightgbm_report": "artifacts/p2_t2_lightgbm_full/evaluation_report.json",
@@ -98,6 +130,16 @@ def _canonical(value: object) -> bytes:
 def _digest_payload(release: dict[str, Any]) -> str:
     payload = {key: value for key, value in release.items() if key != "artifact_digest"}
     return hashlib.sha256(_canonical(payload)).hexdigest()
+
+
+def checkpoint_semantic_digest(checkpoint: dict[str, Any]) -> str:
+    value = copy.deepcopy(checkpoint)
+    for pointer in CHECKPOINT_SEMANTIC_EXCLUSIONS:
+        target = value
+        for key in pointer[:-1]:
+            target = target[key]
+        target.pop(pointer[-1])
+    return hashlib.sha256(_canonical(value)).hexdigest()
 
 
 def add_artifact_digest(release: dict[str, Any]) -> dict[str, Any]:
@@ -186,28 +228,40 @@ def derive_adjacent_marginals(
     return result
 
 
-def _verify_inputs(root: Path) -> dict[str, Any]:
+def _verify_inputs(root: Path, *, reconstruction: bool = False) -> tuple[dict[str, Any], dict[str, str]]:
     decision = (root / "docs/DECISIONS.md").read_text(encoding="utf-8")
     if "## D-009" not in decision or "The owner accepts P4-T5 Choice A." not in decision:
         raise RuntimeError("D-009 Choice A is absent or ambiguous")
+    expected_hashes = dict(RECONSTRUCTION_HASHES) if reconstruction else EXPECTED_HASHES
     for name, relative in INPUT_PATHS.items():
         path = root / relative
         if not path.is_file():
             raise FileNotFoundError(f"required frozen input missing: {relative}")
         observed = sha256_file(path)
-        if observed != EXPECTED_HASHES[name]:
+        expected = expected_hashes[name]
+        if observed != expected:
             raise ValueError(f"frozen input hash mismatch: {name}")
     manifest = _json(root / INPUT_PATHS["p2_manifest"])
-    if manifest.get("configuration_sha256") != EXPECTED_HASHES["p2_configuration"]:
+    if manifest.get("configuration_sha256") != expected_hashes["p2_configuration"]:
         raise ValueError("P2 configuration hash mismatch")
     configuration = manifest.get("configuration", {})
-    if hashlib.sha256(_canonical(configuration)).hexdigest() != EXPECTED_HASHES["p2_configuration"]:
+    if hashlib.sha256(_canonical(configuration)).hexdigest() != expected_hashes["p2_configuration"]:
         raise ValueError("P2 configuration content does not match its frozen hash")
     if configuration.get("no_training") is not True or configuration.get("no_bootstrap_reallocation") is not True:
         raise ValueError("P2 manifest does not preserve inference-only bootstrap")
     if configuration.get("capacities") != list(CAPACITIES):
         raise ValueError("P2 capacities mismatch")
-    return manifest
+    observed_hashes = {
+        name: sha256_file(root / relative) for name, relative in INPUT_PATHS.items()
+    }
+    observed_hashes["p2_configuration"] = manifest["configuration_sha256"]
+    if reconstruction:
+        checkpoint = _json(root / INPUT_PATHS["p2_checkpoint"])
+        if checkpoint_semantic_digest(checkpoint) != RECONSTRUCTION_CHECKPOINT_SEMANTIC_SHA256:
+            raise ValueError("reconstructed checkpoint semantic digest mismatch")
+        if observed_hashes["model"] != RECONSTRUCTION_MODEL_SHA256:
+            raise ValueError("reconstructed model hash mismatch")
+    return manifest, observed_hashes
 
 
 def _ranker(report: dict[str, Any], name: str) -> dict[str, Any]:
@@ -219,6 +273,13 @@ def _ranker(report: dict[str, Any], name: str) -> dict[str, Any]:
 
 def _digest_ids(values: list[int]) -> str:
     return hashlib.sha256(",".join(map(str, values)).encode("ascii")).hexdigest()
+
+
+def _digest_scores(ids: list[int], scores: np.ndarray) -> str:
+    digest = hashlib.sha256()
+    digest.update(np.asarray(ids, dtype="<i8").tobytes())
+    digest.update(np.asarray(scores, dtype="<f8").tobytes())
+    return digest.hexdigest()
 
 
 def _daily_counts(ids: list[int], times: list[int], labels: list[int], selected: set[int]) -> list[dict[str, int]]:
@@ -238,9 +299,11 @@ def _interval(summary: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def build_release(root: Path) -> dict[str, Any]:
+def build_release(root: Path, *, reconstruction: bool = False) -> dict[str, Any]:
     root = Path(root)
-    manifest = _verify_inputs(root)  # all gates precede label access
+    manifest, observed_hashes = _verify_inputs(root, reconstruction=reconstruction)  # all gates precede label access
+    expected_bootstrap = (RECONSTRUCTION_BOOTSTRAP_SAMPLE_SHA256 if reconstruction
+                          else EXPECTED_HASHES["bootstrap_sample_identity"])
     p1 = _json(root / INPUT_PATHS["p1_rules_report"])
     p2 = _json(root / INPUT_PATHS["p2_lightgbm_report"])
     analysis = _json(root / INPUT_PATHS["p2_analysis"])
@@ -265,6 +328,17 @@ def build_release(root: Path) -> dict[str, Any]:
         "historical_amount_rule": np.asarray([rank_rule(row).score for row in data.validation_features]),
         "lightgbm_selected_626": np.asarray(model.booster_.predict(transformed), dtype=float),
     }
+    if reconstruction:
+        transformed = preprocessor.transform(data.validation_features)
+        if transformed.shape[1] != RECONSTRUCTION_FEATURE_COUNT:
+            raise ValueError("reconstructed transformed feature count mismatch")
+        if (len(data.validation_ids), data.validation_first_day, data.validation_last_day) != (
+            RECONSTRUCTION_VALIDATION_ROWS, *RECONSTRUCTION_VALIDATION_DAYS
+        ):
+            raise ValueError("reconstructed validation cohort mismatch")
+        score_digest = _digest_scores(data.validation_ids, scores["lightgbm_selected_626"])
+        if score_digest != RECONSTRUCTION_SCORE_SHA256:
+            raise ValueError("reconstructed selected-score digest mismatch")
     score_rows_base = list(zip(data.validation_ids, data.validation_times))
     label_rows = [
         {"TransactionID": identifier, "isFraud": int(label)}
@@ -326,7 +400,7 @@ def build_release(root: Path) -> dict[str, Any]:
             {name: daily_by_ranker[name][capacity] for name in RANKERS},
             challenger="lightgbm_selected_626", draws=2_000, seed=20_261_126,
         )
-        if paired["sample_indices_sha256"] != EXPECTED_HASHES["bootstrap_sample_identity"]:
+        if paired["sample_indices_sha256"] != expected_bootstrap:
             raise ValueError("bootstrap sample identity mismatch")
         for metric in ("precision", "recall", "false_positives_per_1000"):
             cell_maps["historical_amount_rule"][capacity][metric] = _interval(
@@ -362,14 +436,14 @@ def build_release(root: Path) -> dict[str, Any]:
             {"ranker_id": "lightgbm_selected_626", "implementation": "LightGBM 4.6.0", "version": "626 iterations"},
         ],
         "provenance": {
-            "input_sha256": {name: EXPECTED_HASHES[name] for name in (
+            "input_sha256": {name: observed_hashes[name] for name in (
                 "p1_rules_report", "p2_lightgbm_report", "p2_analysis", "p2_checkpoint",
                 "p2_manifest", "stability_report")},
-            "configuration_sha256": EXPECTED_HASHES["p2_configuration"],
-            "source_sha256": {"transaction": EXPECTED_HASHES["transaction_source"],
-                              "identity": EXPECTED_HASHES["identity_source"]},
-            "model_sha256": EXPECTED_HASHES["model"],
-            "preprocessor_sha256": EXPECTED_HASHES["preprocessor"],
+            "configuration_sha256": observed_hashes.get("p2_configuration", EXPECTED_HASHES["p2_configuration"]),
+            "source_sha256": {"transaction": observed_hashes["transaction_source"],
+                              "identity": observed_hashes["identity_source"]},
+            "model_sha256": observed_hashes["model"],
+            "preprocessor_sha256": observed_hashes["preprocessor"],
             "policy_sha256": provenance_files["core/review_policy.py"],
             "code_sha256": {
                 "builder": sha256_file(root / "pipeline/build_policy_lab.py"),
@@ -379,7 +453,7 @@ def build_release(root: Path) -> dict[str, Any]:
         "bootstrap": {
             "method": "paired 39-day block bootstrap over frozen daily confusion counts",
             "seed": 20_261_126, "draws": 2_000, "unique_days": 39,
-            "sample_indices_sha256": EXPECTED_HASHES["bootstrap_sample_identity"],
+            "sample_indices_sha256": expected_bootstrap,
             "reused_lightgbm_intervals": True,
             "derived_rule_and_paired_intervals": True,
         },
@@ -402,9 +476,10 @@ def build_release(root: Path) -> dict[str, Any]:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, default=Path("artifacts/p4_t6_policy_lab/release.json"))
+    parser.add_argument("--reconstruction", action="store_true")
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
-    release = build_release(root)
+    release = build_release(root, reconstruction=args.reconstruction)
     atomic_publish(root / args.output, release)
     print(f"Wrote immutable development-validation release to {args.output}")
     print(f"artifact_digest={release['artifact_digest']}")

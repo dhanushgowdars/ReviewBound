@@ -11,6 +11,8 @@ from api.config import PolicyLabSettings
 from pipeline.build_policy_lab import (
     CAPACITIES,
     EXPECTED_HASHES,
+    RECONSTRUCTION_BOOTSTRAP_SAMPLE_SHA256,
+    RECONSTRUCTION_HASHES,
     RELEASE_ID,
     RANKERS,
     validate_public_release,
@@ -19,7 +21,10 @@ from scripts.inspect_dataset import sha256_file
 
 
 ARTIFACT_DIGEST = "5dab9b3dd0001f6406dff81feb03aff09e3f6d02c255f6258810ab39a8d9afd9"
+RECONSTRUCTION_ARTIFACT_DIGEST = "3d982c3b1886e1c70f190086bf61c910a676f5634af07780da70e90d5538d0d2"
 POLICY_SOURCE_HASH = "7d97ca89e5c34a1a1e2f5bea80b59932c1f14e8a1ddc5fb147d77fa4e33855fa"
+HISTORICAL_BUILDER_SHA256 = "43bb005d5389b784c49bede0e7daf886d46b841170659c40b5f7092386704ecf"
+RECONSTRUCTION_BUILDER_SHA256 = "1ee1c2b4afd6162d606410b8173be8abd6d10b3674bb272a2ac7a334405baa47"
 EXPECTED_COHORT = {
     "first_day": 102, "last_day": 140, "day_count": 39,
     "eligible_rows": 115_790, "positive_labels": 4_551,
@@ -29,6 +34,34 @@ EXPECTED_RANKERS = [
     {"ranker_id": "historical_amount_rule", "implementation": "core.rules.rank_rule", "version": "amount-relative-v1"},
     {"ranker_id": "lightgbm_selected_626", "implementation": "LightGBM 4.6.0", "version": "626 iterations"},
 ]
+HISTORICAL_IDENTITY = {
+    "digest": ARTIFACT_DIGEST,
+    "input_sha256": {key: EXPECTED_HASHES[key] for key in (
+        "p1_rules_report", "p2_lightgbm_report", "p2_analysis",
+        "p2_checkpoint", "p2_manifest", "stability_report",
+    )},
+    "configuration_sha256": EXPECTED_HASHES["p2_configuration"],
+    "source_sha256": {"transaction": EXPECTED_HASHES["transaction_source"],
+                      "identity": EXPECTED_HASHES["identity_source"]},
+    "model_sha256": EXPECTED_HASHES["model"],
+    "preprocessor_sha256": EXPECTED_HASHES["preprocessor"],
+    "bootstrap_sample_sha256": EXPECTED_HASHES["bootstrap_sample_identity"],
+    "builder_sha256": HISTORICAL_BUILDER_SHA256,
+}
+RECONSTRUCTION_IDENTITY = {
+    "digest": RECONSTRUCTION_ARTIFACT_DIGEST,
+    "input_sha256": {key: RECONSTRUCTION_HASHES[key] for key in (
+        "p1_rules_report", "p2_lightgbm_report", "p2_analysis",
+        "p2_checkpoint", "p2_manifest", "stability_report",
+    )},
+    "configuration_sha256": RECONSTRUCTION_HASHES["p2_configuration"],
+    "source_sha256": {"transaction": RECONSTRUCTION_HASHES["transaction_source"],
+                      "identity": RECONSTRUCTION_HASHES["identity_source"]},
+    "model_sha256": RECONSTRUCTION_HASHES["model"],
+    "preprocessor_sha256": RECONSTRUCTION_HASHES["preprocessor"],
+    "bootstrap_sample_sha256": RECONSTRUCTION_BOOTSTRAP_SAMPLE_SHA256,
+    "builder_sha256": RECONSTRUCTION_BUILDER_SHA256,
+}
 
 
 class PolicyLabUnavailable(RuntimeError):
@@ -79,7 +112,11 @@ class PolicyLabService:
             if not isinstance(raw, dict):
                 raise ValueError("release is not an object")
             validate_public_release(raw)
-            if raw.get("artifact_digest") != ARTIFACT_DIGEST:
+            if raw.get("artifact_digest") == ARTIFACT_DIGEST:
+                identity = HISTORICAL_IDENTITY
+            elif raw.get("artifact_digest") == RECONSTRUCTION_ARTIFACT_DIGEST:
+                identity = RECONSTRUCTION_IDENTITY
+            else:
                 raise ValueError("release digest mismatch")
             if raw.get("release_id") != RELEASE_ID or raw.get("result_kind") != "development_validation_analysis":
                 raise ValueError("release identity mismatch")
@@ -94,7 +131,7 @@ class PolicyLabService:
                 bootstrap.get("seed") != 20_261_126
                 or bootstrap.get("draws") != 2_000
                 or bootstrap.get("unique_days") != 39
-                or bootstrap.get("sample_indices_sha256") != EXPECTED_HASHES["bootstrap_sample_identity"]
+                or bootstrap.get("sample_indices_sha256") != identity["bootstrap_sample_sha256"]
                 or bootstrap.get("reused_lightgbm_intervals") is not True
                 or bootstrap.get("derived_rule_and_paired_intervals") is not True
             ):
@@ -102,22 +139,13 @@ class PolicyLabService:
             provenance = raw.get("provenance")
             if not isinstance(provenance, dict):
                 raise ValueError("provenance missing")
-            expected_input = {
-                key: EXPECTED_HASHES[key] for key in (
-                    "p1_rules_report", "p2_lightgbm_report", "p2_analysis",
-                    "p2_checkpoint", "p2_manifest", "stability_report",
-                )
-            }
-            if provenance.get("input_sha256") != expected_input:
+            if provenance.get("input_sha256") != identity["input_sha256"]:
                 raise ValueError("input provenance mismatch")
-            if provenance.get("configuration_sha256") != EXPECTED_HASHES["p2_configuration"]:
+            if provenance.get("configuration_sha256") != identity["configuration_sha256"]:
                 raise ValueError("configuration provenance mismatch")
-            if provenance.get("source_sha256") != {
-                "transaction": EXPECTED_HASHES["transaction_source"],
-                "identity": EXPECTED_HASHES["identity_source"],
-            }:
+            if provenance.get("source_sha256") != identity["source_sha256"]:
                 raise ValueError("source provenance mismatch")
-            if provenance.get("model_sha256") != EXPECTED_HASHES["model"] or provenance.get("preprocessor_sha256") != EXPECTED_HASHES["preprocessor"]:
+            if provenance.get("model_sha256") != identity["model_sha256"] or provenance.get("preprocessor_sha256") != identity["preprocessor_sha256"]:
                 raise ValueError("model provenance mismatch")
             if provenance.get("policy_sha256") != POLICY_SOURCE_HASH:
                 raise ValueError("policy provenance mismatch")
@@ -125,7 +153,7 @@ class PolicyLabService:
             if not isinstance(code_hashes, dict):
                 raise ValueError("code provenance missing")
             root = Path(__file__).resolve().parents[2]
-            if code_hashes.get("builder") != sha256_file(root / "pipeline/build_policy_lab.py"):
+            if code_hashes.get("builder") != identity["builder_sha256"]:
                 raise ValueError("builder provenance mismatch")
             if code_hashes.get("metrics") != sha256_file(root / "pipeline/metrics.py"):
                 raise ValueError("metrics provenance mismatch")

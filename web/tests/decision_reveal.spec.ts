@@ -7,6 +7,30 @@ if (!databaseUrl || !replayId) {
   throw new Error("REVIEWBOUND_P3_T7_DATABASE_URL and REVIEWBOUND_P3_T7_REPLAY_ID are required");
 }
 
+const provenanceIdentities = {
+  historical: {
+    model_hash: "0d1a1f6a5db266b2b49d6fc7611a32bf6516c0a6d0c30a579976f2de0bf61234",
+    preprocessor_hash: "849525aaf44237bfc9dfb7045d182bb23d41d0540a6692b07cc553c2d3107e52",
+  },
+  reconstructed: {
+    model_hash: "0d1a1f6a5db266b2b49d6fc7611a32bf6516c0a6d0c30a579976f2de0bf61234",
+    preprocessor_hash: "e093cf2bd4ca0fdbac256d83928f58660438836e9ad94b9e81f7a3dbbbb92cce",
+  },
+} as const;
+
+const requestedProvenanceMode = process.env.REVIEWBOUND_BROWSER_PROVENANCE_MODE;
+if (requestedProvenanceMode !== undefined
+  && requestedProvenanceMode !== "historical"
+  && requestedProvenanceMode !== "reconstructed") {
+  throw new Error(
+    "REVIEWBOUND_BROWSER_PROVENANCE_MODE must be historical or reconstructed when set",
+  );
+}
+const provenanceMode = requestedProvenanceMode ?? "historical";
+// The model is byte-identical; the functionally identical preprocessor was serialized
+// differently after the tracked preprocessing representation change.
+const expectedProvenance = provenanceIdentities[provenanceMode];
+
 type CaseTarget = { recommendation_id: string; transaction_id: string };
 let database: Client;
 let targets: CaseTarget[];
@@ -162,8 +186,8 @@ test("fresh application processes recover the same cursor, provenance and receip
     const ordinaryBody = await ordinary.json();
     expect(JSON.stringify(ordinaryBody)).not.toContain("historical_outcome");
     expect(ordinaryBody.provenance).toMatchObject({
-      model_hash: "0d1a1f6a5db266b2b49d6fc7611a32bf6516c0a6d0c30a579976f2de0bf61234",
-      preprocessor_hash: "849525aaf44237bfc9dfb7045d182bb23d41d0540a6692b07cc553c2d3107e52",
+      model_hash: expectedProvenance.model_hash,
+      preprocessor_hash: expectedProvenance.preprocessor_hash,
       policy_version: "daily-top-share-v1",
     });
   }
