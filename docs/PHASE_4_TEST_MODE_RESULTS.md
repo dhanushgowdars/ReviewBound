@@ -6,7 +6,7 @@
 
 **Starting commit:** `28e130061c41250104ec6bff8046a1b1ee2b7260`
 
-**Verdict:** PASS
+**Verdict:** Historical provider exercise PASS; current 3 December 2026 F11 evidence is recorded below and remains subject to independent Phase 4 review.
 
 ## Authorization and isolation
 
@@ -76,3 +76,13 @@ These were local launch/transport configuration issues, not ingestion or provide
 The temporary ReviewBound Test Mode webhook was removed. The receiver, Cloudflare Quick Tunnel, Checkout harness, disposable PostgreSQL cluster, logs and temporary artifacts were stopped or removed. No P4-T4 listener or process remained, and the worktree was clean before this evidence amendment.
 
 The exercise proves Test Mode delivery, raw-body authentication, scoped durable receipt persistence, bounded read-only recovery, idempotency and non-regression for the observed events. It does not establish production availability, fraud-detection accuracy, financial benefit, a pre-capture intervention point or Live Mode behavior.
+
+## Current F11 run and owner dashboard evidence — 3 December 2026
+
+The owner supplied screenshot evidence showing Razorpay Test Mode selected; the exact dedicated webhook URL `https://witch-benefit-passes-anthony.trycloudflare.com/webhooks/razorpay`; status Enabled; and selected events `payment.authorized`, `payment.captured` and `payment.failed`. It was observed 3 December 2026. This is owner-supplied screenshot evidence, not an API inspection. No secret, signature, customer contact data or full raw payload is recorded.
+
+Exactly one 100-paise INR order was created for the current bounded attempt, and the owner completed one Checkout attempt. The dedicated database then contained two signed provider receipts for that same order/payment: `payment.authorized` and `payment.captured`. The tracked one-shot reconciler performed two read-only payment fetches and returned one `applied`, one `evaluated_no_change`, zero retryable/stale/terminal failures. The final entity state was captured and the processing audits recorded signature validation, provider snapshot application and non-regressing state.
+
+The real database-backed Test Mode evidence view was checked through the existing tracked API/Vite configuration in system Chrome, with no mocked responses and no note mutation. It displayed both receipts as `Verified applied` / authorized and `Verified no change` / captured, showed the configured provider Test Mode source, displayed captured provider state, excluded benchmark content and showed no human notes. The dedicated database and account/source scope were preserved.
+
+The explicit F11 provider-delivery, reconciliation, persisted-state and evidence-view requirements are evidenced by this run. The tracked automated tests remain the evidence for invalid signatures, duplicate/conflict delivery, same-entity concurrency, rollback, lease/retry/exhaustion, lost-response, restart/recreation and delayed/out-of-order non-regression. A separate real provider failure pattern or another payment is optional and was not attempted. Browser callback success is not substituted for webhook delivery; the captured claim is based on the persisted provider `payment.captured` event and reconciled entity state. Phase 4 remains open pending independent review.

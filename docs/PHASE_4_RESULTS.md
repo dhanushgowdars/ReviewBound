@@ -3,7 +3,30 @@
 **Task:** P4-T9
 **Date:** 3 December 2026
 **Candidate:** `469872e65eb6ec9e223e40ed4c943a92cbddcd66`
-**Verdict:** **FRESH-CHECKOUT FUNCTIONAL GATES PASSED; F10 COMPLETE; F11 UNVERIFIED; PHASE 4 PARTIAL** — the ordinary durability subgate and separate fresh-checkout backend/frontend/browser runs passed. Their separate execution is the recorded evidence; the specification does not require an uninterrupted combined invocation.
+**Verdict:** **FRESH-CHECKOUT FUNCTIONAL GATES PASSED; F10 COMPLETE; F11 REAL DELIVERY VERIFIED WITH TRACKED RESILIENCE EVIDENCE; PHASE 4 PARTIAL PENDING REVIEW** — the ordinary durability subgate and separate fresh-checkout backend/frontend/browser runs passed. The current F11 provider run and real-receipt evidence-view check are recorded below. Their separate execution is the recorded evidence; the specification does not require an uninterrupted combined invocation.
+
+## F11 requirement-to-evidence mapping — 3 December 2026
+
+| Explicit requirement | Evidence | Result |
+| --- | --- | --- |
+| Server `provider_test_mode` configuration and matching account scope | Process-local Test Mode configuration; stored account fingerprint matched the configured fingerprint; dedicated database only | Pass |
+| Owner-authorized dashboard endpoint/event configuration | Owner-supplied screenshot evidence: Test Mode selected; `https://witch-benefit-passes-anthony.trycloudflare.com/webhooks/razorpay`; Enabled; `payment.authorized`, `payment.captured`, `payment.failed`; observed 3 December 2026. This is not API inspection. | Pass |
+| One minimal Test Mode order and simulated payment | One HTTP 200 order response for 100 paise INR; owner completed one Checkout attempt; no second order | Pass |
+| Provider delivery, event identity and order/payment correlation | Two persisted signed receipts: `payment.authorized` and `payment.captured`, correlated to the created order/payment | Pass |
+| Reconcile to current provider state when available | One tracked `reconcile_test_mode_events --limit 2` invocation: two read-only payment fetches; one `applied`, one `evaluated_no_change`, zero failures; final entity state captured | Pass |
+| Persisted processing/audit evidence | Two `receipt_received/signature_valid` audits plus `provider_snapshot_applied` and `non_regressing_state`; receipt attempts are 1 with no errors | Pass |
+| Separate Test Mode evidence view | Real database-backed API/Vite/Chrome check displayed both receipts, authorized/captured states, provider Test Mode labeling, captured entity state and no benchmark content; no mocks or notes | Pass |
+| Local resilience clauses | Existing tracked automated tests cover invalid signature, duplicate/conflict, concurrency, rollback, lease/retry/exhaustion, lost response, restart/recreation and delayed/out-of-order non-regression | Pass via automated evidence |
+
+These are the explicit contract requirements; a separate real provider failure pattern or an additional real payment is not required and was not attempted. Browser Checkout callback success remains distinct from webhook evidence; capture is claimed only from the persisted `payment.captured` event and reconciled captured state. F11 evidence is complete for the recorded attempt, but Phase 4 remains open pending independent review.
+
+## Owner-supplied dashboard evidence
+
+The owner supplied screenshot evidence observed 3 December 2026 showing Razorpay Test Mode selected, the exact dedicated webhook URL `https://witch-benefit-passes-anthony.trycloudflare.com/webhooks/razorpay`, status Enabled, and the selected events `payment.authorized`, `payment.captured` and `payment.failed`. This is owner-supplied screenshot evidence, not an API inspection. No secret, signature, customer contact data or full raw payload is recorded.
+
+## Current real-receipt evidence view
+
+The existing tracked API and Vite proxy were launched with process-local configuration for `reviewbound_f11_provider_20261203`; no source or frontend changes were made. Existing Chrome, without mocked responses, displayed two real receipts: `Verified applied` / authorized and `Verified no change` / captured. The view displayed the configured provider Test Mode notice, the captured provider state, and no benchmark/replay content. Both details reported no human notes, and no note route was called. This verifies the separate evidence view against the real receipts and preserves the database/account/source scope.
 
 ## Fresh-checkout validation — 3 December 2026
 
@@ -16,7 +39,7 @@ Fresh checkout: `D:\NEW VOLUME\INTERNSHIP PREP\RAZORPAY\ReviewBound-P4T9-Fresh-4
 - Release raw SHA-256 remained `11c65905a087894386168fd78011f0a8145631a611f2bd55eed676cd9b155652`; canonical digest remained `3d982c3b1886e1c70f190086bf61c910a676f5634af07780da70e90d5538d0d2`. `git diff --check` passed.
 - Preserved browser success evidence is in the local 3 December session records under `C:\Users\DHANUSH R S\.codex\sessions\2026\12\03`; no screenshots, traces or Playwright result directories are claimed. The durability records remain under `D:\NEW VOLUME\INTERNSHIP PREP\RAZORPAY\ReviewBound-P4T9-Durability-20261203`.
 
-This is a clean candidate checkout using an owner-supplied ignored artifact bundle and prepared dependencies; it is not a public-Git clone reproducibility claim, full model reproducibility claim, or dependency installation from scratch. The separate fresh-checkout runs collectively provide the recorded frontend, backend, PostgreSQL and browser evidence required by P4-T9. F11 remains unverified because persisted real Razorpay Test Mode delivery evidence is unavailable; Phase 4 cannot close until actual provider delivery and its local resilience evidence are established.
+This is a clean candidate checkout using an owner-supplied ignored artifact bundle and prepared dependencies; it is not a public-Git clone reproducibility claim, full model reproducibility claim, or dependency installation from scratch. The separate fresh-checkout runs collectively provide the recorded frontend, backend, PostgreSQL and browser evidence required by P4-T9. At the time of this fresh-checkout record, F11 was unverified; the current provider and evidence-view record is documented above and Phase 4 remains open pending review.
 
 ## Authorized ordinary durability verification — 3 December 2026
 
@@ -66,13 +89,13 @@ Commands and captured results:
 - The earlier pre-incident observations remain recorded separately: backend **183/183** and combined browser **7/7**. They were not a single clean-checkout run and do not replace the corrected evidence above.
 - `git diff --check` — passed before cleanup.
 
-P4-T4 is the only recorded provider exercise, but its persisted receipt database was unavailable during this closure review; its real-delivery status is therefore **unverified** for this gate. P4-T9 used only local fixtures and made no Razorpay request. The disposable P4-T9 databases and detached worktree were removed; no P4-T9 database remains.
+The earlier P4-T4 provider exercise remains historical and separate. The current F11 provider exercise and dedicated database evidence are documented above; the disposable P4-T9 databases and detached worktree were removed, while the dedicated F11 database remains preserved.
 
 ## Gate disposition
 
-F10 and the controlled reconstruction are complete. The ignored artifact tree was verified from the fresh checkout without junctions, and the separate backend/frontend/browser gates are recorded above. F11 provider delivery remains unverified, so Phase 4 is partial and remains open.
+F10 and the controlled reconstruction are complete. The ignored artifact tree was verified from the fresh checkout without junctions, and the separate backend/frontend/browser gates are recorded above. F11 real delivery, reconciliation and evidence-view checks are recorded above; Phase 4 remains partial and open pending independent review.
 
-The fresh-checkout durability and functional checks passed as recorded above. The actual next action is Razorpay Test Mode readiness verification followed by one owner-authorized real provider delivery, persisted receipt correlation and local resilience evidence; no provider operation has yet been performed in this checkpoint.
+The fresh-checkout durability and functional checks passed as recorded above. The current next action is independent review of the F11 requirement mapping and then the Phase 4 gate decision; no M2 work is authorized before that review.
 
 ## P4-T9 reconstruction integration A
 
@@ -106,8 +129,8 @@ database in the corrected backend gate.
 The ordinary durability subgate and separate fresh-checkout frontend, backend,
 PostgreSQL and browser runs pass as recorded evidence. Historical byte-level
 identities are not rewritten or described as reconstructed byte matches. F11
-provider delivery remains unverified, so the complete P4-T9/Phase 4 closure is
-not claimed.
+provider delivery and reconciliation are now recorded, so complete P4-T9/Phase 4
+closure remains pending independent review rather than being claimed here.
 
 ## Durability proposal — not executed in P4-T9 review corrections
 
