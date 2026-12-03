@@ -1,0 +1,125 @@
+# Phase 4 integration verification and gate
+
+**Task:** P4-T9
+**Date:** 3 December 2026
+**Candidate:** `469872e65eb6ec9e223e40ed4c943a92cbddcd66`
+**Verdict:** **FRESH-CHECKOUT FUNCTIONAL GATES PASSED; F10 COMPLETE; F11 UNVERIFIED; PHASE 4 PARTIAL** — the ordinary durability subgate and separate fresh-checkout backend/frontend/browser runs passed. Their separate execution is the recorded evidence; the specification does not require an uninterrupted combined invocation.
+
+## Fresh-checkout validation — 3 December 2026
+
+Fresh checkout: `D:\NEW VOLUME\INTERNSHIP PREP\RAZORPAY\ReviewBound-P4T9-Fresh-469872e`. It was checked out at candidate `469872e65eb6ec9e223e40ed4c943a92cbddcd66`; tracked source remained clean and its explicitly preserved untracked `release.json` remained in place.
+
+- Backend command shape: `.venv\Scripts\python.exe -u -m unittest discover -s tests -v`, with the runtime-only inherited-temp launcher recovered from the four 3 December session logs. The launcher uses the four-value `tempfile._sanitize_params` unpack (`prefix, suffix, directory, output_type`) and `os.mkdir(path, 0o777)`. Result: **195/195 passed, 0 failures, 0 errors, 0 skips, 88.362 seconds**.
+- Stateful browser commands: `npm run test:e2e -- tests/decision_reveal.spec.ts` — **4/4 passed, 8.8 seconds**; `npm run test:e2e -- tests/missed_cases.spec.ts` — **2/2 passed, 3.2 seconds**. Earlier fresh-checkout typecheck, Vitest, Vite build and intercepted Policy Lab/Test Mode browser gates were already passed and were not rerun.
+- Isolated browser targets: P3-T7 database `reviewbound_p4t9_469_browser_t7_r3`, replay `2a90b9ee-c2d5-5979-a635-f9eab7be8944`, cursor 100 with zero initial decisions/reveals; P3-T8 database `reviewbound_p4t9_469_browser_t8`, replay `13b449dd-9b4c-5697-b4e8-aff64903a15d`, six events at cursor 6 with three decisions and three reveals. Both used reconstructed browser provenance mode.
+- Reconstructed provenance used the frozen model SHA-256 `0d1a1f6a5db266b2b49d6fc7611a32bf6516c0a6d0c30a579976f2de0bf61234` and reconstructed preprocessor SHA-256 `e093cf2bd4ca0fdbac256d83928f58660438836e9ad94b9e81f7a3dbbbb92cce`; these are not historical preprocessor bytes.
+- Release raw SHA-256 remained `11c65905a087894386168fd78011f0a8145631a611f2bd55eed676cd9b155652`; canonical digest remained `3d982c3b1886e1c70f190086bf61c910a676f5634af07780da70e90d5538d0d2`. `git diff --check` passed.
+- Preserved browser success evidence is in the local 3 December session records under `C:\Users\DHANUSH R S\.codex\sessions\2026\12\03`; no screenshots, traces or Playwright result directories are claimed. The durability records remain under `D:\NEW VOLUME\INTERNSHIP PREP\RAZORPAY\ReviewBound-P4T9-Durability-20261203`.
+
+This is a clean candidate checkout using an owner-supplied ignored artifact bundle and prepared dependencies; it is not a public-Git clone reproducibility claim, full model reproducibility claim, or dependency installation from scratch. The separate fresh-checkout runs collectively provide the recorded frontend, backend, PostgreSQL and browser evidence required by P4-T9. F11 remains unverified because persisted real Razorpay Test Mode delivery evidence is unavailable; Phase 4 cannot close until actual provider delivery and its local resilience evidence are established.
+
+## Authorized ordinary durability verification — 3 December 2026
+
+Verification root: `D:\NEW VOLUME\INTERNSHIP PREP\RAZORPAY\ReviewBound-P4T9-Durability-20261203`. It was absent before execution and was created once; all 206 entries beneath it were checked for reparse-point/link attributes and none were found. No old temporary directory was traversed. The primary repository was not staged, reset, cleaned, or overwritten.
+
+- `source/` contains 140 files: all Git-tracked paths with current working-tree contents plus the five explicitly documented P4-T9 files. `source-manifest.json` records relative path, size and SHA-256; manifest SHA-256 is `09afba1b375318430fc752540a5af67f85d13bd20f9a6712d8fefc1eb4f2878c`.
+- `bundle/release.json` is the only copied release input. Primary and bundle raw SHA-256 both equal `11c65905a087894386168fd78011f0a8145631a611f2bd55eed676cd9b155652`; `artifact_digest` equals `3d982c3b1886e1c70f190086bf61c910a676f5634af07780da70e90d5538d0d2`. `bundle/manifest.json` records this identity and publication remains unauthorized.
+- From `source/`, `REVIEWBOUND_POLICY_LAB_RELEASE_PATH` was set to the absolute bundle path. The existing primary `.venv` interpreter and installed dependencies were reused; no installation occurred. Imported `api` and `api.main` resolved under `source/`. No model files or raw dataset files were present in the snapshot.
+- The tracked in-process API request helper retrieved `GET /evaluations/p4-t6-development-validation-v1` with status 200 and submitted one valid `POST /policies/simulate` with status 200. Release identity, schema, canonical digest, exact scenario value `49087.030`, and assumption-based limitation fields matched. Runtime exit code was 0 and duration was 6,368 ms. The record is `runtime-verification.json` (SHA-256 `3649c5063fda552d2f359e6037903a1d998a35cebd6aa759e834c455b5256d49`). No database, provider, model pipeline or builder operation occurred.
+- Final rechecks passed: source manifest hashes, primary/bundle release hashes, reparse scan, and `git diff --check`. Primary Git status remained the pre-existing dirty candidate.
+
+This is a local ordinary-snapshot portability check using an existing environment and supplied ignored release, not a fresh clone, dependency installation, public-Git reproducibility test, full model reproducibility test, PostgreSQL/browser clean-checkout run, or public release publication.
+
+## Boundary and incident
+
+The clean-checkout functional gate completed without final-test access, model fitting, tuning, calibration, policy changes, provider/account calls, payment actions or ReclaimRail access. Policy Lab results remained retrospective development-validation evidence; simulation values remained assumption-based dataset-USD scenarios rather than observed losses or savings.
+
+During cleanup, the detached worktree contained Windows junctions to the primary worktree's ignored `.venv`, `artifacts`, `data/raw` and `web/node_modules` directories. Removing that worktree traversed those junctions and deleted their target contents. Tracked files were not affected.
+
+Recovery restored:
+
+- `data/raw/train_transaction.csv` and `data/raw/train_identity.csv` from separate local copies, with their expected SHA-256 hashes;
+- `.venv` from `requirements.txt`;
+- `web/node_modules` from `package-lock.json`.
+
+The deletion was a historical incident caused by junction-backed cleanup. The controlled reconstruction has since restored the approved reconstructed model, preprocessor, upstream artifacts and release without retraining. Historical and reconstructed identities remain separate; the reconstructed files are not claimed to be historical byte matches. The fresh-checkout validation recorded above supersedes the earlier pending-final-clean-checkout status.
+
+## Functional evidence captured before the incident
+
+The detached clean candidate used two isolated PostgreSQL databases, `reviewbound_p4_t9_acceptance` and `reviewbound_p4_t9_destructive`. Migrations `0001` through `0004` applied in order. A validation-only days-102–103 smoke replay sealed 6,267 events, advanced through the real service to cursor 3,168, and supported browser decision/reveal/recovery checks. Existing replay cursors remained unchanged.
+
+Before cleanup, the immutable builder ran twice and returned canonical digest `5dab9b3dd0001f6406dff81feb03aff09e3f6d02c255f6258810ab39a8d9afd9`; the raw release SHA-256 was `395d8ddc48c7856a72ce13c8b3ad773f51662631d6f521703fbb94be33c030d1`. The release had 8 cells, 4 comparisons and 6 marginals, with equal reviewed totals of 562 / 1,143 / 2,299 / 5,773 for both approved rankers. Prohibited-field, amount and confusion reconciliation scans passed. These observations cannot replace the required post-cleanup file-integrity check because the files are now absent.
+
+The new cross-feature integration test exercised the real P4-T7 API against the canonical release, checked approved rankers/capacities/counts and unknown-release failure, reconciled exact Decimal scenario terms, and compared database snapshots to prove evaluation and simulation did not mutate replay, workflow, audit or Test Mode state.
+
+Commands and captured results:
+
+- `.venv\Scripts\python.exe -u -m unittest discover -s tests -v` — **195/195 passed; no skips**, using the corrected inherited-permission temporary-directory launcher and isolated PostgreSQL databases. This was a prepared-environment run, not a clean-checkout run.
+- `.venv\Scripts\python.exe -m compileall -q api core pipeline tests` — passed.
+- `npm run typecheck` — passed.
+- `npm test -- --run` — **57/57 passed across 6 files**, using the thread worker pool.
+- `npm run build` — passed; 25 modules transformed.
+- `npm run test:e2e -- tests/decision_reveal.spec.ts` — **4/4 passed** against its prepared Investigator fixture.
+- `npm run test:e2e -- missed_cases.spec.ts` — **2/2 passed** against its separate prepared missed-case fixture.
+- `npm run test:e2e -- tests/policy_lab.spec.ts` — **2/2 passed** against local validation fixtures.
+- `npm run test:e2e -- tests/test_mode.spec.ts` — **1/1 passed** against the separate local Test Mode fixture.
+- The earlier pre-incident observations remain recorded separately: backend **183/183** and combined browser **7/7**. They were not a single clean-checkout run and do not replace the corrected evidence above.
+- `git diff --check` — passed before cleanup.
+
+P4-T4 is the only recorded provider exercise, but its persisted receipt database was unavailable during this closure review; its real-delivery status is therefore **unverified** for this gate. P4-T9 used only local fixtures and made no Razorpay request. The disposable P4-T9 databases and detached worktree were removed; no P4-T9 database remains.
+
+## Gate disposition
+
+F10 and the controlled reconstruction are complete. The ignored artifact tree was verified from the fresh checkout without junctions, and the separate backend/frontend/browser gates are recorded above. F11 provider delivery remains unverified, so Phase 4 is partial and remains open.
+
+The fresh-checkout durability and functional checks passed as recorded above. The actual next action is Razorpay Test Mode readiness verification followed by one owner-authorized real provider delivery, persisted receipt correlation and local resilience evidence; no provider operation has yet been performed in this checkpoint.
+
+## P4-T9 reconstruction integration A
+
+The approved controlled reconstruction has been integrated into the primary
+checkout. Eight upstream files were copied from the isolated reconstruction
+checkout into previously absent primary artifact paths, each with immediate
+size and SHA-256 verification. The P4-T6 release was generated once with the
+explicit reconstruction mode.
+
+Reconstructed release identity:
+
+- raw SHA-256: `11c65905a087894386168fd78011f0a8145631a611f2bd55eed676cd9b155652`
+- canonical artifact digest: `3d982c3b1886e1c70f190086bf61c910a676f5634af07780da70e90d5538d0d2`
+
+Historical release identity remains preserved separately:
+
+- raw SHA-256: `395d8ddc48c7856a72ce13c8b3ad773f51662631d6f521703fbb94be33c030d1`
+- canonical artifact digest: `5dab9b3dd0001f6406dff81feb03aff09e3f6d02c255f6258810ab39a8d9afd9`
+
+The release contains 8 cells, 4 comparisons and 6 marginals for 39 complete
+days and 115,790 eligible rows. The exact model and reconstructed preprocessor
+hashes are stored in release provenance. The selected-score digest is **not** a
+`release.json` field: it is the reconstruction compatibility constant and is
+independently recomputed from the reconstructed validation IDs and LightGBM
+scores by `pipeline/build_policy_lab.py:_digest_scores`; the checkpoint semantic
+digest is independently recomputed by `checkpoint_semantic_digest`. Focused
+reconstruction and Policy Lab API checks passed 23 tests. The focused
+database-backed Phase 4 integration test was run against an isolated synthetic
+database in the corrected backend gate.
+
+The ordinary durability subgate and separate fresh-checkout frontend, backend,
+PostgreSQL and browser runs pass as recorded evidence. Historical byte-level
+identities are not rewritten or described as reconstructed byte matches. F11
+provider delivery remains unverified, so the complete P4-T9/Phase 4 closure is
+not claimed.
+
+## Durability proposal — not executed in P4-T9 review corrections
+
+The model, upstream artifacts and release are ignored local files, so a fresh
+Git checkout can verify tracked code, schemas, tests and documentation but
+cannot independently load the release without an external artifact bundle.
+The proposed mechanism is a clean checkout in a new ordinary directory with no
+junctions, followed by an owner-supplied read-only reconstructed artifact bundle
+whose manifest carries every expected SHA-256. The test would copy or mount
+that bundle only outside the repository, verify hashes before starting the
+application, set the release path explicitly, and run the existing release/API
+and browser checks against isolated databases. The judge-facing UI would load
+the verified `artifacts/p4_t6_policy_lab/release.json` supplied by that bundle;
+Git would provide the application and test code, not the private model/data.
+No checkout, copy, bundle creation or durability test was performed in this earlier proposal section; the executed fresh-checkout evidence is recorded at the top of this file.
