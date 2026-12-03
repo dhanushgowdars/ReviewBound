@@ -21,6 +21,15 @@ class DecisionAction(StrEnum):
     ESCALATE = "escalate"
 
 
+class TestModeProcessingState(StrEnum):
+    RECEIVED = "received"
+    PROCESSING = "processing"
+    APPLIED = "applied"
+    EVALUATED_NO_CHANGE = "evaluated_no_change"
+    UNRESOLVED_RETRYABLE = "unresolved_retryable"
+    UNRESOLVED_TERMINAL = "unresolved_terminal"
+
+
 @dataclass(frozen=True)
 class MigrationResult:
     version: str

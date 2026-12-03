@@ -216,6 +216,7 @@ class Phase3SchemaTests(TestCase):
                 ("0001", "investigator_workflow", "already_applied"),
                 ("0002", "replay_snapshot_integrity", "already_applied"),
                 ("0003", "model_explanations", "already_applied"),
+                ("0004", "test_mode_webhooks", "already_applied"),
             ],
         )
         with connect(DATABASE_URL) as connection:
@@ -231,6 +232,7 @@ class Phase3SchemaTests(TestCase):
                 ("0001", "investigator_workflow"),
                 ("0002", "replay_snapshot_integrity"),
                 ("0003", "model_explanations"),
+                ("0004", "test_mode_webhooks"),
             ],
         )
         self.assertTrue(all(len(row[2]) == 64 for row in rows))
@@ -300,7 +302,7 @@ class Phase3SchemaTests(TestCase):
             )
         migrations = list(discover_migrations())
         self.assertEqual(
-            [migration.version for migration in migrations], ["0001", "0002", "0003"]
+            [migration.version for migration in migrations], ["0001", "0002", "0003", "0004"]
         )
         with connect(DESTRUCTIVE_DATABASE_URL, autocommit=True) as connection:
             connection.execute("DROP SCHEMA public CASCADE")

@@ -7,8 +7,93 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from fractions import Fraction
+import math
 
 from core.review_policy import _integer
+
+
+def _amount_values(amounts: Iterable[object]) -> tuple[int, int, Decimal]:
+    known_count = 0
+    missing_count = 0
+    known_sum = Decimal(0)
+    for value in amounts:
+        if value is None or value == "":
+            missing_count += 1
+            continue
+        if isinstance(value, bool):
+            raise ValueError("TransactionAmt must be finite or missing")
+        try:
+            number = float(value)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("TransactionAmt must be finite or missing") from exc
+        if not math.isfinite(number):
+            raise ValueError("TransactionAmt must be finite or missing")
+        known_count += 1
+        known_sum += Decimal(str(value))
+    return known_count, missing_count, known_sum
+
+
+def _amount_summary(amounts: Iterable[object]) -> dict[str, int | float]:
+    known_count, missing_count, known_sum = _amount_values(amounts)
+    return {
+        "known_count": known_count,
+        "missing_count": missing_count,
+        "known_amount_sum_dataset_usd": float(known_sum),
+    }
+
+
+def evaluate_amount_coverage(
+    selected_ids: Iterable[object],
+    cohort_rows: Iterable[Mapping[str, object]],
+    evaluation_labels: Iterable[Mapping[str, object]],
+) -> dict[str, dict[str, int | float]]:
+    """Aggregate authorized dataset-USD coverage without exposing membership."""
+    rows = list(cohort_rows)
+    labels_input = list(evaluation_labels)
+    selected = _unique_ids(selected_ids, "selected_ids")
+    amounts: dict[int, object] = {}
+    for row in rows:
+        if not isinstance(row, Mapping) or not {"TransactionID", "TransactionAmt"} <= row.keys():
+            raise ValueError("cohort rows require TransactionID and TransactionAmt")
+        identifier = _integer(row["TransactionID"], "TransactionID")
+        if identifier in amounts:
+            raise ValueError("TransactionID must be unique across the cohort")
+        amounts[identifier] = row["TransactionAmt"]
+    metrics = evaluate_selection(selected, amounts, labels_input)
+    label_map = {
+        _integer(row["TransactionID"], "label TransactionID"): int(row["isFraud"])
+        for row in labels_input
+    }
+    positives = {identifier for identifier, label in label_map.items() if label == 1}
+    found = selected & positives
+    missed = positives - selected
+    unnecessary = selected - positives
+    category_ids = {
+        "cohort_positives": positives, "found_positives": found,
+        "missed_positives": missed, "unnecessary_reviews": unnecessary,
+    }
+    exact = {
+        category: _amount_values(amounts[i] for i in identifiers)
+        for category, identifiers in category_ids.items()
+    }
+    result = {
+        category: {
+            "known_count": values[0], "missing_count": values[1],
+            "known_amount_sum_dataset_usd": float(values[2]),
+        }
+        for category, values in exact.items()
+    }
+    for index in range(3):
+        expected = exact["found_positives"][index] + exact["missed_positives"][index]
+        if exact["cohort_positives"][index] != expected:
+            raise ValueError("positive amount coverage does not reconcile")
+    if metrics.tp != result["found_positives"]["known_count"] + result["found_positives"]["missing_count"]:
+        raise ValueError("found-positive amount counts do not reconcile")
+    if metrics.fn != result["missed_positives"]["known_count"] + result["missed_positives"]["missing_count"]:
+        raise ValueError("missed-positive amount counts do not reconcile")
+    if metrics.fp != result["unnecessary_reviews"]["known_count"] + result["unnecessary_reviews"]["missing_count"]:
+        raise ValueError("unnecessary-review amount counts do not reconcile")
+    return result
 
 
 @dataclass(frozen=True)

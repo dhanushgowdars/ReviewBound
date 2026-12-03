@@ -3,6 +3,8 @@ import * as api from "./api";
 import CasePanel from "./components/CasePanel";
 import MissedCases from "./components/MissedCases";
 import ReplayQueue from "./components/ReplayQueue";
+import TestModeView from "./components/TestModeView";
+import PolicyLab from "./components/PolicyLab";
 import type { CaseItem, CasePage, DecisionAction, MissedCasePage, Replay, WorkflowState } from "./types";
 
 const PAGE_SIZE = 10;
@@ -15,6 +17,7 @@ const emptyWorkflow = (replayId: string, recommendationId: string): WorkflowStat
 });
 
 export default function App() {
+  const [workspace, setWorkspace] = useState<"replay" | "policy-lab" | "test-mode">("replay");
   const [replayInput, setReplayInput] = useState(() => localStorage.getItem("reviewbound.replayId") ?? "");
   const [replay, setReplay] = useState<Replay | null>(null);
   const [replayLoading, setReplayLoading] = useState(false);
@@ -373,12 +376,29 @@ export default function App() {
     setSelectedId(null); setSelectedCase(null); setCaseLoading(false); setCaseError(null); setOffset(nextOffset);
   };
 
+  const switchWorkspace = (next: "replay" | "policy-lab" | "test-mode") => {
+    if (next === workspace) return;
+    setWorkspace(next);
+  };
+
+  const workspaceLabel = workspace === "replay" ? "Investigator workspace"
+    : workspace === "policy-lab" ? "Policy Lab workspace" : "Test Mode workspace";
+  const workspaceContext = workspace === "replay" ? "IEEE-CIS historical replay · uncalibrated risk score"
+    : workspace === "policy-lab" ? "Fixed development-validation · measured ≠ assumed"
+    : "Trusted scoped evidence";
+
   return (
     <div className="app-shell">
       <header className="topbar">
-        <div><span className="brand-mark">RB</span><div><strong>ReviewBound</strong><span>Investigator workspace</span></div></div>
-        <span className="topbar-context">IEEE-CIS historical replay · uncalibrated risk score</span>
+        <div><span className="brand-mark">RB</span><div><strong>ReviewBound</strong><span>{workspaceLabel}</span></div></div>
+        <nav className="workspace-switch" aria-label="Workspace">
+          <button type="button" aria-pressed={workspace === "replay"} onClick={() => switchWorkspace("replay")}>Investigator replay</button>
+          <button type="button" aria-pressed={workspace === "policy-lab"} onClick={() => switchWorkspace("policy-lab")}>Policy Lab</button>
+          <button type="button" aria-pressed={workspace === "test-mode"} onClick={() => switchWorkspace("test-mode")}>Test Mode evidence</button>
+        </nav>
+        <span className="topbar-context">{workspaceContext}</span>
       </header>
+      {workspace === "test-mode" ? <TestModeView /> : workspace === "policy-lab" ? <PolicyLab /> : <>
       <section className="replay-reference" aria-labelledby="reference-title">
         <div><p className="eyebrow">Durable local workflow</p><h1 id="reference-title">Open a prepared replay</h1></div>
         <form onSubmit={openReplay}>
@@ -416,6 +436,7 @@ export default function App() {
         </section>}
         </>
       )}
+      </>}
     </div>
   );
 }
