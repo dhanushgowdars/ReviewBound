@@ -1,7 +1,7 @@
 # Phase 4 Policy Lab development-validation analysis
 
-**Task:** P4-T6  
-**Decision boundary:** D-009 Choice A  
+**Task:** P4-T6
+**Decision boundary:** D-009 Choice A
 **Result kind:** development-validation analysis — never final performance
 
 ## Fixed scope
