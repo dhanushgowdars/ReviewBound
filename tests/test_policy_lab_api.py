@@ -73,7 +73,7 @@ class PolicyLabApiTests(unittest.TestCase):
         pass
 
     def test_immutable_release_is_exact_and_deterministic(self):
-        expected = json.loads(ARTIFACT.read_text())
+        expected = json.loads(self.release_path.read_text())
         first = request(self.app, "GET", f"/evaluations/{RELEASE_ID}")
         second = request(self.app, "GET", f"/evaluations/{RELEASE_ID}")
         self.assertEqual((200, expected), first)
@@ -108,7 +108,7 @@ class PolicyLabApiTests(unittest.TestCase):
         )
 
     def test_reconstructed_provenance_mutation_fails_closed(self):
-        release = json.loads(ARTIFACT.read_text(encoding="utf-8"))
+        release = json.loads(self.release_path.read_text(encoding="utf-8"))
         release["provenance"]["preprocessor_sha256"] = "0" * 64
         with patch.object(Path, "read_text", return_value=json.dumps(release)):
             with self.assertRaises(PolicyLabUnavailable):
