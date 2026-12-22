@@ -31,6 +31,8 @@ function deferred<T>() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(api.getTestModeEvidence).mockImplementation((id) =>
+    Promise.resolve(detail(item(id, id === "one" ? "verified_applied" : "pending"))));
   vi.mocked(api.listTestModeEvidence).mockResolvedValue({
     total: 3, limit: 25, offset: 0,
     items: [item("one", "verified_applied"), item("two", "pending"), item("three", "unresolved")],
@@ -42,9 +44,9 @@ describe("Test Mode evidence workspace", () => {
   it("separates fixture provenance and renders verified, pending and unresolved states", async () => {
     render(<TestModeView />);
     expect(await screen.findByText(/trusted local fixture — not provider delivery/i)).toBeInTheDocument();
-    expect(screen.getByText("Verified applied")).toBeInTheDocument();
-    expect(screen.getByText("Pending")).toBeInTheDocument();
-    expect(screen.getByText("Unresolved")).toBeInTheDocument();
+    expect(screen.getAllByText("Verified applied").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Pending").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Unresolved").length).toBeGreaterThan(0);
     expect(screen.queryByText(/risk score|fraud|precision|recall|label|capture|refund|hold|fulfil/i)).not.toBeInTheDocument();
   });
 
@@ -54,11 +56,11 @@ describe("Test Mode evidence workspace", () => {
       id === "one" ? first.promise : Promise.resolve(detail(item("two", "pending"))));
     const user = userEvent.setup();
     render(<TestModeView />);
-    await user.click(await screen.findByRole("button", { name: /payment:one/i }));
-    await user.click(screen.getByRole("button", { name: /payment:two/i }));
-    await screen.findByText(/evidence detail: payment:two/i);
+    await user.click(await screen.findByRole("button", { name: /payment.authorized receipt 1/i }));
+    await user.click(screen.getByRole("button", { name: /payment.authorized receipt 2/i }));
+    await waitFor(() => expect(screen.getByTestId("selected-evidence-detail")).toHaveAttribute("data-receipt-id", "two"));
     first.resolve(detail(item("one", "verified_applied")));
-    await waitFor(() => expect(screen.queryByText(/evidence detail: payment:one/i)).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId("selected-evidence-detail")).toHaveAttribute("data-receipt-id", "two"));
   });
 
   it("retries an uncertain note with the identical body and idempotency key", async () => {
@@ -69,7 +71,7 @@ describe("Test Mode evidence workspace", () => {
         audit_event_id: 7, audit_recorded_at: "now", exact_retry: true });
     const user = userEvent.setup();
     render(<TestModeView />);
-    await user.click(await screen.findByRole("button", { name: /payment:one/i }));
+    await user.click(await screen.findByRole("button", { name: /payment.authorized receipt 1/i }));
     await user.type(await screen.findByLabelText(/append human note/i), "checked");
     await user.click(screen.getByRole("button", { name: /append note/i }));
     expect(await screen.findByText(/note result is unknown/i)).toBeInTheDocument();
@@ -91,22 +93,21 @@ describe("Test Mode evidence workspace", () => {
     const user = userEvent.setup();
     render(<TestModeView />);
 
-    await user.click(await screen.findByRole("button", { name: /payment:one/i }));
-    await screen.findByText(/evidence detail: payment:one/i);
+    await user.click(await screen.findByRole("button", { name: /payment.authorized receipt 1/i }));
+    await waitFor(() => expect(screen.getByTestId("selected-evidence-detail")).toHaveAttribute("data-receipt-id", "one"));
     await user.type(screen.getByLabelText(/append human note/i), "note for A");
     await user.click(screen.getByRole("button", { name: /append note/i }));
 
-    await user.click(screen.getByRole("button", { name: /payment:two/i }));
-    await screen.findByText(/evidence detail: payment:two/i);
+    await user.click(screen.getByRole("button", { name: /payment.authorized receipt 2/i }));
+    await waitFor(() => expect(screen.getByTestId("selected-evidence-detail")).toHaveAttribute("data-receipt-id", "two"));
     await user.clear(screen.getByLabelText(/append human note/i));
     await user.type(screen.getByLabelText(/append human note/i), "note for B");
     noteResponse.resolve({ note_id: "note-a", note_text: "note for A", created_at: "now",
       audit_event_id: 8, audit_recorded_at: "now", exact_retry: false });
 
-    await waitFor(() => expect(screen.getByText(/evidence detail: payment:two/i)).toBeInTheDocument());
-    expect(screen.queryByText(/evidence detail: payment:one/i)).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId("selected-evidence-detail")).toHaveAttribute("data-receipt-id", "two"));
     expect(screen.getByLabelText(/append human note/i)).toHaveValue("note for B");
-    expect(api.getTestModeEvidence).toHaveBeenCalledTimes(2);
+    expect(api.getTestModeEvidence).toHaveBeenCalledTimes(3);
     expect(api.getTestModeEvidence).toHaveBeenLastCalledWith("two", expect.any(AbortSignal));
   });
 
@@ -128,7 +129,7 @@ describe("Test Mode evidence workspace", () => {
     render(<TestModeView />);
     expect((await screen.findAllByText(/configured provider test mode source/i)).length).toBeGreaterThan(0);
     expect(screen.getByText(/classification alone does not prove actual provider delivery/i)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /payment:provider/i }));
+    await user.click(screen.getByRole("button", { name: /payment.authorized receipt 1/i }));
     expect((await screen.findAllByText(/configured provider test mode source/i)).length).toBeGreaterThan(0);
     expect(screen.queryByText(/provider delivery established|provider delivered/i)).not.toBeInTheDocument();
   });

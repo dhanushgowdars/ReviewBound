@@ -27,11 +27,14 @@ test("keeps Test Mode evidence separate and appends an idempotent human note", a
     }) });
   });
   await page.goto("http://127.0.0.1:4173");
-  await page.getByRole("button", { name: "Test Mode evidence" }).click();
+  await page.getByRole("button", { name: "Evidence" }).click();
+  await page.getByText("Source and scope").click();
   await expect(page.getByText(/trusted local fixture — not provider delivery/i)).toBeVisible();
-  await expect(page.getByText("Unresolved")).toBeVisible();
-  await page.getByRole("button", { name: /payment:fixtureabcd1234/i }).click();
+  await expect(page.getByText("Unresolved").first()).toBeVisible();
+  await page.getByRole("button", { name: /payment.authorized receipt 1/i }).click();
+  await page.getByText("Technical identifiers and audit").click();
   await expect(page.getByText("Not verified")).toBeVisible();
+  await page.getByText("Human notes", { exact: true }).click();
   await page.getByLabel("Append human note").fill("fixture reviewed");
   await page.getByRole("button", { name: "Append note" }).click();
   expect(noteKey).toBeTruthy();
