@@ -21,14 +21,14 @@ export default function OutcomePanel({
   return (
     <section className="workflow-card outcome-card" aria-labelledby="outcome-title">
       <p className="eyebrow">Restricted historical evidence</p>
-      <h3 id="outcome-title">Historical dataset outcome</h3>
+      <h3 id="outcome-title">Recorded outcome <span className="sr-only">Historical dataset outcome</span></h3>
       <p className="separation-note">
         Analyst judgment remains separate from the historical dataset outcome.
       </p>
       {historicalOutcome === null ? (
         <p className="muted">
           {decision
-            ? "The outcome remains hidden until an explicit reveal is persisted."
+            ? "Locked until you explicitly reveal and persist it."
             : "Save a decision before reveal is permitted."}
         </p>
       ) : (
@@ -48,9 +48,9 @@ export default function OutcomePanel({
           Retry exact reveal request
         </button>
       ) : (
-        <button type="button" className="primary" onClick={onReveal}
+        <button type="button" className="primary" aria-label="Reveal historical outcome" onClick={onReveal}
           disabled={!decision || busy || Boolean(reveal)}>
-          {busy ? "Persisting reveal…" : "Reveal historical outcome"}
+          {busy ? "Persisting reveal…" : "Reveal recorded outcome"}
         </button>
       ))}
     </section>

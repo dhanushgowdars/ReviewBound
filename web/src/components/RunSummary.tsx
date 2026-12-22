@@ -1,0 +1,23 @@
+import type { MissedCasePage, Replay, RunSummaryRecord } from "../types";
+
+interface Props { replay: Replay | null; summary: RunSummaryRecord | null; loading: boolean; error: string | null; missedPage: MissedCasePage | null; onContinue?: () => void; }
+const number = new Intl.NumberFormat("en-US");
+function Value({ value }: { value: number | string | null | undefined }) {
+  return <strong>{value === null || value === undefined ? "Unavailable" : typeof value === "number" ? number.format(value) : value}</strong>;
+}
+
+export default function RunSummary({ replay, summary, loading, error, missedPage, onContinue }: Props) {
+  if (!replay) return <main className="summary-page"><div className="summary-empty"><p className="eyebrow">Prepared replay required</p><h1>Run Summary</h1><p>Open a prepared historical replay in Investigations to inspect its durable operational results.</p></div></main>;
+  const cursor = summary?.playback_cursor ?? replay.playback_cursor;
+  const eventCount = summary?.expected_event_count ?? replay.expected_event_count;
+  const progress = eventCount > 0 ? Math.round((cursor / eventCount) * 100) : null;
+  return <main className="summary-page" aria-labelledby="run-summary-title">
+    <header className="summary-hero"><div><p className="eyebrow">Operational run record</p><h1 id="run-summary-title">Run Summary</h1><p>What this prepared investigation has actually saved so far.</p></div><div className="summary-hero-actions"><span className="context-badge">{replay.replay_state === "completed" ? "Completed" : "Active review"}</span>{onContinue && <button type="button" className="quiet-button" onClick={onContinue}>Continue reviewing</button>}</div></header>
+    <section className="summary-identity" aria-label="Prepared replay identity"><div><span>Prepared replay</span><strong>{replay.replay_kind}</strong></div><div><span>Declared period</span><strong>Days {replay.declared_start_day}–{replay.declared_end_day}</strong></div><div><span>Review scope</span><strong>{replay.context}</strong></div><details><summary>Technical replay identity</summary><code>{replay.replay_id}</code></details></section>
+    {loading && <p role="status">Loading saved run totals…</p>}{error && <p role="alert" className="inline-error">{error}</p>}
+    <section className="summary-metrics" aria-label="Run metrics"><article><span>Cases in released queue</span><Value value={summary?.released_cases} /></article><article><span>Playback progress</span><Value value={progress === null ? null : `${progress}%`} /></article><article><span>Decisions recorded</span><Value value={summary?.decisions_recorded} /></article><article><span>Outcomes revealed</span><Value value={summary?.outcomes_revealed} /></article></section>
+    <section className="summary-progress" aria-labelledby="durable-progress-title"><div><p className="eyebrow">Durable cursor</p><h2 id="durable-progress-title">Review progress</h2><strong>{number.format(cursor)} of {number.format(eventCount)} events persisted</strong></div><div className="progress-track" aria-label={`${progress ?? 0}% of replay events persisted`}><span style={{ width: `${progress ?? 0}%` }} /></div><p>{replay.replay_state === "completed" ? "This declared period is complete. Its historical outcome view remains separate from active decisions." : "The server-owned cursor is the source of truth and can be recovered after refresh."}</p></section>
+    <section className="summary-boundaries" aria-label="Run summary boundaries"><div><h2>Saved run state</h2><p>{summary?.completed_at ? `Completed ${summary.completed_at}` : "Completion receipt unavailable until this run is closed."} The frozen policy created this prepared queue at its declared review capacity.</p></div><div><h2>Evidence boundary</h2><p>Only values supplied by the replay APIs are shown. Global evaluation metrics and inferred accuracy do not belong in this run summary.</p></div></section>
+    {missedPage && <section className="summary-reconciliation" aria-labelledby="reconciliation-title"><p className="eyebrow">Completed-period evidence</p><h2 id="reconciliation-title">Missed-positive reconciliation</h2><dl><div><dt>Eligible scored rows</dt><dd><Value value={missedPage.reconciliation.eligible_scored_rows} /></dd></div><div><dt>Frozen selected queue</dt><dd><Value value={missedPage.reconciliation.selected_rows} /></dd></div><div><dt>Historical positives not selected</dt><dd><Value value={missedPage.reconciliation.missed_positive_rows} /></dd></div></dl><p className="helper">This reconciliation is available only after the server marks the declared replay complete.</p></section>}
+  </main>;
+}

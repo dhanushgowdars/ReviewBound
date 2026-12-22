@@ -96,6 +96,16 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("investigator queue", () => {
+  it("opens the next persisted undecided released case without advancing playback", async () => {
+    const reviewed = { ...caseItem("case-a"), decision_saved: true, outcome_revealed: true };
+    const pending = { ...caseItem("case-b", 1002), decision_saved: false, outcome_revealed: false };
+    const user = await loadWorkspace([reviewed, pending]);
+    expect(screen.getByText("Outcome revealed")).toBeInTheDocument();
+    expect(screen.getByText("Awaiting decision")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /review next released case/i }));
+    await waitFor(() => expect(api.getCase).toHaveBeenCalledWith("replay-a", "case-b", expect.any(AbortSignal)));
+    expect(api.advanceReplay).not.toHaveBeenCalled();
+  });
   it("keeps permanent labels, durable replay context and keyboard selection", async () => {
     const user = await loadWorkspace();
     expect(screen.getAllByText("IEEE-CIS historical replay").length).toBeGreaterThan(0);

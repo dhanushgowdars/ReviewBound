@@ -42,6 +42,7 @@ export default function DecisionForm({
       <section className="workflow-card decision-receipt" aria-labelledby="saved-decision-title">
         <p className="eyebrow">Server-confirmed analyst judgment</p>
         <h3 id="saved-decision-title">Saved analyst decision</h3>
+        <p className="workflow-lede">This decision is durable and can be recovered after refresh. The recorded outcome is still separate.</p>
         <dl>
           <div><dt>Action</dt><dd>{decision.action}</dd></div>
           <div><dt>Normalized reason</dt><dd>{decision.reason}</dd></div>
@@ -57,7 +58,8 @@ export default function DecisionForm({
   return (
     <section className="workflow-card" aria-labelledby="decision-title">
       <p className="eyebrow">Analyst judgment</p>
-      <h3 id="decision-title">Record a reasoned decision</h3>
+      <h3 id="decision-title">Your decision <span className="sr-only">Record a reasoned decision</span></h3>
+      <p className="workflow-lede">Choose one supported action and explain the evidence you used. The historical outcome stays hidden.</p>
       <form onSubmit={submit}>
         <fieldset disabled={locked}>
           <legend>Decision action</legend>

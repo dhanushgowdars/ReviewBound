@@ -13,6 +13,17 @@ export interface Replay {
   context: string;
 }
 
+export interface RunSummaryRecord {
+  replay_id: string;
+  replay_state: string;
+  playback_cursor: number;
+  expected_event_count: number;
+  released_cases: number;
+  decisions_recorded: number;
+  outcomes_revealed: number;
+  completed_at: string | null;
+}
+
 export interface CompletionReceipt extends Replay {
   completed_at: string;
   audit_event_id: number;
@@ -85,6 +96,8 @@ export interface CaseItem {
   explanation: ModelExplanation | null;
   provenance: Provenance;
   context: string;
+  decision_saved?: boolean;
+  outcome_revealed?: boolean;
 }
 
 export interface CasePage {

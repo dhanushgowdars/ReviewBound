@@ -26,6 +26,9 @@ export default function ReplayQueue({
   };
   const atStart = !page || page.offset === 0;
   const atEnd = !page || page.offset + page.limit >= page.total;
+  const selectedIndex = page?.items.findIndex((item) => item.recommendation_id === selectedId) ?? -1;
+  const nextCase = page?.items.slice(selectedIndex + 1).find((item) => !item.decision_saved)
+    ?? page?.items.slice(0, selectedIndex + 1).find((item) => !item.decision_saved);
 
   return (
     <aside className="replay-rail" aria-labelledby="queue-title">
@@ -49,6 +52,11 @@ export default function ReplayQueue({
         <div><p className="eyebrow">Closed-day cases</p><h3>Released queue</h3></div>
         <button type="button" className="quiet" onClick={onRefresh}>Refresh queue</button>
       </div>
+      <button type="button" className="primary review-next" disabled={!nextCase || loading}
+        onClick={() => nextCase && onSelect(nextCase.recommendation_id)}>
+        Review next released case
+      </button>
+      {page && page.items.length > 0 && !nextCase && <p className="helper">No undecided case on this page. Check another queue page or advance playback separately.</p>}
       {loading ? <div className="queue-state">Loading released queue…</div> : error ? (
         <div className="queue-state error" role="alert">{error}</div>
       ) : !page || page.items.length === 0 ? (
@@ -68,7 +76,7 @@ export default function ReplayQueue({
                   if (event.key === "ArrowUp") { event.preventDefault(); moveFocus(index, -1); }
                 }}
               >
-                <span><strong>Transaction {item.transaction_id}</strong><small>Relative day {item.relative_day} · time {item.transaction_dt.toLocaleString()}</small></span>
+                <span><strong>Transaction {item.transaction_id}</strong><small>Relative day {item.relative_day} · time {item.transaction_dt.toLocaleString()}</small><small className="queue-review-status">{item.outcome_revealed ? "Outcome revealed" : item.decision_saved ? "Decision saved" : "Awaiting decision"}</small></span>
                 <span className="queue-score"><small>rank {item.daily_rank}/{item.daily_capacity}</small><strong>{item.risk_score.toFixed(4)}</strong></span>
               </button>
             </li>

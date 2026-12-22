@@ -89,8 +89,9 @@ export default function CasePanel({
               <p>Relative time {item.transaction_dt.toLocaleString()} seconds</p>
             </div>
             <div className="score-block" aria-label="uncalibrated risk score">
-              <span>uncalibrated risk score</span>
+              <span>uncalibrated ranking signal</span>
               <strong>{item.risk_score.toFixed(6)}</strong>
+              <small>Ordering signal only</small>
             </div>
           </header>
 
@@ -100,18 +101,33 @@ export default function CasePanel({
             <div className="selection-reason"><span>Selection reason</span><strong>{item.selection_reason}</strong></div>
           </section>
 
+          <section className="case-why" aria-label="Why this case entered the queue">
+            <div><p className="eyebrow">Why this case is here</p><strong>Selected by the frozen daily review policy</strong></div>
+            <p>The score orders the fixed review budget; it does not state the recorded outcome.</p>
+          </section>
+
           <section aria-labelledby="facts-title">
             <div className="section-heading">
               <div><p className="eyebrow">Saved inputs</p><h3 id="facts-title">Permitted facts</h3></div>
               <span>{item.missing_fields.length} explicitly missing</span>
             </div>
-            <dl className="facts-grid">
-              {(Object.keys(factLabels) as (keyof PermittedFacts)[]).map((key) => (
+            <dl className="facts-grid primary-facts">
+              {(Object.keys(factLabels) as (keyof PermittedFacts)[]).slice(0, 4).map((key) => (
                 <div key={key} data-testid={`fact-${key}`} className={item.permitted_facts[key] === null ? "is-missing" : ""}>
                   <dt>{factLabels[key]}</dt><dd>{valueText(item.permitted_facts[key])}</dd>
                 </div>
               ))}
             </dl>
+            <details className="technical-disclosure additional-facts">
+              <summary>Additional permitted facts <span>({Object.keys(factLabels).length - 4})</span></summary>
+              <dl className="facts-grid">
+                {(Object.keys(factLabels) as (keyof PermittedFacts)[]).slice(4).map((key) => (
+                  <div key={key} data-testid={`fact-${key}`} className={item.permitted_facts[key] === null ? "is-missing" : ""}>
+                    <dt>{factLabels[key]}</dt><dd>{valueText(item.permitted_facts[key])}</dd>
+                  </div>
+                ))}
+              </dl>
+            </details>
           </section>
 
           <section className="version-strip" aria-label="Explanation versions">
@@ -119,7 +135,10 @@ export default function CasePanel({
             <span>Historical marker: {item.explanation_version}</span>
           </section>
           <ContributionList explanation={item.explanation} />
-          <Provenance item={item} />
+          <details className="technical-disclosure provenance-disclosure">
+            <summary>Technical provenance and frozen versions</summary>
+            <Provenance item={item} />
+          </details>
           {workflow !== undefined && (
             <section className="workflow-section" aria-label="Decision and reveal workflow">
               {workflowLoading ? <div className="state-card">Recovering saved workflow…</div> : workflowError ? (

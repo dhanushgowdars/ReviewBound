@@ -5,7 +5,8 @@ import MissedCases from "./components/MissedCases";
 import ReplayQueue from "./components/ReplayQueue";
 import TestModeView from "./components/TestModeView";
 import PolicyLab from "./components/PolicyLab";
-import type { CaseItem, CasePage, DecisionAction, MissedCasePage, Replay, WorkflowState } from "./types";
+import RunSummary from "./components/RunSummary";
+import type { CaseItem, CasePage, DecisionAction, MissedCasePage, Replay, RunSummaryRecord, WorkflowState } from "./types";
 
 const PAGE_SIZE = 10;
 
@@ -17,11 +18,13 @@ const emptyWorkflow = (replayId: string, recommendationId: string): WorkflowStat
 });
 
 export default function App() {
-  const [workspace, setWorkspace] = useState<"replay" | "policy-lab" | "test-mode">("replay");
+  const [workspace, setWorkspace] = useState<"replay" | "summary" | "policy-lab" | "evidence">("replay");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [replayInput, setReplayInput] = useState(() => localStorage.getItem("reviewbound.replayId") ?? "");
   const [replay, setReplay] = useState<Replay | null>(null);
   const [replayLoading, setReplayLoading] = useState(false);
   const [replayError, setReplayError] = useState<string | null>(null);
+  const [replayErrorKind, setReplayErrorKind] = useState<"missing" | "offline" | null>(null);
   const [page, setPage] = useState<CasePage | null>(null);
   const [offset, setOffset] = useState(0);
   const [queueLoading, setQueueLoading] = useState(false);
@@ -51,9 +54,14 @@ export default function App() {
   const [missedError, setMissedError] = useState<string | null>(null);
   const [missedRefresh, setMissedRefresh] = useState(0);
   const [missedOffset, setMissedOffset] = useState(0);
+  const [runSummary, setRunSummary] = useState<RunSummaryRecord | null>(null);
+  const [summaryLoading, setSummaryLoading] = useState(false);
+  const [summaryError, setSummaryError] = useState<string | null>(null);
+  const [summaryRefresh, setSummaryRefresh] = useState(0);
   const replayRequest = useRef(0), queueRequest = useRef(0), caseRequest = useRef(0);
   const decisionRequest = useRef(0), revealRequest = useRef(0), advanceRequest = useRef(0);
   const completionRequest = useRef(0), missedRequest = useRef(0);
+  const summaryRequest = useRef(0);
   const workspaceRequest = useRef(0);
   const advanceLock = useRef(false), decisionLock = useRef(false), revealLock = useRef(false);
   const uncertainAdvance = useRef<AdvanceAttempt | null>(null);
@@ -76,22 +84,30 @@ export default function App() {
     const workspaceId = ++workspaceRequest.current;
     const requestId = ++replayRequest.current;
     ++queueRequest.current; ++caseRequest.current; ++advanceRequest.current;
-    ++completionRequest.current; ++missedRequest.current;
+    ++completionRequest.current; ++missedRequest.current; ++summaryRequest.current;
     advanceLock.current = false; uncertainAdvance.current = null; clearWorkflow();
     const controller = new AbortController();
-    setReplayLoading(true); setReplayError(null); setAdvanceError(null);
+    setReplayLoading(true); setReplayError(null); setReplayErrorKind(null); setAdvanceError(null);
     setReplay(null); setPage(null); setOffset(0); setQueueLoading(false); setQueueError(null);
     setCompletionConfirmed(false); setCompleting(false); setCompletionError(null);
     setMissedPage(null); setMissedLoading(false); setMissedError(null);
+    setRunSummary(null); setSummaryLoading(false); setSummaryError(null);
     setMissedOffset(0);
     setSelectedId(null); setSelectedCase(null); setCaseLoading(false); setCaseError(null); setAdvancing(false);
     try {
       const recovered = await api.referenceReplay(replayId, controller.signal);
       if (workspaceId !== workspaceRequest.current || requestId !== replayRequest.current) return;
       setReplay(recovered); localStorage.setItem("reviewbound.replayId", recovered.replay_id);
-    } catch {
+    } catch (error) {
       if (workspaceId === workspaceRequest.current && requestId === replayRequest.current) {
-        setReplay(null); setReplayError("Could not open that prepared replay.");
+        setReplay(null);
+        if (error instanceof api.ApiError && error.status === 404) {
+          setReplayErrorKind("missing");
+          setReplayError("That prepared replay is not available from this API. Check the ID or presentation database.");
+        } else {
+          setReplayErrorKind("offline");
+          setReplayError("The replay API could not be reached. Check the local API process and try again.");
+        }
       }
     } finally {
       if (workspaceId === workspaceRequest.current && requestId === replayRequest.current) setReplayLoading(false);
@@ -117,6 +133,27 @@ export default function App() {
       });
     return () => controller.abort();
   }, [replay?.replay_id, replay?.playback_cursor, offset, refreshSequence]);
+
+  useEffect(() => {
+    if (!replay || workspace !== "summary") return;
+    const workspaceId = workspaceRequest.current, requestId = ++summaryRequest.current;
+    const replayId = replay.replay_id, controller = new AbortController();
+    setSummaryLoading(true); setSummaryError(null); setRunSummary(null);
+    api.getRunSummary(replayId, controller.signal)
+      .then((result) => {
+        if (workspaceId === workspaceRequest.current && requestId === summaryRequest.current
+            && result.replay_id === replayId) setRunSummary(result);
+      })
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        if (workspaceId === workspaceRequest.current && requestId === summaryRequest.current)
+          setSummaryError("Saved run totals are unavailable from this API.");
+      })
+      .finally(() => {
+        if (workspaceId === workspaceRequest.current && requestId === summaryRequest.current) setSummaryLoading(false);
+      });
+    return () => { controller.abort(); ++summaryRequest.current; };
+  }, [workspace, replay?.replay_id, replay?.playback_cursor, replay?.replay_state, summaryRefresh]);
 
   useEffect(() => {
     if (!replay || replay.replay_state !== "completed") {
@@ -193,6 +230,7 @@ export default function App() {
       if (!ownsMutation(workspaceId, caseId, requestId, decisionRequest)
           || saved.replay_id !== attempt.replayId || saved.recommendation_id !== attempt.recommendationId) return;
       setWorkflow((current) => ({ ...(current ?? emptyWorkflow(attempt.replayId, attempt.recommendationId)), decision: saved }));
+      setRefreshSequence((value) => value + 1); setSummaryRefresh((value) => value + 1);
       decisionAttempt.current = null; setDecisionUnresolved(null);
     } catch {
       if (ownsMutation(workspaceId, caseId, requestId, decisionRequest)) {
@@ -250,6 +288,7 @@ export default function App() {
           || saved.replay_id !== attempt.replayId || saved.recommendation_id !== attempt.recommendationId) return;
       const { historical_outcome, ...receipt } = saved;
       setWorkflow((current) => ({ ...(current ?? emptyWorkflow(attempt.replayId, attempt.recommendationId)), reveal: receipt }));
+      setRefreshSequence((value) => value + 1); setSummaryRefresh((value) => value + 1);
       setHistoricalOutcome(historical_outcome); revealAttempt.current = null; setRevealUnresolved(null);
     } catch {
       if (ownsMutation(workspaceId, caseId, requestId, revealRequest)) {
@@ -376,39 +415,49 @@ export default function App() {
     setSelectedId(null); setSelectedCase(null); setCaseLoading(false); setCaseError(null); setOffset(nextOffset);
   };
 
-  const switchWorkspace = (next: "replay" | "policy-lab" | "test-mode") => {
+  const switchWorkspace = (next: "replay" | "summary" | "policy-lab" | "evidence") => {
     if (next === workspace) return;
     setWorkspace(next);
+    setMobileMenuOpen(false);
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
   };
 
-  const workspaceLabel = workspace === "replay" ? "Investigator workspace"
-    : workspace === "policy-lab" ? "Policy Lab workspace" : "Test Mode workspace";
-  const workspaceContext = workspace === "replay" ? "IEEE-CIS historical replay · uncalibrated risk score"
+  const workspaceContext = workspace === "replay" ? "Prepared historical replay · fixed-budget queue"
+    : workspace === "summary" ? "Durable operational run record"
     : workspace === "policy-lab" ? "Fixed development-validation · measured ≠ assumed"
-    : "Trusted scoped evidence";
+    : "Razorpay Test Mode · separate evidence";
 
   return (
     <div className="app-shell">
       <header className="topbar">
-        <div><span className="brand-mark">RB</span><div><strong>ReviewBound</strong><span>{workspaceLabel}</span></div></div>
-        <nav className="workspace-switch" aria-label="Workspace">
-          <button type="button" aria-pressed={workspace === "replay"} onClick={() => switchWorkspace("replay")}>Investigator replay</button>
+        <div><span className="brand-mark" aria-hidden="true" /><div><strong>ReviewBound</strong></div></div>
+        <button type="button" className="mobile-menu-toggle" aria-expanded={mobileMenuOpen} aria-controls="workspace-menu" onClick={() => setMobileMenuOpen((open) => !open)}>Menu</button>
+        <nav id="workspace-menu" className="workspace-switch" data-mobile-open={mobileMenuOpen} aria-label="Workspace">
+          <button type="button" aria-pressed={workspace === "replay"} onClick={() => switchWorkspace("replay")}>Investigations</button>
+          <button type="button" aria-pressed={workspace === "summary"} onClick={() => switchWorkspace("summary")}>Run Summary</button>
           <button type="button" aria-pressed={workspace === "policy-lab"} onClick={() => switchWorkspace("policy-lab")}>Policy Lab</button>
-          <button type="button" aria-pressed={workspace === "test-mode"} onClick={() => switchWorkspace("test-mode")}>Test Mode evidence</button>
+          <button type="button" aria-pressed={workspace === "evidence"} onClick={() => switchWorkspace("evidence")}>Evidence</button>
         </nav>
         <span className="topbar-context">{workspaceContext}</span>
       </header>
-      {workspace === "test-mode" ? <TestModeView /> : workspace === "policy-lab" ? <PolicyLab /> : <>
-      <section className="replay-reference" aria-labelledby="reference-title">
-        <div><p className="eyebrow">Durable local workflow</p><h1 id="reference-title">Open a prepared replay</h1></div>
-        <form onSubmit={openReplay}>
+      {workspace === "summary" ? <RunSummary replay={replay} summary={runSummary} loading={summaryLoading} error={summaryError} missedPage={missedPage} onContinue={() => switchWorkspace("replay")} /> : workspace === "evidence" ? <TestModeView /> : workspace === "policy-lab" ? <PolicyLab /> : <>
+      <section className={replay ? "loaded-run-header" : "replay-reference replay-entry"} aria-labelledby="reference-title">
+        <div className={replay ? "loaded-run-title" : undefined}><p className="eyebrow">{replay ? "Prepared historical investigation" : "Fixed-budget historical review"}</p><h1 id="reference-title">Investigations</h1><p className={replay ? undefined : "entry-lede"}>{replay ? "Review the released queue selected by the frozen daily 1% policy." : "Open a prepared historical run to inspect released cases, record a decision, reveal the recorded outcome, and resume later."}</p></div>
+        {replay && <div className="loaded-run-meta" aria-label="Opened replay details">
+          <div><span>Replay</span><strong>{replay.replay_kind}</strong></div>
+          <div><span>Playback</span><strong>{replay.playback_cursor.toLocaleString()} / {replay.expected_event_count.toLocaleString()} events</strong></div>
+          <div><span>Released cases</span><strong>{page ? page.total.toLocaleString() : "Loading…"}</strong></div>
+        </div>}
+        <form className={replay ? "loaded-run-form" : undefined} onSubmit={openReplay}>
           <label htmlFor="replay-id">Prepared replay ID</label>
-          <div><input id="replay-id" value={replayInput} onChange={(event) => setReplayInput(event.target.value)} autoComplete="off" /><button type="submit" disabled={replayLoading}>{replayLoading ? "Loading replay…" : "Open replay"}</button></div>
+          <div><input id="replay-id" value={replayInput} onChange={(event) => setReplayInput(event.target.value)} autoComplete="off" placeholder="Known prepared replay ID" /><button type="submit" aria-label="Open replay" disabled={replayLoading}>{replayLoading ? "Loading replay…" : replay ? "Change run" : "Open prepared run"}</button></div>
           {replayError && <p role="alert" className="inline-error">{replayError}</p>}
+          {!replay && replayErrorKind === "missing" && <button type="button" className="quiet-button entry-edit" onClick={() => document.getElementById("replay-id")?.focus()}>Edit replay ID</button>}
         </form>
       </section>
       {replayLoading && !replay ? <div className="workspace-state">Loading replay…</div> : !replay ? (
-        <div className="workspace-state">Reference an already prepared replay to recover its durable playback position.</div>
+        <div className="replay-entry-note"><div className="workflow-strip" aria-label="How review works"><span>Queue</span><b>→</b><span>Decide</span><b>→</b><span>Reveal</span><b>→</b><span>Resume</span></div><p>A prepared replay ID opens its persisted queue and playback position. The API does not provide replay discovery, so ReviewBound never invents recent runs.</p></div>
       ) : replay.replay_state === "completed" ? (
         <MissedCases page={missedPage} loading={missedLoading} error={missedError}
           onRetry={() => setMissedRefresh((value) => value + 1)} onPage={setMissedOffset} />

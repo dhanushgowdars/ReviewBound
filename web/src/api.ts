@@ -1,6 +1,6 @@
 import type {
   CaseItem, CasePage, CompletionReceipt, DecisionReceipt, MissedCasePage,
-  Replay, RevealedOutcome, WorkflowState,
+  Replay, RevealedOutcome, WorkflowState, RunSummaryRecord,
   TestModeEvidenceDetail, TestModeEvidencePage, TestModeNoteReceipt,
   PolicyLabRelease, PolicyLabScenarioRequest, PolicyLabScenarioResponse,
 } from "./types";
@@ -72,6 +72,10 @@ export function referenceReplay(replayId: string, signal?: AbortSignal): Promise
   return request<Replay>("/replays", {
     method: "POST", body: JSON.stringify({ replay_id: replayId }), signal,
   });
+}
+
+export function getRunSummary(replayId: string, signal?: AbortSignal): Promise<RunSummaryRecord> {
+  return request<RunSummaryRecord>(`/replays/${encodeURIComponent(replayId)}/summary`, { signal });
 }
 
 export function listCases(
