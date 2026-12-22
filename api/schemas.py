@@ -42,6 +42,17 @@ class ReplayResponse(ApiModel):
     context: str = "IEEE-CIS historical replay"
 
 
+class RunSummaryResponse(ApiModel):
+    replay_id: UUID
+    replay_state: str
+    playback_cursor: int
+    expected_event_count: int
+    released_cases: int
+    decisions_recorded: int
+    outcomes_revealed: int
+    completed_at: datetime | None
+
+
 class CompleteReplayRequest(ApiModel):
     confirm_end_active_review: StrictBool
 
@@ -140,6 +151,8 @@ class CaseResponse(ApiModel):
     explanation: ModelExplanationResponse | None
     provenance: Provenance
     context: str = "IEEE-CIS historical replay"
+    decision_saved: bool = False
+    outcome_revealed: bool = False
 
 
 class CasePage(ApiModel):

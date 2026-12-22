@@ -78,6 +78,40 @@ class CaseQueryService:
             raise PlaybackConflict
         return replay
 
+    def run_summary(self, replay_id: UUID) -> dict[str, Any]:
+        """One read-only snapshot of operational counts; no outcome labels are read."""
+        with connect(self.dsn) as connection:
+            connection.execute("SET TRANSACTION READ ONLY")
+            row = self._execute(connection, """
+                SELECT rr.replay_id, rr.replay_state, rr.playback_cursor,
+                       rr.expected_event_count, rr.completed_at,
+                       (SELECT count(*)
+                          FROM case_recommendations cr
+                          JOIN replay_transactions rt
+                            ON rt.replay_id = cr.replay_id
+                           AND rt.transaction_id = cr.transaction_id
+                         WHERE cr.replay_id = rr.replay_id
+                           AND (SELECT max(day_events.event_ordinal)
+                                  FROM replay_transactions day_events
+                                 WHERE day_events.replay_id = cr.replay_id
+                                   AND day_events.relative_day = rt.relative_day)
+                               <= rr.playback_cursor),
+                       (SELECT count(*) FROM analyst_decisions ad
+                         WHERE ad.replay_id = rr.replay_id),
+                       (SELECT count(*) FROM outcome_reveals rev
+                         WHERE rev.replay_id = rr.replay_id)
+                  FROM replay_runs rr
+                 WHERE rr.replay_id = %s AND rr.intake_sealed
+            """, (replay_id,)).fetchone()
+        if row is None:
+            raise ReplayNotFound
+        return {
+            "replay_id": row[0], "replay_state": row[1],
+            "playback_cursor": row[2], "expected_event_count": row[3],
+            "completed_at": row[4], "released_cases": row[5],
+            "decisions_recorded": row[6], "outcomes_revealed": row[7],
+        }
+
     @staticmethod
     def _facts(value: dict[str, Any]) -> dict[str, Any]:
         return {name: value.get(name) for name in PERMITTED_FACT_FIELDS}
@@ -108,6 +142,7 @@ class CaseQueryService:
             "daily_capacity": row[10], "selection_reason": row[11],
             "explanation_version": row[12],
             "attached_explanation_version": row[22],
+            "decision_saved": row[31], "outcome_revealed": row[32],
             "explanation": None if row[22] is None else {
                 "explanation_version": row[22], "base_value": row[23],
                 "raw_margin": row[24], "reconciliation_error": row[25],
@@ -153,7 +188,13 @@ class CaseQueryService:
                me.explanation_version, me.base_value, me.raw_margin,
                me.reconciliation_error, me.grouped_contributions,
                me.top_positive, me.top_negative, me.interpretation,
-               me.content_digest
+               me.content_digest,
+               EXISTS (SELECT 1 FROM analyst_decisions ad
+                        WHERE ad.replay_id = cr.replay_id
+                          AND ad.recommendation_id = cr.recommendation_id),
+               EXISTS (SELECT 1 FROM outcome_reveals rev
+                        WHERE rev.replay_id = cr.replay_id
+                          AND rev.recommendation_id = cr.recommendation_id)
           FROM case_recommendations cr
           JOIN replay_transactions rt
             ON rt.replay_id = cr.replay_id AND rt.transaction_id = cr.transaction_id

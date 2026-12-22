@@ -7,6 +7,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from api.schemas import (
     AdvanceRequest, CompleteReplayRequest, CompleteReplayResponse, EventPage,
     MissedCasePage, PageLimit, PageOffset, ReplayReference, ReplayResponse,
+    RunSummaryResponse,
 )
 from api.services.case_queries import PlaybackConflict, ReplayNotFound
 from api.services.period_completion import (
@@ -36,6 +37,16 @@ def reference_replay(body: ReplayReference, request: Request):
         raise HTTPException(404, "replay not found") from None
     except PlaybackConflict:
         raise HTTPException(409, "replay is unavailable") from None
+    except Exception:
+        raise HTTPException(500, "request failed") from None
+
+
+@router.get("/replays/{replay_id}/summary", response_model=RunSummaryResponse)
+def run_summary(replay_id: UUID, request: Request):
+    try:
+        return _service(request).run_summary(replay_id)
+    except ReplayNotFound:
+        raise HTTPException(404, "replay not found") from None
     except Exception:
         raise HTTPException(500, "request failed") from None
 
