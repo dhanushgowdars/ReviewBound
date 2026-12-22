@@ -1,10 +1,30 @@
-# Continuation handoff — M1 / P4-T9
+# Continuation handoff — M2 premium experience
 
-**Recorded:** 3 December 2026. Read [REMAINING_DELIVERY_ROADMAP.md](REMAINING_DELIVERY_ROADMAP.md), [REPOSITORY_READINESS_CHECKLIST.md](REPOSITORY_READINESS_CHECKLIST.md), [PROGRESS.md](PROGRESS.md), and [PHASE_4_RESULTS.md](PHASE_4_RESULTS.md) before resuming. This records a durability subgate, not Phase 4 completion or authorization to open closed data or operate a provider.
+**Recorded:** 3 December 2026. Phase 4 PR #8 is merged into `main` at `5e36dc2b479f8d6c44e318893624f6d4d1b904b4`. Read [REMAINING_DELIVERY_ROADMAP.md](REMAINING_DELIVERY_ROADMAP.md), [REPOSITORY_READINESS_CHECKLIST.md](REPOSITORY_READINESS_CHECKLIST.md), [PROGRESS.md](PROGRESS.md), and [PHASE_4_RESULTS.md](PHASE_4_RESULTS.md) before resuming. This handoff starts M2; final-test rows/labels remain closed and provider operations remain separately authorized.
+
+## Preservation checkpoint and next product structure
+
+The next checkpoint preserves the previous M2 implementation before the newly approved workflow redesign. It is a checkpoint, not owner visual acceptance; the current UI must not be described as approved. The next product structure is **Investigations | Run Summary | Policy Lab | Evidence**, with Investigations becoming the default and primary workflow. Overview will be removed from primary navigation during the next phase, and model evaluation will become supporting proof.
+
+The four files under `docs/design-references/` — `overview-approved.png`, `investigations-approved.png`, `policy-lab-approved.png`, and `evidence-approved.png` — are the approved visual targets for the next branch once supplied. Changes in that phase remain subject to owner screenshot review.
+
+## Case-review restructuring — uncommitted
+
+Owner authorized implementation directly on `product/premium-experience` because the M2 work remains uncommitted. The current frontend now uses **Investigations | Run Summary | Policy Lab | Evidence** as its primary structure. Investigations is the default workflow; Run Summary is limited to replay-supplied operational values; Policy Lab is supporting validation; Evidence presents the existing Razorpay Test Mode API under the approved label. Overview source and tests remain preserved for reference and reusable logic, but Overview is not primary navigation.
+
+The redesign is validated by frontend tests, typecheck, production build, `git diff --check`, and focused Policy Lab/Evidence browser flows. It is not owner visual acceptance, remains uncommitted, and still requires owner screenshot review against the supplied references.
+
+The running Vite review URL is `http://127.0.0.1:4173`. Eight current desktop/mobile screenshots are in `docs/review-screenshots/`. The frozen Policy Lab release loads through a separate local API at `127.0.0.1:8011`; stored Test Mode receipts load from the existing API at `127.0.0.1:8000`. The documented prepared replay ID is absent from this live replay API (`GET /cases` returned 404), so loaded Investigations, real decision/reveal and refresh durability remain unverified in the current running setup. The screenshots are review candidates only.
+
+## Live investigation gate — 4 December 2026, uncommitted
+
+Vite `http://127.0.0.1:4173` uses the existing API on port 8000 for replays and cases. That API's `reviewbound_f11_provider_20261203` database has no prepared replay. The documented smoke ID is absent there. A separate prior acceptance database contains replay `813f5460-aef6-5f69-9dca-36d9c50cb04c` at cursor 3168 with 31 released cases, 3 decisions, and 3 reveals; these counts were independently checked read-only. It was not changed.
+
+The uncommitted source now includes a read-only replay summary endpoint, persisted per-case decision/reveal status, a current-page **Review next released case** action separate from playback advancement, and Run Summary server totals. Frontend tests 63/63, typecheck, production build, focused backend test 1/1, API compile, and `git diff --check` pass. The existing port-8000 process has not loaded the new source. Populated browser screenshots and a live decision-before-reveal/refresh run are still pending. An isolated copy of an existing prepared ReviewBound replay database, a separate API, and decision/reveal writes to that copy require owner authorization; do not mutate the historical acceptance or provider databases.
 
 ## Repository and gate
 
-- Branch: `phase4/policy-lab-test-mode`; HEAD: `469872e65eb6ec9e223e40ed4c943a92cbddcd66`; upstream remains a read-only observation. The primary worktree retains only the five documentation changes listed below.
+- Phase 4 closure baseline: `main` at `5e36dc2b479f8d6c44e318893624f6d4d1b904b4`; preserved branch: `phase4/policy-lab-test-mode`. M2 branch: `product/premium-experience`, created from the merged `main` baseline.
 - Exact `git status --porcelain=v1 -uall` at handoff:
 
   ```text
@@ -22,7 +42,13 @@
   ```
 
 - M1/P4-T9: the ordinary independent snapshot durability subgate passed, and the candidate fresh checkout passed the complete backend gate (195/195, zero failures/errors/skips, 88.362s) plus the six remaining stateful browser cases (4/4 decision/reveal, 2/2 missed cases). **Independent review and PR closure remain pending; the implementation candidate and five-file documentation checkpoint are committed locally, with no push or merge.** The gates were separate preserved runs, which collectively provide the recorded acceptance evidence.
-- Remaining M1 disposition: F10 and the separate fresh-checkout frontend/backend/PostgreSQL/browser evidence are recorded. The bounded F11 run now records one real Test Mode order, two signed provider receipts, one read-only reconciliation, one captured entity and a real database-backed evidence-view check. Tracked automated tests cover the local resilience clauses. Phase 4 remains partial pending independent review of the exact acceptance mapping; M2 remains deferred.
+- M1/Phase 4 is closed for this checkpoint: F10 reconstruction/provenance, fresh-checkout gates, F11 real delivery/reconciliation, resilience tests and the real-receipt evidence view were reviewed and merged in PR #8. M2 now begins with the premium frontend foundation; no recovery or validation suite is to be restarted.
+
+## M2 premium frontend foundation — 3 December 2026
+
+- Current owner-approved M2 design direction: white main canvas and cards, light grey navigation, dark slate text and a restrained blue accent. The earlier dark preference is superseded. Retain React/TypeScript/Vite, API request ownership and the existing Investigator, Policy Lab and Test Mode workflows. Visual acceptance of the uncommitted revision remains pending owner review.
+- Required evidence: actual API-backed Overview states, explicit loading/unavailable states, populated desktop/mobile screenshots, focused frontend tests, typecheck and production build. Do not fabricate metrics or activity; keep historical replay, development validation and provider Test Mode contexts separate.
+- Presentation constraint: the required submission video is five minutes.
 
 ## F11 provider evidence — 3 December 2026
 
