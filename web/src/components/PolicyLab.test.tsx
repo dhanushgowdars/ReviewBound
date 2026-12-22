@@ -167,6 +167,10 @@ async function openReplayAndCase(user: ReturnType<typeof userEvent.setup>) {
 
 const findHeadline = (sentence: string) => screen.findByText((_, element) =>
   element?.classList.contains("frozen-headline") === true && element.textContent === sentence);
+async function openTab(name: "Summary" | "Scenarios" | "Evaluation details" | "Methodology") {
+  await screen.findByRole("tab", { name });
+  await userEvent.setup().click(screen.getByRole("tab", { name }));
+}
 
 beforeEach(() => {
   localStorage.clear();
@@ -177,12 +181,39 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("Policy Lab", () => {
+  it("keeps the selected capacity and completed scenario across accessible tab changes", async () => {
+    const user = userEvent.setup();
+    render(<PolicyLab />);
+    await screen.findByRole("tabpanel", { name: "Summary" });
+    await openTab("Evaluation details");
+    await user.click(screen.getByRole("button", { name: "2%" }));
+    expect(screen.getByRole("button", { name: "2%" })).toHaveAttribute("aria-pressed", "true");
+    await openTab("Scenarios");
+    await user.clear(screen.getByLabelText(/review cost/i));
+    await user.type(screen.getByLabelText(/review cost/i), "3");
+    vi.mocked(api.simulatePolicy).mockResolvedValueOnce(scenario({ assumptions: {
+      review_cost: "3", false_positive_friction: "2", prevention_fraction: "0.25",
+    } }));
+    await user.click(screen.getByRole("button", { name: /calculate scenario/i }));
+    expect(await screen.findByText(/2,657\.00/)).toBeInTheDocument();
+    await openTab("Evaluation details");
+    expect(screen.queryByText(/2,657\.00/)).not.toBeInTheDocument();
+    await openTab("Summary");
+    await openTab("Evaluation details");
+    expect(screen.getByRole("button", { name: "2%" })).toHaveAttribute("aria-pressed", "true");
+    const difference = screen.getByText("Precision difference").closest("div")!;
+    expect(within(difference).getByText("40.00 percentage points")).toBeInTheDocument();
+    await openTab("Scenarios");
+    expect(screen.getByLabelText(/review cost/i)).toHaveValue(3);
+    expect(screen.getByText(/2,657\.00/)).toBeInTheDocument();
+  });
   it("switches only the displayed artifact cells and keeps equal review slots", async () => {
     const user = userEvent.setup();
     render(<PolicyLab />);
-    expect(await screen.findByRole("heading", { name: /fixed development-validation analysis/i })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Policy Lab" })).toBeInTheDocument();
+    await openTab("Evaluation details");
     expect(screen.getByRole("region", { name: /measured evaluation/i })).toBeInTheDocument();
-    expect(screen.getByText(/active replay remains fixed at 1%/i)).toBeInTheDocument();
+    await user.click(screen.getByText("Detailed counts, uncertainty and amount coverage"));
     expect(screen.getAllByText("1,143 reviewed")).toHaveLength(2);
     for (const [label, reviewed] of [["0.5%", "562"], ["2%", "2,299"], ["5%", "5,773"]]) {
       await user.click(screen.getByRole("button", { name: label }));
@@ -200,14 +231,18 @@ describe("Policy Lab", () => {
     vi.mocked(api.getPolicyLabEvaluation).mockResolvedValue(value);
     const user = userEvent.setup();
     render(<PolicyLab />);
+    await openTab("Evaluation details");
     await screen.findByRole("region", { name: /measured evaluation/i });
+    await user.click(screen.getByText("Detailed counts, uncertainty and amount coverage"));
     expect(screen.getAllByText(/undefined/i).length).toBeGreaterThan(0);
-    expect(screen.getByRole("region", { name: /assumption-based scenario/i })).toBeInTheDocument();
+    await openTab("Scenarios");
+    expect(screen.getByRole("tabpanel", { name: "Scenarios" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /calculate scenario/i }));
     expect((await screen.findAllByText(/incomplete amount coverage/i)).length).toBeGreaterThan(0);
     expect(screen.getByText(/impossible above 100%/i)).toBeInTheDocument();
     expect(screen.getByText(/undefined.*indifferent/i)).toBeInTheDocument();
     expect(screen.getByText(/associated transaction amounts are not observed losses or savings/i)).toBeInTheDocument();
+    await user.click(screen.getByText("Exact calculation and amount coverage"));
     expect(screen.getByText(/prevention fraction × known found-positive amount/i)).toBeInTheDocument();
   });
 
@@ -217,9 +252,11 @@ describe("Policy Lab", () => {
       id === "release-a" ? first.promise : Promise.resolve(release("release-b")));
     const { rerender } = render(<PolicyLab releaseId="release-a" />);
     rerender(<PolicyLab releaseId="release-b" />);
-    expect((await screen.findAllByText("release-b")).length).toBeGreaterThan(0);
+    await openTab("Methodology");
+    expect(await screen.findByText("release-b")).toBeInTheDocument();
     first.resolve(release("release-a"));
-    await waitFor(() => expect(screen.queryAllByText("release-a")).toHaveLength(0));
+    await waitFor(() => expect(screen.queryByText("release-a")).not.toBeInTheDocument());
+    expect(screen.getByText("release-b")).toBeInTheDocument();
   });
 
   it("does not let a stale simulation replace a newer assumption set", async () => {
@@ -228,16 +265,17 @@ describe("Policy Lab", () => {
     vi.mocked(api.simulatePolicy).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
     const user = userEvent.setup();
     render(<PolicyLab />);
-    await screen.findByRole("region", { name: /assumption-based scenario/i });
+    await openTab("Scenarios");
+    await screen.findByRole("tabpanel", { name: "Scenarios" });
     await user.click(screen.getByRole("button", { name: /calculate scenario/i }));
     await user.clear(screen.getByLabelText(/review cost/i));
     await user.type(screen.getByLabelText(/review cost/i), "3");
     await user.click(screen.getByRole("button", { name: /calculate scenario/i }));
     second.resolve(scenario({ assumptions: { review_cost: "3", false_positive_friction: "2",
       prevention_fraction: "0.25" }, estimated_scenario_value_dataset_usd: "3717" }));
-    expect(await screen.findByText("3717 dataset USD")).toBeInTheDocument();
+    expect(await screen.findByText(/3,717\.00/)).toBeInTheDocument();
     first.resolve(scenario({ estimated_scenario_value_dataset_usd: "9999" }));
-    await waitFor(() => expect(screen.queryByText("9999 dataset USD")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText(/9,999\.00/)).not.toBeInTheDocument());
   });
 
   it("preserves illustrative defaults, measured inspection and exact decimal request strings", async () => {
@@ -246,13 +284,16 @@ describe("Policy Lab", () => {
       review_cost: "0.0001", false_positive_friction: "1.2345", prevention_fraction: "0.425001",
     } }));
     render(<PolicyLab />);
-    await screen.findByRole("region", { name: /assumption-based scenario/i });
+    await openTab("Scenarios");
+    await screen.findByRole("tabpanel", { name: "Scenarios" });
     expect(screen.getByLabelText(/review cost/i)).toHaveValue(10);
     expect(screen.getByLabelText(/false-positive friction/i)).toHaveValue(2);
     expect(screen.getByLabelText(/effective prevention fraction/i)).toHaveValue(.25);
     expect(screen.getByLabelText(/scenario capacity/i)).toHaveValue("0.01");
     expect(api.simulatePolicy).not.toHaveBeenCalled();
+    await openTab("Evaluation details");
     await user.click(screen.getByRole("button", { name: "2%" }));
+    await openTab("Scenarios");
     expect(screen.getByLabelText(/scenario capacity/i)).toHaveValue("0.01");
     expect(screen.getByLabelText(/review cost/i)).toHaveValue(10);
     for (const [label, value] of [[/review cost/i, "0.0001"], [/false-positive friction/i, "1.2345"], [/effective prevention fraction/i, "0.425001"]] as const) {
@@ -268,7 +309,7 @@ describe("Policy Lab", () => {
     vi.mocked(api.simulatePolicy).mockResolvedValueOnce(scenario({ assumptions: {
       review_cost: "1000000.0000", false_positive_friction: "1000000.0000", prevention_fraction: "1.000000",
     } }));
-    render(<PolicyLab />); await screen.findByRole("region", { name: /assumption-based scenario/i });
+    render(<PolicyLab />); await openTab("Scenarios"); await screen.findByRole("tabpanel", { name: "Scenarios" });
     for (const [label, value] of [[/review cost/i, "1000000.0000"], [/false-positive friction/i, "1000000.0000"], [/effective prevention fraction/i, "1.000000"]] as const) {
       await user.clear(screen.getByLabelText(label)); await user.type(screen.getByLabelText(label), value);
     }
@@ -284,9 +325,11 @@ describe("Policy Lab", () => {
       formula_terms: { prevention_fraction_times_known_found_positive_amount_dataset_usd: "5000.000000",
         review_cost_times_reviews: "4000.123400", false_positive_friction_times_unnecessary_reviews: "1123.333389" },
     }));
-    render(<PolicyLab />); await screen.findByRole("region", { name: /assumption-based scenario/i });
+    render(<PolicyLab />); await openTab("Scenarios"); await screen.findByRole("tabpanel", { name: "Scenarios" });
     await user.click(screen.getByRole("button", { name: /calculate scenario/i }));
-    expect(await screen.findByText("-123.456789 dataset USD")).toBeInTheDocument();
+    expect(await screen.findByText(/-123\.46/)).toBeInTheDocument();
+    await user.click(screen.getByText("Exact calculation and amount coverage"));
+    expect(screen.getByText(/Exact scenario estimate: -123\.456789 dataset USD/)).toBeInTheDocument();
     expect(screen.getByText("5000.000000 dataset USD")).toBeInTheDocument();
     expect(screen.getByText("4000.123400 dataset USD")).toBeInTheDocument();
     expect(screen.getByText("1123.333389 dataset USD")).toBeInTheDocument();
@@ -294,9 +337,11 @@ describe("Policy Lab", () => {
 
   it("derives the frozen 1% headline independently of measured capacity", async () => {
     const user = userEvent.setup(); render(<PolicyLab />);
-    const sentence = "Frozen 1% summary: At 1% review capacity, compared with the amount rule, the frozen model finds 477 more labelled-positive transactions and has 477 fewer unnecessary reviews.";
+    const sentence = "477 more labelled-positive transactions · 477 fewer unnecessary reviews";
     expect(await findHeadline(sentence)).toBeInTheDocument();
+    await openTab("Evaluation details");
     await user.click(screen.getByRole("button", { name: "5%" }));
+    await openTab("Summary");
     expect(await findHeadline(sentence)).toBeInTheDocument();
   });
 
@@ -307,14 +352,14 @@ describe("Policy Lab", () => {
     model.tp = rule.tp - 2; model.fp = rule.fp + 3;
     vi.mocked(api.getPolicyLabEvaluation).mockResolvedValueOnce(mixed);
     const { rerender } = render(<PolicyLab />);
-    expect(await findHeadline("Frozen 1% summary: At 1% review capacity, compared with the amount rule, the frozen model finds 2 fewer labelled-positive transactions and has 3 more unnecessary reviews.")).toBeInTheDocument();
+    expect(await findHeadline("2 fewer labelled-positive transactions · 3 more unnecessary reviews")).toBeInTheDocument();
     const equal = release("equal-release");
     const equalRule = equal.cells.find((cell) => cell.ranker_id === "historical_amount_rule" && cell.capacity === "0.01")!;
     const equalModel = equal.cells.find((cell) => cell.ranker_id === "lightgbm_selected_626" && cell.capacity === "0.01")!;
     equalModel.tp = equalRule.tp; equalModel.fp = equalRule.fp;
     vi.mocked(api.getPolicyLabEvaluation).mockResolvedValueOnce(equal);
     rerender(<PolicyLab releaseId="equal-release" />);
-    expect(await findHeadline("Frozen 1% summary: At 1% review capacity, compared with the amount rule, the frozen model finds the same number of labelled-positive transactions and has the same number of unnecessary reviews.")).toBeInTheDocument();
+    expect(await findHeadline("the same number of labelled-positive transactions · the same number of unnecessary reviews")).toBeInTheDocument();
     const unavailable = release("unavailable-release"); unavailable.cells = unavailable.cells.filter((cell) => cell.capacity !== "0.01");
     vi.mocked(api.getPolicyLabEvaluation).mockResolvedValueOnce(unavailable);
     rerender(<PolicyLab releaseId="unavailable-release" />);
@@ -325,11 +370,12 @@ describe("Policy Lab", () => {
     const value = release();
     value.cells.find((cell) => cell.ranker_id === "historical_amount_rule" && cell.capacity === "0.02")!.precision = interval(null);
     vi.mocked(api.getPolicyLabEvaluation).mockResolvedValueOnce(value);
-    const user = userEvent.setup(); render(<PolicyLab />);
+    const user = userEvent.setup(); render(<PolicyLab />); await openTab("Evaluation details");
     const chart = await screen.findByRole("img", { name: /precision and recall across approved capacities.*precision point values/i });
     expect(chart).toBeInTheDocument();
     expect(screen.getByText(/square, dashed: historical amount rule/i)).toBeInTheDocument();
     expect(screen.getByText(/circle, solid: frozen lightgbm 626/i)).toBeInTheDocument();
+    expect(screen.getByText("Exact values at all four capacities")).toBeVisible();
     expect(screen.getByText(/undefined — not plotted/i)).toBeInTheDocument();
     for (const label of ["0.5%", "1%", "2%", "5%"]) expect(within(chart).getByText(label)).toBeInTheDocument();
     const recall = screen.getByRole("button", { name: "Recall" }); recall.focus(); await user.keyboard("{Enter}");
@@ -338,7 +384,7 @@ describe("Policy Lab", () => {
   });
 
   it("keeps complete provenance collapsed and keyboard accessible", async () => {
-    const user = userEvent.setup(); render(<PolicyLab />);
+    const user = userEvent.setup(); render(<PolicyLab />); await openTab("Methodology");
     const summary = await screen.findByText(/full release provenance and limitations/i);
     const details = summary.closest("details")!;
     expect(details).not.toHaveAttribute("open");
@@ -369,11 +415,13 @@ describe("Policy Lab break-even state contract", () => {
       amount_coverage: { status, known_amount_sum_dataset_usd: status === "incomplete" ? "3000" : "1000", missing_count: missing,
         missing_amount_treatment: "not_imputed_as_zero" }, state, break_even_prevention_fraction: fraction }];
     vi.mocked(api.simulatePolicy).mockResolvedValueOnce(response);
-    const user = userEvent.setup(); render(<PolicyLab />);
-    await screen.findByRole("region", { name: /assumption-based scenario/i });
+    const user = userEvent.setup(); render(<PolicyLab />); await openTab("Scenarios");
+    await screen.findByRole("tabpanel", { name: "Scenarios" });
     await user.click(screen.getByRole("button", { name: /calculate scenario/i }));
     expect(await screen.findByText(label)).toBeInTheDocument();
-    expect(screen.getByText(fraction === null ? "No numeric fraction is defined" : `Threshold fraction ${fraction}`)).toBeInTheDocument();
+    expect(screen.getByText(fraction === null ? "No numeric threshold" : `${Number(fraction) * 100}% assumed prevention`)).toBeInTheDocument();
+    await user.click(screen.getByText("Exact calculation and amount coverage"));
+    expect(screen.getByText(new RegExp(fraction === null ? "No numeric fraction is defined" : `Threshold fraction ${fraction}`))).toBeInTheDocument();
     expect(screen.getByText(new RegExp(`Amount coverage: ${status}; ${missing} missing`))).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/fraud prevented|money saved|guaranteed savings/i);
   });
@@ -389,7 +437,7 @@ describe("Investigator ownership across workspace visibility", () => {
     await user.type(screen.getByLabelText(/prepared replay id/i), "replay-a");
     await user.click(screen.getByRole("button", { name: /open replay/i }));
     await user.click(screen.getByRole("button", { name: /^policy lab$/i }));
-    await user.click(screen.getByRole("button", { name: /investigator replay/i }));
+    await user.click(screen.getByRole("button", { name: "Investigations" }));
     expect(screen.getAllByText(/loading replay/i)).toHaveLength(2);
     await act(async () => pending.resolve(replayFixture));
     expect(await screen.findByText(/100 of 200 events persisted/i)).toBeInTheDocument();
@@ -405,7 +453,7 @@ describe("Investigator ownership across workspace visibility", () => {
     await user.type(screen.getByLabelText(/analyst reason/i), "review this case");
     await user.click(screen.getByRole("button", { name: /save decision/i }));
     await user.click(screen.getByRole("button", { name: /^policy lab$/i }));
-    await user.click(screen.getByRole("button", { name: /investigator replay/i }));
+    await user.click(screen.getByRole("button", { name: "Investigations" }));
     await act(async () => pending.reject(new Error("response lost")));
     expect(await screen.findByText(/decision result is unknown/i)).toBeInTheDocument();
     vi.mocked(api.getWorkflowState).mockResolvedValueOnce({ ...emptyWorkflow("case-a"), decision: savedDecision });
@@ -424,7 +472,7 @@ describe("Investigator ownership across workspace visibility", () => {
     expect(screen.getByRole("button", { name: /saving decision/i })).toBeDisabled();
     expect(api.saveDecision).toHaveBeenCalledTimes(1);
     await user.click(screen.getByRole("button", { name: /^policy lab$/i }));
-    await user.click(screen.getByRole("button", { name: /investigator replay/i }));
+    await user.click(screen.getByRole("button", { name: "Investigations" }));
     expect(screen.getByRole("button", { name: /saving decision/i })).toBeDisabled();
     await act(async () => pending.resolve(savedDecision));
     expect(await screen.findByRole("heading", { name: /saved analyst decision/i })).toBeInTheDocument();
@@ -444,12 +492,12 @@ describe("Investigator ownership across workspace visibility", () => {
     await user.click(screen.getByRole("button", { name: /open replay/i }));
     for (let index = 0; index < 3; index += 1) {
       await user.click(screen.getByRole("button", { name: /^policy lab$/i }));
-      await user.click(screen.getByRole("button", { name: /investigator replay/i }));
+      await user.click(screen.getByRole("button", { name: "Investigations" }));
     }
     await user.click(screen.getByRole("button", { name: /^policy lab$/i }));
     expect(api.referenceReplay).toHaveBeenCalledTimes(1);
     await act(async () => pending.resolve(replayFixture));
-    await user.click(screen.getByRole("button", { name: /investigator replay/i }));
+    await user.click(screen.getByRole("button", { name: "Investigations" }));
     expect(await screen.findByText(/100 of 200 events persisted/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /open replay/i })).not.toBeDisabled();
     expect(screen.queryByText(/loading replay/i)).not.toBeInTheDocument();
