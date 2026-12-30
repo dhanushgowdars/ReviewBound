@@ -7,6 +7,7 @@ from hashlib import sha256
 from uuid import UUID
 
 from api.db import connect
+from api.evidence_source import context_of, is_synthetic, release_of, score_of
 from api.repositories.replay import ReplayRepository, stable_uuid
 from api.services.case_queries import PERMITTED_FACT_FIELDS
 
@@ -38,7 +39,8 @@ class PeriodCompletionService:
     @staticmethod
     def _response(replay, completed_at, audit):
         return {
-            **replay, "replay_id": str(replay["replay_id"]),
+            **replay, **context_of(replay["replay_kind"]),
+            "replay_id": str(replay["replay_id"]),
             "completed_at": completed_at.isoformat(),
             "audit_event_id": audit[0], "audit_recorded_at": audit[1].isoformat(),
         }
@@ -74,6 +76,11 @@ class PeriodCompletionService:
             )
             if tuple(counts) != expected:
                 raise CompletionConflict
+            if is_synthetic(replay["replay_kind"]):
+                selected, decided, revealed = self.repository.review_progress(
+                    connection, replay_id)
+                if not selected or not selected == decided == revealed:
+                    raise CompletionConflict
             request_key = "replay-completion-v1"
             request_hash = sha256(
                 b"complete\0" + replay_id.bytes + b"\0confirm_end_active_review=true"
@@ -130,7 +137,7 @@ class PeriodCompletionService:
             "replay_id": row[0], "transaction_id": row[1], "event_ordinal": row[2],
             "transaction_dt": row[3], "relative_day": row[4],
             "permitted_facts": self._facts(row[5]), "missing_fields": row[6],
-            "risk_score": row[7], "historical_outcome": row[8],
+            "risk_score": row[7], "historical_outcome": row[8], **score_of(state[5]),
             "provenance": {
                 "source_hash": row[9], "feature_version": row[10], "feature_hash": row[11],
                 "preprocessor_version": row[12], "preprocessor_hash": row[13],
@@ -139,6 +146,7 @@ class PeriodCompletionService:
             },
         } for row in rows]
         return {
+            **context_of(state[5]), **release_of(state[5]),
             "replay_id": replay_id, "total": counts[3], "limit": limit, "offset": offset,
             "declared_start_day": start_day, "declared_end_day": end_day,
             "completed_at": state[4], "reconciliation": reconciliation, "items": items,

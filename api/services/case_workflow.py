@@ -8,6 +8,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from api.db import connect
+from api.evidence_source import source_of
 from api.repositories.cases import CaseRepository
 
 
@@ -67,7 +68,7 @@ class CaseWorkflow:
         case = self.repository.lock_visible_case(connection, replay_id, recommendation_id)
         if case is None:
             raise MutationNotFound
-        return case
+        return {**case, "replay_kind": replay[4]}
 
     @staticmethod
     def _check_idempotency(existing, recommendation_id, request_hash):
@@ -175,9 +176,9 @@ class CaseWorkflow:
                 if prior_safe is not None:
                     if reveal is None:
                         raise MutationConflict
-                    return self._reveal_response(
+                    return {**self._reveal_response(
                         connection, replay_id, recommendation_id, case, reveal
-                    )
+                    ), **source_of(case["replay_kind"])}
                 if reveal is not None:
                     response = self._reveal_response(
                         connection, replay_id, recommendation_id, case, reveal
@@ -192,7 +193,7 @@ class CaseWorkflow:
                     self.repository.complete_idempotency(
                         connection, replay_id, request_id, safe_response
                     )
-                    return response
+                    return {**response, **source_of(case["replay_kind"])}
 
                 request_id, reveal_id = uuid4(), uuid4()
                 self.repository.insert_idempotency(
@@ -231,7 +232,7 @@ class CaseWorkflow:
                 self.repository.complete_idempotency(
                     connection, replay_id, request_id, safe_response
                 )
-        return response
+        return {**response, **source_of(case["replay_kind"])}
 
     @staticmethod
     def _decision_receipt(replay_id, recommendation_id, decision):
@@ -301,4 +302,4 @@ class CaseWorkflow:
             if outcome is None:
                 raise MutationConflict
         receipt = self._reveal_receipt(replay_id, recommendation_id, reveal)
-        return {**receipt, "historical_outcome": outcome[0]}
+        return {**receipt, "historical_outcome": outcome[0], **source_of(visible[1])}

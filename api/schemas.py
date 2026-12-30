@@ -8,9 +8,14 @@ import re
 from typing import Annotated, Literal
 from uuid import UUID
 
+from fastapi import Query
 from pydantic import (
     BaseModel, ConfigDict, Field, StrictBool, StrictInt, field_validator,
     model_validator,
+)
+
+from api.evidence_source import (
+    HISTORICAL_CONTEXT, HISTORICAL_RELEASE, HISTORICAL_SCORE, EvidenceSource,
 )
 
 
@@ -39,7 +44,20 @@ class ReplayResponse(ApiModel):
     intake_sealed: bool
     playback_cursor: int
     replay_state: str
-    context: str = "IEEE-CIS historical replay"
+    evidence_source: EvidenceSource = "historical"
+    context: str = HISTORICAL_CONTEXT
+
+
+class RunSummaryResponse(ApiModel):
+    replay_id: UUID
+    evidence_source: EvidenceSource = "historical"
+    replay_state: str
+    playback_cursor: int
+    expected_event_count: int
+    released_cases: int
+    decisions_recorded: int
+    outcomes_revealed: int
+    completed_at: datetime | None
 
 
 class CompleteReplayRequest(ApiModel):
@@ -88,12 +106,13 @@ class EventResponse(ApiModel):
     permitted_facts: PermittedFacts
     missing_fields: list[str]
     risk_score: float
-    risk_score_interpretation: str = "uncalibrated risk score"
+    risk_score_interpretation: str = HISTORICAL_SCORE
     provenance: Provenance
 
 
 class EventPage(ApiModel):
     replay_id: UUID
+    evidence_source: EvidenceSource = "historical"
     playback_cursor: int
     total: int
     limit: int
@@ -131,7 +150,7 @@ class CaseResponse(ApiModel):
     permitted_facts: PermittedFacts
     missing_fields: list[str]
     risk_score: float
-    risk_score_interpretation: str = "uncalibrated risk score"
+    risk_score_interpretation: str = HISTORICAL_SCORE
     daily_rank: int
     daily_capacity: int
     selection_reason: str
@@ -139,11 +158,15 @@ class CaseResponse(ApiModel):
     attached_explanation_version: str | None
     explanation: ModelExplanationResponse | None
     provenance: Provenance
-    context: str = "IEEE-CIS historical replay"
+    evidence_source: EvidenceSource = "historical"
+    context: str = HISTORICAL_CONTEXT
+    decision_saved: bool = False
+    outcome_revealed: bool = False
 
 
 class CasePage(ApiModel):
     replay_id: UUID
+    evidence_source: EvidenceSource = "historical"
     playback_cursor: int
     total: int
     limit: int
@@ -151,10 +174,127 @@ class CasePage(ApiModel):
     items: list[CaseResponse]
 
 
+FactValue = str | int | float | None
+
+
+class FactEvidenceResponse(ApiModel):
+    field: str
+    label: str
+    value: FactValue
+    status: Literal["present", "missing", "not_recorded"]
+
+
+class ReasonResponse(ApiModel):
+    group: str
+    display_name: str
+    direction: Literal["raised", "lowered"]
+    contribution: float
+    actual_value: FactValue
+    missing: bool
+    sentence: str
+
+
+class BehaviourItemResponse(ApiModel):
+    key: str
+    label: str
+    value: FactValue
+    missing: bool
+    source: Literal["model_input", "formula_part", "derived"]
+    inputs: list[str]
+
+
+class ConsistencyCheckResponse(ApiModel):
+    check: str
+    passed: bool
+    detail: str
+
+
+class BriefSentenceResponse(ApiModel):
+    kind: Literal["why_here", "raised", "lowered", "missing", "check", "boundary"]
+    text: str
+    refs: list[str]
+
+
+class EvidenceBriefResponse(ApiModel):
+    brief_version: str
+    sentences: list[BriefSentenceResponse]
+    digest: str
+
+
+class CardHistoryItem(ApiModel):
+    transaction_id: int
+    relative_day: int
+    transaction_dt: int
+    amount: float | None
+    product: str | None
+    region: str | None
+    payer_email: str | None
+
+
+class CardHistoryResponse(ApiModel):
+    scope: str
+    available: bool
+    reason: str | None
+    total_earlier: int
+    items: list[CardHistoryItem]
+
+
+class CaseHistoryEvent(ApiModel):
+    audit_event_id: int
+    event_type: str
+    recorded_at: datetime
+    decision_id: UUID | None
+    reveal_id: UUID | None
+    model_version: str | None
+    model_hash: str | None
+    policy_version: str | None
+    policy_hash: str | None
+    action: Literal["dismiss", "investigate", "escalate"] | None
+
+
+class InvestigationResponse(ApiModel):
+    """Everything an investigator reads for one case, built from its saved records. Never an outcome."""
+    replay_id: UUID
+    recommendation_id: UUID
+    transaction_id: int
+    evidence_source: EvidenceSource
+    context: str
+    risk_score: float
+    risk_score_interpretation: str
+    explanation_version: str | None
+    explanation_digest: str | None
+    facts: list[FactEvidenceResponse]
+    missing_count: int
+    reasons: list[ReasonResponse]
+    behaviour: list[BehaviourItemResponse]
+    checks: list[ConsistencyCheckResponse]
+    consistent: bool
+    brief: EvidenceBriefResponse
+    card_history: CardHistoryResponse
+    case_history: list[CaseHistoryEvent]
+    decision_saved: bool
+    outcome_revealed: bool
+
+
+class NextCaseResponse(ApiModel):
+    replay_id: UUID
+    recommendation_id: UUID | None
+    queue_position: int | None
+    released_cases: int
+    undecided_cases: int
+    none_left: bool
+
+
+# The same limits as the synthetic demo's decisions (api/demo_schemas.py, api/routes/demo.py).
+MAX_DECISION_REASON = 2000
+MAX_IDEMPOTENCY_KEY = 200
+MAX_DECISION_BODY_BYTES = 16_384
+
+
 class DecisionRequest(ApiModel):
     replay_id: UUID
     action: Literal["dismiss", "investigate", "escalate"]
-    reason: str
+    reason: str = Field(max_length=MAX_DECISION_REASON)
 
     @field_validator("reason")
     @classmethod
@@ -182,6 +322,7 @@ class RevealRequest(ApiModel):
 
 class RevealResponse(ApiModel):
     replay_id: UUID
+    evidence_source: EvidenceSource = "historical"
     recommendation_id: UUID
     reveal_id: UUID
     decision_id: UUID
@@ -221,7 +362,7 @@ class MissedCaseResponse(ApiModel):
     permitted_facts: PermittedFacts
     missing_fields: list[str]
     risk_score: float
-    risk_score_interpretation: str = "uncalibrated risk score"
+    risk_score_interpretation: str = HISTORICAL_SCORE
     historical_outcome: Literal[1]
     provenance: Provenance
 
@@ -239,8 +380,9 @@ class MissedCasePage(ApiModel):
     total: int
     limit: int
     offset: int
-    context: str = "IEEE-CIS historical replay"
-    release_context: str = "completed-period historical outcomes"
+    evidence_source: EvidenceSource = "historical"
+    context: str = HISTORICAL_CONTEXT
+    release_context: str = HISTORICAL_RELEASE
     declared_start_day: int
     declared_end_day: int
     completed_at: datetime
@@ -248,8 +390,9 @@ class MissedCasePage(ApiModel):
     items: list[MissedCaseResponse]
 
 
-PageLimit = Annotated[int, Field(ge=1, le=100)]
-PageOffset = Annotated[int, Field(ge=0)]
+# The page limits of the lab's list answers since phase 3. Query() makes FastAPI enforce them on the query string.
+PageLimit = Annotated[int, Query(ge=1, le=100)]
+PageOffset = Annotated[int, Query(ge=0)]
 
 
 class WebhookReceiptResponse(ApiModel):
@@ -352,6 +495,132 @@ def _bounded_decimal_string(
     if parsed > maximum:
         raise ValueError(f"{name} exceeds the maximum")
     return parsed
+
+
+PolicyLabCapacity = Literal["0.005", "0.01", "0.02", "0.05"]
+PolicyLabRanker = Literal["historical_amount_rule", "lightgbm_selected_626"]
+
+
+class PolicyLabInterval(ApiModel):
+    point: float | None
+    lower: float | None
+    upper: float | None
+    defined_draws: StrictInt
+
+
+class PolicyLabReleaseAmounts(ApiModel):
+    known_count: StrictInt
+    missing_count: StrictInt
+    known_amount_sum_dataset_usd: float
+
+
+class PolicyLabCellAmounts(ApiModel):
+    cohort_positives: PolicyLabReleaseAmounts
+    found_positives: PolicyLabReleaseAmounts
+    missed_positives: PolicyLabReleaseAmounts
+    unnecessary_reviews: PolicyLabReleaseAmounts
+
+
+class PolicyLabCapacityCeiling(ApiModel):
+    maximum_found: StrictInt
+    ceiling_recall: float | None
+    actual_found_divided_by_maximum: float | None
+
+
+class PolicyLabCell(ApiModel):
+    ranker_id: PolicyLabRanker
+    capacity: PolicyLabCapacity
+    eligible_rows: StrictInt
+    reviewed: StrictInt
+    tp: StrictInt
+    fp: StrictInt
+    fn: StrictInt
+    tn: StrictInt
+    precision: PolicyLabInterval
+    recall: PolicyLabInterval
+    false_positives_per_1000: PolicyLabInterval
+    capacity_ceiling: PolicyLabCapacityCeiling
+    amount_coverage: PolicyLabCellAmounts
+
+
+class PolicyLabMarginal(ApiModel):
+    ranker_id: PolicyLabRanker
+    from_capacity: PolicyLabCapacity
+    to_capacity: PolicyLabCapacity
+    incremental_reviews: StrictInt
+    incremental_tp: StrictInt
+    incremental_fp: StrictInt
+    marginal_precision: float | None
+    incremental_known_found_positive_amount_dataset_usd: float
+    incremental_missing_found_positive_amount_count: StrictInt
+
+
+class PolicyLabDifference(ApiModel):
+    precision: PolicyLabInterval
+    recall: PolicyLabInterval
+    false_positives_per_1000: PolicyLabInterval
+
+
+class PolicyLabComparison(ApiModel):
+    capacity: PolicyLabCapacity
+    reference: Literal["historical_amount_rule"]
+    challenger: Literal["lightgbm_selected_626"]
+    difference: PolicyLabDifference
+
+
+class PolicyLabRanking(ApiModel):
+    ranker_id: PolicyLabRanker
+    implementation: str
+    version: str
+
+
+class PolicyLabCohort(ApiModel):
+    first_day: StrictInt
+    last_day: StrictInt
+    day_count: StrictInt
+    eligible_rows: StrictInt
+    positive_labels: StrictInt
+    negative_labels: StrictInt
+
+
+class PolicyLabBootstrap(ApiModel):
+    draws: StrictInt
+    seed: StrictInt
+    unique_days: StrictInt
+    method: str
+    sample_indices_sha256: str
+    reused_lightgbm_intervals: StrictBool
+    derived_rule_and_paired_intervals: StrictBool
+
+
+class PolicyLabProvenance(ApiModel):
+    code_sha256: dict[str, str]
+    configuration_sha256: str
+    input_sha256: dict[str, str]
+    model_sha256: str
+    policy_sha256: str
+    preprocessor_sha256: str
+    source_sha256: dict[str, str]
+
+
+class PolicyLabReleaseResponse(ApiModel):
+    """The committed development release, as `PolicyLabService` verified it. Totals only, no payment."""
+
+    schema_version: StrictInt
+    release_id: str
+    result_kind: Literal["development_validation_analysis"]
+    analysis_release_choice: Literal["D-009-choice-A"]
+    artifact_digest: str
+    cohort: PolicyLabCohort
+    capacities: list[PolicyLabCapacity]
+    rankers: list[PolicyLabRanking]
+    cohort_positive_amount_coverage: PolicyLabReleaseAmounts
+    cells: list[PolicyLabCell]
+    adjacent_capacity_marginals: list[PolicyLabMarginal]
+    ranker_comparisons: list[PolicyLabComparison]
+    bootstrap: PolicyLabBootstrap
+    provenance: PolicyLabProvenance
+    limitations: list[str]
 
 
 class PolicyLabScenarioRequest(ApiModel):

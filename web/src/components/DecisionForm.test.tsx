@@ -2,6 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { findDecisionForm, findOpenPayment, findQueueButton, findReceipt, queryReceipt, queueButton } from "../test/workspace";
 import App from "../App";
 import * as api from "../api";
 import DecisionForm from "./DecisionForm";
@@ -39,15 +40,15 @@ describe("decision and reveal controls", () => {
     const user = userEvent.setup();
     render(<DecisionForm decision={null} busy={false} unresolved={null}
       error={null} onSubmit={submit} onRecover={vi.fn()} onRetry={vi.fn()} />);
-    await user.type(screen.getByLabelText(/analyst reason/i), "   ");
-    await user.click(screen.getByRole("button", { name: /save decision/i }));
+    await user.type(screen.getByLabelText("Reason"), "   ");
+    await user.click(screen.getByRole("button", { name: "Record decision" }));
     expect(submit).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert")).toHaveTextContent(/choose an action.*nonblank reason/i);
+    expect(screen.getByRole("alert")).toHaveTextContent(/choose an action and write a reason first/i);
 
     await user.click(screen.getByLabelText(/investigate/i));
-    await user.clear(screen.getByLabelText(/analyst reason/i));
-    await user.type(screen.getByLabelText(/analyst reason/i), "  review this case  ");
-    await user.click(screen.getByRole("button", { name: /save decision/i }));
+    await user.clear(screen.getByLabelText("Reason"));
+    await user.type(screen.getByLabelText("Reason"), "  review this case  ");
+    await user.click(screen.getByRole("button", { name: "Record decision" }));
     expect(submit).toHaveBeenCalledWith({
       action: "investigate", reason: "review this case",
     });
@@ -61,39 +62,40 @@ describe("decision and reveal controls", () => {
         error="Decision result is unknown." onSubmit={vi.fn()}
         onRecover={recover} onRetry={vi.fn()} />
     );
-    expect(screen.getByLabelText(/analyst reason/i)).toBeDisabled();
-    await user.click(screen.getByRole("button", { name: /recover saved decision/i }));
+    expect(screen.getByLabelText("Reason")).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Check what is saved" }));
     expect(recover).toHaveBeenCalledTimes(1);
     rerender(<DecisionForm decision={decision} busy={false} unresolved={null}
       error={null} onSubmit={vi.fn()} onRecover={vi.fn()} onRetry={vi.fn()} />);
-    expect(screen.getByText(/saved analyst decision/i)).toBeInTheDocument();
+    expect(queryReceipt()).toBeInTheDocument();
     expect(screen.getByText("review this case")).toBeInTheDocument();
-    expect(screen.getByText(/audit receipt 41/i)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /save decision/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/^41$/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Record decision" })).not.toBeInTheDocument();
   });
 
   it("keeps analyst judgment separate and enables reveal only after persistence", async () => {
     const revealOutcome = vi.fn();
     const user = userEvent.setup();
     const { rerender } = render(
-      <OutcomePanel decision={null} reveal={null} historicalOutcome={null}
+      <OutcomePanel decision={null} reveal={null} outcome={null}
         busy={false} unresolved={null} error={null} onReveal={revealOutcome}
         onRecover={vi.fn()} onRetry={vi.fn()} />
     );
-    expect(screen.getByRole("button", { name: /reveal historical outcome/i })).toBeDisabled();
-    rerender(<OutcomePanel decision={decision} reveal={null} historicalOutcome={null}
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.getByText("Outcome sealed")).toBeInTheDocument();
+    rerender(<OutcomePanel decision={decision} reveal={null} outcome={null}
       busy={false} unresolved={null} error={null} onReveal={revealOutcome}
       onRecover={vi.fn()} onRetry={vi.fn()} />);
-    await user.click(screen.getByRole("button", { name: /reveal historical outcome/i }));
+    await user.click(screen.getByRole("button", { name: "Reveal the outcome" }));
     expect(revealOutcome).toHaveBeenCalledTimes(1);
-    expect(screen.getByText(/analyst judgment remains separate/i)).toBeInTheDocument();
 
-    rerender(<OutcomePanel decision={decision} reveal={reveal} historicalOutcome={1}
+    rerender(<OutcomePanel decision={decision} reveal={reveal} outcome={1}
       busy={false} unresolved={null} error={null} onReveal={vi.fn()}
       onRecover={vi.fn()} onRetry={vi.fn()} />);
-    expect(screen.getByRole("heading", { name: /historical dataset outcome/i })).toBeInTheDocument();
-    expect(screen.getByText(/dataset label 1/i)).toBeInTheDocument();
-    expect(screen.getByText(/audit receipt 42/i)).toBeInTheDocument();
+    expect(screen.getByText("Recorded in the dataset as").parentElement!).toHaveTextContent("Fraud");
+    expect(screen.getByText("Recorded in the dataset as")).toBeInTheDocument();
+    expect(screen.getByText(/not a grade|does not grade/i)).toBeInTheDocument();
+    expect(screen.getByText(/audit record 42/i)).toBeInTheDocument();
   });
 });
 
@@ -149,15 +151,15 @@ async function openCase() {
   const user = userEvent.setup();
   render(<App />);
   await user.type(screen.getByLabelText(/prepared replay id/i), "replay-a");
-  await user.click(screen.getByRole("button", { name: /open replay/i }));
-  await user.click(await screen.findByRole("button", { name: /transaction 1001/i }));
-  await screen.findByRole("heading", { name: /record a reasoned decision/i });
+  await user.click(screen.getByRole("button", { name: /open prepared run|change run/i }));
+  await user.click(await findQueueButton(1001));
+  await findDecisionForm();
   return user;
 }
 
 async function fillDecision(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByLabelText(/investigate/i));
-  await user.type(screen.getByLabelText(/analyst reason/i), "review this case");
+  await user.type(screen.getByLabelText("Reason"), "review this case");
 }
 
 describe("durable workflow ownership", () => {
@@ -165,13 +167,13 @@ describe("durable workflow ownership", () => {
     const user = await openCase();
     vi.mocked(api.saveDecision).mockRejectedValueOnce(new Error("lost response"));
     await fillDecision(user);
-    await user.click(screen.getByRole("button", { name: /save decision/i }));
-    expect(await screen.findByText(/decision result is unknown/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Record decision" }));
+    expect(await screen.findByText(/not sure it was recorded/i)).toBeInTheDocument();
     vi.mocked(api.getWorkflowState).mockResolvedValueOnce({
       ...emptyState("case-a"), decision,
     });
-    await user.click(screen.getByRole("button", { name: /recover saved decision/i }));
-    await screen.findByText(/saved analyst decision/i);
+    await user.click(screen.getByRole("button", { name: "Check what is saved" }));
+    await findReceipt();
     expect(api.saveDecision).toHaveBeenCalledTimes(1);
   });
 
@@ -181,12 +183,12 @@ describe("durable workflow ownership", () => {
       .mockRejectedValueOnce(new Error("lost before commit"))
       .mockResolvedValueOnce(decision);
     await fillDecision(user);
-    await user.click(screen.getByRole("button", { name: /save decision/i }));
-    await screen.findByText(/decision result is unknown/i);
+    await user.click(screen.getByRole("button", { name: "Record decision" }));
+    await screen.findByText(/not sure it was recorded/i);
     vi.mocked(api.getWorkflowState).mockResolvedValueOnce(emptyState("case-a"));
-    await user.click(screen.getByRole("button", { name: /recover saved decision/i }));
-    await user.click(await screen.findByRole("button", { name: /retry exact decision request/i }));
-    await screen.findByText(/saved analyst decision/i);
+    await user.click(screen.getByRole("button", { name: "Check what is saved" }));
+    await user.click(await screen.findByRole("button", { name: "Send the same decision again" }));
+    await findReceipt();
     const first = vi.mocked(api.saveDecision).mock.calls[0];
     const second = vi.mocked(api.saveDecision).mock.calls[1];
     expect(second[1]).toBe(first[1]);
@@ -198,12 +200,12 @@ describe("durable workflow ownership", () => {
     const pending = deferred<DecisionReceipt>();
     vi.mocked(api.saveDecision).mockReturnValueOnce(pending.promise);
     await fillDecision(user);
-    await user.dblClick(screen.getByRole("button", { name: /save decision/i }));
+    await user.dblClick(screen.getByRole("button", { name: "Record decision" }));
     expect(api.saveDecision).toHaveBeenCalledTimes(1);
-    await user.click(screen.getByRole("button", { name: /transaction 1002/i }));
-    await screen.findByText(/case 1002/i);
+    await user.click(queueButton(1002));
+    await findOpenPayment(1002);
     await act(async () => pending.resolve(decision));
-    await waitFor(() => expect(screen.queryByText(/saved analyst decision/i)).not.toBeInTheDocument());
-    expect(screen.getByRole("heading", { name: /record a reasoned decision/i })).toBeInTheDocument();
+    await waitFor(() => expect(queryReceipt()).not.toBeInTheDocument());
+    await findDecisionForm();
   });
 });

@@ -1,0 +1,914 @@
+{
+  "brier": {
+    "a0": 0.03331202661047502,
+    "n3": 0.032500502175769115
+  },
+  "checks_before_labels": {
+    "P1_same_code_and_packages": true,
+    "P2_fits_identical": true,
+    "P3_scores_identical": true,
+    "P4_released_model_reproduced": true,
+    "P5_same_days_payments_and_reviews": true,
+    "P6_reasons_add_up": true,
+    "P7_time_and_memory": true
+  },
+  "daily": {
+    "a0": [
+      {
+        "day": 102,
+        "fn": 85,
+        "fp": 11,
+        "tn": 3050,
+        "tp": 20
+      },
+      {
+        "day": 103,
+        "fn": 75,
+        "fp": 9,
+        "tn": 2995,
+        "tp": 22
+      },
+      {
+        "day": 104,
+        "fn": 92,
+        "fp": 12,
+        "tn": 2992,
+        "tp": 19
+      },
+      {
+        "day": 105,
+        "fn": 118,
+        "fp": 16,
+        "tn": 2886,
+        "tp": 14
+      },
+      {
+        "day": 106,
+        "fn": 135,
+        "fp": 15,
+        "tn": 3054,
+        "tp": 17
+      },
+      {
+        "day": 107,
+        "fn": 109,
+        "fp": 10,
+        "tn": 2672,
+        "tp": 18
+      },
+      {
+        "day": 108,
+        "fn": 84,
+        "fp": 10,
+        "tn": 2181,
+        "tp": 12
+      },
+      {
+        "day": 109,
+        "fn": 116,
+        "fp": 14,
+        "tn": 3004,
+        "tp": 17
+      },
+      {
+        "day": 110,
+        "fn": 101,
+        "fp": 14,
+        "tn": 2887,
+        "tp": 16
+      },
+      {
+        "day": 111,
+        "fn": 89,
+        "fp": 18,
+        "tn": 3060,
+        "tp": 13
+      },
+      {
+        "day": 112,
+        "fn": 129,
+        "fp": 22,
+        "tn": 3064,
+        "tp": 10
+      },
+      {
+        "day": 113,
+        "fn": 148,
+        "fp": 19,
+        "tn": 3047,
+        "tp": 13
+      },
+      {
+        "day": 114,
+        "fn": 133,
+        "fp": 10,
+        "tn": 2598,
+        "tp": 17
+      },
+      {
+        "day": 115,
+        "fn": 130,
+        "fp": 15,
+        "tn": 2307,
+        "tp": 9
+      },
+      {
+        "day": 116,
+        "fn": 153,
+        "fp": 21,
+        "tn": 2927,
+        "tp": 10
+      },
+      {
+        "day": 117,
+        "fn": 185,
+        "fp": 21,
+        "tn": 2827,
+        "tp": 9
+      },
+      {
+        "day": 118,
+        "fn": 104,
+        "fp": 18,
+        "tn": 3044,
+        "tp": 13
+      },
+      {
+        "day": 119,
+        "fn": 132,
+        "fp": 20,
+        "tn": 3135,
+        "tp": 13
+      },
+      {
+        "day": 120,
+        "fn": 161,
+        "fp": 19,
+        "tn": 3741,
+        "tp": 20
+      },
+      {
+        "day": 121,
+        "fn": 108,
+        "fp": 17,
+        "tn": 2879,
+        "tp": 13
+      },
+      {
+        "day": 122,
+        "fn": 59,
+        "fp": 20,
+        "tn": 2423,
+        "tp": 5
+      },
+      {
+        "day": 123,
+        "fn": 111,
+        "fp": 16,
+        "tn": 3246,
+        "tp": 17
+      },
+      {
+        "day": 124,
+        "fn": 68,
+        "fp": 21,
+        "tn": 4092,
+        "tp": 21
+      },
+      {
+        "day": 125,
+        "fn": 121,
+        "fp": 7,
+        "tn": 3312,
+        "tp": 27
+      },
+      {
+        "day": 126,
+        "fn": 87,
+        "fp": 15,
+        "tn": 2934,
+        "tp": 15
+      },
+      {
+        "day": 127,
+        "fn": 76,
+        "fp": 25,
+        "tn": 3226,
+        "tp": 8
+      },
+      {
+        "day": 128,
+        "fn": 60,
+        "fp": 16,
+        "tn": 2422,
+        "tp": 9
+      },
+      {
+        "day": 129,
+        "fn": 110,
+        "fp": 3,
+        "tn": 2215,
+        "tp": 20
+      },
+      {
+        "day": 130,
+        "fn": 81,
+        "fp": 14,
+        "tn": 2698,
+        "tp": 14
+      },
+      {
+        "day": 131,
+        "fn": 93,
+        "fp": 16,
+        "tn": 2701,
+        "tp": 12
+      },
+      {
+        "day": 132,
+        "fn": 97,
+        "fp": 16,
+        "tn": 2628,
+        "tp": 11
+      },
+      {
+        "day": 133,
+        "fn": 122,
+        "fp": 12,
+        "tn": 2539,
+        "tp": 14
+      },
+      {
+        "day": 134,
+        "fn": 85,
+        "fp": 11,
+        "tn": 2823,
+        "tp": 18
+      },
+      {
+        "day": 135,
+        "fn": 79,
+        "fp": 13,
+        "tn": 2326,
+        "tp": 11
+      },
+      {
+        "day": 136,
+        "fn": 67,
+        "fp": 14,
+        "tn": 1961,
+        "tp": 6
+      },
+      {
+        "day": 137,
+        "fn": 64,
+        "fp": 24,
+        "tn": 2821,
+        "tp": 5
+      },
+      {
+        "day": 138,
+        "fn": 96,
+        "fp": 12,
+        "tn": 2722,
+        "tp": 16
+      },
+      {
+        "day": 139,
+        "fn": 56,
+        "fp": 22,
+        "tn": 2686,
+        "tp": 5
+      },
+      {
+        "day": 140,
+        "fn": 90,
+        "fp": 13,
+        "tn": 2513,
+        "tp": 13
+      }
+    ],
+    "n3": [
+      {
+        "day": 102,
+        "fn": 86,
+        "fp": 12,
+        "tn": 3049,
+        "tp": 19
+      },
+      {
+        "day": 103,
+        "fn": 73,
+        "fp": 7,
+        "tn": 2997,
+        "tp": 24
+      },
+      {
+        "day": 104,
+        "fn": 90,
+        "fp": 10,
+        "tn": 2994,
+        "tp": 21
+      },
+      {
+        "day": 105,
+        "fn": 118,
+        "fp": 16,
+        "tn": 2886,
+        "tp": 14
+      },
+      {
+        "day": 106,
+        "fn": 129,
+        "fp": 9,
+        "tn": 3060,
+        "tp": 23
+      },
+      {
+        "day": 107,
+        "fn": 104,
+        "fp": 5,
+        "tn": 2677,
+        "tp": 23
+      },
+      {
+        "day": 108,
+        "fn": 82,
+        "fp": 8,
+        "tn": 2183,
+        "tp": 14
+      },
+      {
+        "day": 109,
+        "fn": 113,
+        "fp": 11,
+        "tn": 3007,
+        "tp": 20
+      },
+      {
+        "day": 110,
+        "fn": 102,
+        "fp": 15,
+        "tn": 2886,
+        "tp": 15
+      },
+      {
+        "day": 111,
+        "fn": 88,
+        "fp": 17,
+        "tn": 3061,
+        "tp": 14
+      },
+      {
+        "day": 112,
+        "fn": 124,
+        "fp": 17,
+        "tn": 3069,
+        "tp": 15
+      },
+      {
+        "day": 113,
+        "fn": 146,
+        "fp": 17,
+        "tn": 3049,
+        "tp": 15
+      },
+      {
+        "day": 114,
+        "fn": 131,
+        "fp": 8,
+        "tn": 2600,
+        "tp": 19
+      },
+      {
+        "day": 115,
+        "fn": 123,
+        "fp": 8,
+        "tn": 2314,
+        "tp": 16
+      },
+      {
+        "day": 116,
+        "fn": 141,
+        "fp": 9,
+        "tn": 2939,
+        "tp": 22
+      },
+      {
+        "day": 117,
+        "fn": 183,
+        "fp": 19,
+        "tn": 2829,
+        "tp": 11
+      },
+      {
+        "day": 118,
+        "fn": 105,
+        "fp": 19,
+        "tn": 3043,
+        "tp": 12
+      },
+      {
+        "day": 119,
+        "fn": 127,
+        "fp": 15,
+        "tn": 3140,
+        "tp": 18
+      },
+      {
+        "day": 120,
+        "fn": 167,
+        "fp": 25,
+        "tn": 3735,
+        "tp": 14
+      },
+      {
+        "day": 121,
+        "fn": 101,
+        "fp": 10,
+        "tn": 2886,
+        "tp": 20
+      },
+      {
+        "day": 122,
+        "fn": 55,
+        "fp": 16,
+        "tn": 2427,
+        "tp": 9
+      },
+      {
+        "day": 123,
+        "fn": 103,
+        "fp": 8,
+        "tn": 3254,
+        "tp": 25
+      },
+      {
+        "day": 124,
+        "fn": 73,
+        "fp": 26,
+        "tn": 4087,
+        "tp": 16
+      },
+      {
+        "day": 125,
+        "fn": 127,
+        "fp": 13,
+        "tn": 3306,
+        "tp": 21
+      },
+      {
+        "day": 126,
+        "fn": 89,
+        "fp": 17,
+        "tn": 2932,
+        "tp": 13
+      },
+      {
+        "day": 127,
+        "fn": 74,
+        "fp": 23,
+        "tn": 3228,
+        "tp": 10
+      },
+      {
+        "day": 128,
+        "fn": 61,
+        "fp": 17,
+        "tn": 2421,
+        "tp": 8
+      },
+      {
+        "day": 129,
+        "fn": 117,
+        "fp": 10,
+        "tn": 2208,
+        "tp": 13
+      },
+      {
+        "day": 130,
+        "fn": 80,
+        "fp": 13,
+        "tn": 2699,
+        "tp": 15
+      },
+      {
+        "day": 131,
+        "fn": 92,
+        "fp": 15,
+        "tn": 2702,
+        "tp": 13
+      },
+      {
+        "day": 132,
+        "fn": 101,
+        "fp": 20,
+        "tn": 2624,
+        "tp": 7
+      },
+      {
+        "day": 133,
+        "fn": 116,
+        "fp": 6,
+        "tn": 2545,
+        "tp": 20
+      },
+      {
+        "day": 134,
+        "fn": 86,
+        "fp": 12,
+        "tn": 2822,
+        "tp": 17
+      },
+      {
+        "day": 135,
+        "fn": 78,
+        "fp": 12,
+        "tn": 2327,
+        "tp": 12
+      },
+      {
+        "day": 136,
+        "fn": 64,
+        "fp": 11,
+        "tn": 1964,
+        "tp": 9
+      },
+      {
+        "day": 137,
+        "fn": 61,
+        "fp": 21,
+        "tn": 2824,
+        "tp": 8
+      },
+      {
+        "day": 138,
+        "fn": 97,
+        "fp": 13,
+        "tn": 2721,
+        "tp": 15
+      },
+      {
+        "day": 139,
+        "fn": 55,
+        "fp": 21,
+        "tn": 2687,
+        "tp": 6
+      },
+      {
+        "day": 140,
+        "fn": 90,
+        "fp": 13,
+        "tn": 2513,
+        "tp": 13
+      }
+    ]
+  },
+  "decision": "N3 may go to the owner",
+  "groups": {
+    "card_unseen_in_training": {
+      "a0": {
+        "found": 2,
+        "reviews": 3
+      },
+      "frauds": 77,
+      "n3": {
+        "found": 8,
+        "reviews": 24
+      },
+      "payments": 1532
+    },
+    "card_with_earlier_fraud_0_days": {
+      "a0": {
+        "found": 529,
+        "reviews": 1112
+      },
+      "frauds": 4280,
+      "n3": {
+        "found": 571,
+        "reviews": 1071
+      },
+      "payments": 85403
+    },
+    "card_with_earlier_fraud_28_days": {
+      "a0": {
+        "found": 517,
+        "reviews": 1099
+      },
+      "frauds": 3880,
+      "n3": {
+        "found": 551,
+        "reviews": 1045
+      },
+      "payments": 81816
+    },
+    "first_observed_positive": {
+      "a0": {
+        "found": 13,
+        "reviews": 31
+      },
+      "frauds": 271,
+      "n3": {
+        "found": 28,
+        "reviews": 72
+      },
+      "payments": 30387
+    },
+    "product_C": {
+      "a0": {
+        "found": 301,
+        "reviews": 735
+      },
+      "frauds": 1951,
+      "n3": {
+        "found": 242,
+        "reviews": 555
+      },
+      "payments": 15074
+    },
+    "region_missing": {
+      "a0": {
+        "found": 298,
+        "reviews": 706
+      },
+      "frauds": 1920,
+      "n3": {
+        "found": 242,
+        "reviews": 551
+      },
+      "payments": 14586
+    }
+  },
+  "n3_score_bins": [
+    {
+      "bin": 0,
+      "fraud_share": 0.022638833157585317,
+      "mean_score": 0.013425721391032892,
+      "payments": 107161
+    },
+    {
+      "bin": 1,
+      "fraud_share": 0.15877732965400126,
+      "mean_score": 0.1398090052134357,
+      "payments": 4711
+    },
+    {
+      "bin": 2,
+      "fraud_share": 0.2410913140311804,
+      "mean_score": 0.24391420841921113,
+      "payments": 1796
+    },
+    {
+      "bin": 3,
+      "fraud_share": 0.3254861821903787,
+      "mean_score": 0.3463282298936994,
+      "payments": 977
+    },
+    {
+      "bin": 4,
+      "fraud_share": 0.4707070707070707,
+      "mean_score": 0.4428934875619481,
+      "payments": 495
+    },
+    {
+      "bin": 5,
+      "fraud_share": 0.4626334519572954,
+      "mean_score": 0.5454350923887074,
+      "payments": 281
+    },
+    {
+      "bin": 6,
+      "fraud_share": 0.6149068322981367,
+      "mean_score": 0.6427217992066327,
+      "payments": 161
+    },
+    {
+      "bin": 7,
+      "fraud_share": 0.75,
+      "mean_score": 0.7474194279475974,
+      "payments": 108
+    },
+    {
+      "bin": 8,
+      "fraud_share": 0.7627118644067796,
+      "mean_score": 0.8502867779137153,
+      "payments": 59
+    },
+    {
+      "bin": 9,
+      "fraud_share": 0.926829268292683,
+      "mean_score": 0.9355076569615842,
+      "payments": 41
+    }
+  ],
+  "other_budgets": {
+    "0.005": {
+      "a0": {
+        "fn": 4261,
+        "fp": 272,
+        "tn": 110967,
+        "tp": 290
+      },
+      "n3": {
+        "fn": 4206,
+        "fp": 217,
+        "tn": 111022,
+        "tp": 345
+      }
+    },
+    "0.01": {
+      "a0": {
+        "fn": 4009,
+        "fp": 601,
+        "tn": 110638,
+        "tp": 542
+      },
+      "n3": {
+        "fn": 3952,
+        "fp": 544,
+        "tn": 110695,
+        "tp": 599
+      }
+    },
+    "0.02": {
+      "a0": {
+        "fn": 3682,
+        "fp": 1430,
+        "tn": 109809,
+        "tp": 869
+      },
+      "n3": {
+        "fn": 3585,
+        "fp": 1333,
+        "tn": 109906,
+        "tp": 966
+      }
+    },
+    "0.05": {
+      "a0": {
+        "fn": 2993,
+        "fp": 4215,
+        "tn": 107024,
+        "tp": 1558
+      },
+      "n3": {
+        "fn": 2919,
+        "fp": 4141,
+        "tn": 107098,
+        "tp": 1632
+      }
+    }
+  },
+  "primary": {
+    "a0_found": 542,
+    "average_precision": {
+      "a0": 0.24563781686773736,
+      "n3": 0.28594708439449107
+    },
+    "extra": 57,
+    "found": 599,
+    "halves": {
+      "first": {
+        "extra": 47,
+        "lowest_allowed": -11.52,
+        "reviews": 576
+      },
+      "second": {
+        "extra": 10,
+        "lowest_allowed": -11.34,
+        "reviews": 567
+      }
+    },
+    "n3": {
+      "false_positives_per_1000": {
+        "defined_replicates": 2000,
+        "interval": {
+          "lower": 4.210219303253423,
+          "upper": 5.190108053019172
+        },
+        "point_estimate": 4.698160462906987,
+        "undefined_replicates": 0
+      },
+      "precision": {
+        "defined_replicates": 2000,
+        "interval": {
+          "lower": 0.4744342521324791,
+          "upper": 0.5736549523816458
+        },
+        "point_estimate": 0.5240594925634295,
+        "undefined_replicates": 0
+      },
+      "recall": {
+        "defined_replicates": 2000,
+        "interval": {
+          "lower": 0.11947253786316855,
+          "upper": 0.14415452977291102
+        },
+        "point_estimate": 0.13161942430235113,
+        "undefined_replicates": 0
+      }
+    },
+    "not_deciding_day_blocks": {
+      "3": {
+        "at_or_below_zero": 0.009,
+        "high": 114.0,
+        "low": 8.0,
+        "mean": 60.4225,
+        "point": 57.0
+      },
+      "7": {
+        "at_or_below_zero": 0.0285,
+        "high": 114.02499999999986,
+        "low": -0.02499999999999858,
+        "mean": 60.297,
+        "point": 57.0
+      }
+    },
+    "passed": true,
+    "recall_gain_over": {
+      "a0": {
+        "defined_replicates": 2000,
+        "interval": {
+          "lower": 0.0015706850271090854,
+          "upper": 0.02318265052626454
+        },
+        "point_estimate": 0.012524719841793014,
+        "undefined_replicates": 0
+      },
+      "decision_tree_depth=3_leaf=100": {
+        "defined_replicates": 2000,
+        "interval": {
+          "lower": 0.03277043588333233,
+          "upper": 0.06325207901194968
+        },
+        "point_estimate": 0.04790156009668205,
+        "undefined_replicates": 0
+      },
+      "decision_tree_depth=3_leaf=500": {
+        "defined_replicates": 2000,
+        "interval": {
+          "lower": 0.032019333779523054,
+          "upper": 0.06281294129928229
+        },
+        "point_estimate": 0.04724236431553505,
+        "undefined_replicates": 0
+      },
+      "decision_tree_depth=4_leaf=100": {
+        "defined_replicates": 2000,
+        "interval": {
+          "lower": 0.03425757476187898,
+          "upper": 0.0655759762833295
+        },
+        "point_estimate": 0.04987914744012305,
+        "undefined_replicates": 0
+      },
+      "decision_tree_depth=4_leaf=500": {
+        "defined_replicates": 2000,
+        "interval": {
+          "lower": 0.047596276718524365,
+          "upper": 0.075448190416266
+        },
+        "point_estimate": 0.06086574379257306,
+        "undefined_replicates": 0
+      },
+      "logistic_C=0.1": {
+        "defined_replicates": 2000,
+        "interval": {
+          "lower": 0.039176685322859145,
+          "upper": 0.06210605439205742
+        },
+        "point_estimate": 0.05031861129422105,
+        "undefined_replicates": 0
+      },
+      "logistic_C=1": {
+        "defined_replicates": 2000,
+        "interval": {
+          "lower": 0.04023411724751185,
+          "upper": 0.06035210453283997
+        },
+        "point_estimate": 0.04987914744012305,
+        "undefined_replicates": 0
+      },
+      "logistic_C=10": {
+        "defined_replicates": 2000,
+        "interval": {
+          "lower": 0.042908566269801274,
+          "upper": 0.06325377457302257
+        },
+        "point_estimate": 0.05273566249176005,
+        "undefined_replicates": 0
+      }
+    },
+    "reviews": 1143,
+    "rules": {
+      "R1_more_frauds_than_a0": true,
+      "R2_precision_floor": true,
+      "R3_false_positive_ceiling": true,
+      "R4_beats_every_simpler_model": true,
+      "R5_both_halves_hold": true,
+      "R6_average_precision_holds": true
+    },
+    "small_gain": false
+  },
+  "reviews_in_both_lists": 570
+}

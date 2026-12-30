@@ -20,7 +20,7 @@ class CaseRepository:
 
     def lock_replay(self, connection, replay_id: UUID):
         return self.execute(connection, """
-            SELECT replay_id, replay_state, intake_sealed, playback_cursor
+            SELECT replay_id, replay_state, intake_sealed, playback_cursor, replay_kind
               FROM replay_runs WHERE replay_id=%s FOR UPDATE
         """, (replay_id,)).fetchone()
 
@@ -157,7 +157,7 @@ class CaseRepository:
 
     def get_visible_case(self, connection, replay_id, recommendation_id):
         return self.execute(connection, """
-            SELECT cr.transaction_id
+            SELECT cr.transaction_id, rr.replay_kind
               FROM case_recommendations cr
               JOIN replay_transactions rt
                 ON rt.replay_id=cr.replay_id AND rt.transaction_id=cr.transaction_id

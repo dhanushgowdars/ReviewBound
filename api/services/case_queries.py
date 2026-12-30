@@ -8,6 +8,8 @@ from typing import Any
 from uuid import UUID
 
 from api.db import connect
+from api.evidence_source import context_of, score_of, source_of
+from core.investigation import KNOWN_EXPLANATION_VERSIONS
 
 
 PERMITTED_FACT_FIELDS = (
@@ -32,6 +34,7 @@ class Page:
     limit: int
     offset: int
     items: list[dict[str, Any]]
+    evidence_source: str = "historical"
 
 
 class CaseQueryService:
@@ -59,6 +62,7 @@ class CaseQueryService:
             "expected_day_count": row[5], "expected_event_count": row[6],
             "expected_scored_row_count": row[7], "intake_sealed": row[8],
             "playback_cursor": row[9], "replay_state": row[10],
+            **context_of(row[2]),
         }
 
     def get_replay(self, replay_id: UUID, *, require_sealed: bool = True) -> dict[str, Any]:
@@ -77,6 +81,42 @@ class CaseQueryService:
         if require_sealed and not replay["intake_sealed"]:
             raise PlaybackConflict
         return replay
+
+    def run_summary(self, replay_id: UUID) -> dict[str, Any]:
+        """One read-only snapshot of operational counts; no outcome labels are read."""
+        with connect(self.dsn) as connection:
+            connection.execute("SET TRANSACTION READ ONLY")
+            row = self._execute(connection, """
+                SELECT rr.replay_id, rr.replay_state, rr.playback_cursor,
+                       rr.expected_event_count, rr.completed_at,
+                       (SELECT count(*)
+                          FROM case_recommendations cr
+                          JOIN replay_transactions rt
+                            ON rt.replay_id = cr.replay_id
+                           AND rt.transaction_id = cr.transaction_id
+                         WHERE cr.replay_id = rr.replay_id
+                           AND (SELECT max(day_events.event_ordinal)
+                                  FROM replay_transactions day_events
+                                 WHERE day_events.replay_id = cr.replay_id
+                                   AND day_events.relative_day = rt.relative_day)
+                               <= rr.playback_cursor),
+                       (SELECT count(*) FROM analyst_decisions ad
+                         WHERE ad.replay_id = rr.replay_id),
+                       (SELECT count(*) FROM outcome_reveals rev
+                         WHERE rev.replay_id = rr.replay_id),
+                       rr.replay_kind
+                  FROM replay_runs rr
+                 WHERE rr.replay_id = %s AND rr.intake_sealed
+            """, (replay_id,)).fetchone()
+        if row is None:
+            raise ReplayNotFound
+        return {
+            "replay_id": row[0], "replay_state": row[1],
+            "playback_cursor": row[2], "expected_event_count": row[3],
+            "completed_at": row[4], "released_cases": row[5],
+            "decisions_recorded": row[6], "outcomes_revealed": row[7],
+            **source_of(row[8]),
+        }
 
     @staticmethod
     def _facts(value: dict[str, Any]) -> dict[str, Any]:
@@ -108,6 +148,7 @@ class CaseQueryService:
             "daily_capacity": row[10], "selection_reason": row[11],
             "explanation_version": row[12],
             "attached_explanation_version": row[22],
+            "decision_saved": row[31], "outcome_revealed": row[32],
             "explanation": None if row[22] is None else {
                 "explanation_version": row[22], "base_value": row[23],
                 "raw_margin": row[24], "reconciliation_error": row[25],
@@ -116,6 +157,10 @@ class CaseQueryService:
                 "content_digest": row[30],
             },
         }
+
+    @staticmethod
+    def _case_source(replay: dict[str, Any]) -> dict[str, str]:
+        return {**context_of(replay["replay_kind"]), **score_of(replay["replay_kind"])}
 
     def list_events(self, replay_id: UUID, limit: int, offset: int) -> Page:
         replay = self.get_replay(replay_id)
@@ -140,8 +185,13 @@ class CaseQueryService:
                  LIMIT %s OFFSET %s
             """, (replay_id, limit, offset)).fetchall()
         return Page(replay_id, replay["playback_cursor"], total, limit, offset,
-                    [self._event(row) for row in rows])
+                    [{**self._event(row), **score_of(replay["replay_kind"])} for row in rows],
+                    replay["evidence_source"])
 
+    # The one explanation version each source saves (demo first, then historical). A case shows
+    # only that one: a stale, unknown or later-added version is never shown in its place, and the
+    # investigation's checks report any extra version saved for the case.
+    _EXPLANATION_VERSIONS = (KNOWN_EXPLANATION_VERSIONS[True], KNOWN_EXPLANATION_VERSIONS[False])
     _CASE_SELECT = """
         SELECT cr.replay_id, cr.recommendation_id, cr.transaction_id,
                rt.event_ordinal, rt.transaction_dt, rt.relative_day,
@@ -153,7 +203,13 @@ class CaseQueryService:
                me.explanation_version, me.base_value, me.raw_margin,
                me.reconciliation_error, me.grouped_contributions,
                me.top_positive, me.top_negative, me.interpretation,
-               me.content_digest
+               me.content_digest,
+               EXISTS (SELECT 1 FROM analyst_decisions ad
+                        WHERE ad.replay_id = cr.replay_id
+                          AND ad.recommendation_id = cr.recommendation_id),
+               EXISTS (SELECT 1 FROM outcome_reveals rev
+                        WHERE rev.replay_id = cr.replay_id
+                          AND rev.recommendation_id = cr.recommendation_id)
           FROM case_recommendations cr
           JOIN replay_transactions rt
             ON rt.replay_id = cr.replay_id AND rt.transaction_id = cr.transaction_id
@@ -173,8 +229,8 @@ class CaseQueryService:
                WHERE replay_id=cr.replay_id
                  AND recommendation_id=cr.recommendation_id
                  AND score_id=cr.score_id
-               ORDER BY created_at DESC, explanation_version DESC
-               LIMIT 1
+                 AND explanation_version = CASE WHEN rr.replay_kind = 'synthetic_demo'
+                                                THEN %s ELSE %s END
           ) me ON TRUE
          WHERE cr.replay_id = %s
            AND (SELECT max(day_events.event_ordinal)
@@ -201,22 +257,23 @@ class CaseQueryService:
             rows = self._execute(
                 connection,
                 self._CASE_SELECT + " ORDER BY rt.relative_day, cr.daily_rank LIMIT %s OFFSET %s",
-                (replay_id, limit, offset),
+                (*self._EXPLANATION_VERSIONS, replay_id, limit, offset),
             ).fetchall()
         return Page(replay_id, replay["playback_cursor"], total, limit, offset,
-                    [self._case(row) for row in rows])
+                    [{**self._case(row), **self._case_source(replay)} for row in rows],
+                    replay["evidence_source"])
 
     def get_case(self, replay_id: UUID, recommendation_id: UUID) -> dict[str, Any]:
-        self.get_replay(replay_id)
+        replay = self.get_replay(replay_id)
         with connect(self.dsn) as connection:
             row = self._execute(
                 connection,
                 self._CASE_SELECT + " AND cr.recommendation_id = %s",
-                (replay_id, recommendation_id),
+                (*self._EXPLANATION_VERSIONS, replay_id, recommendation_id),
             ).fetchone()
         if row is None:
             raise ReplayNotFound
-        return self._case(row)
+        return {**self._case(row), **self._case_source(replay)}
 
     def advance(self, replay_id: UUID, expected: int, target: int) -> dict[str, Any]:
         with connect(self.dsn) as connection:

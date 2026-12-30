@@ -17,6 +17,18 @@ function sourceNotice(source: TestModeEvidenceItem["evidence_source"] | undefine
   return "Evidence source is fixed by server configuration.";
 }
 
+function eventName(eventType: string): string {
+  if (eventType === "payment.authorized") return "Authorized";
+  if (eventType === "payment.captured") return "Captured";
+  return eventType;
+}
+
+function receiptTime(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "Time unavailable" :
+    `${new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(date)} UTC`;
+}
+
 export default function TestModeView() {
   const [page, setPage] = useState<TestModeEvidencePage | null>(null);
   const [offset, setOffset] = useState(0);
@@ -55,6 +67,10 @@ export default function TestModeView() {
         setDetailError("Evidence detail could not be loaded."); });
   }, []);
 
+  useEffect(() => {
+    if (page?.items.length && !page.items.some((item) => item.receipt_id === selectedId)) openDetail(page.items[0].receipt_id);
+  }, [page, selectedId, openDetail]);
+
   const performNote = async (attempt: NoteAttempt) => {
     if (noteBusy) return;
     const requestId = ++noteRequest.current;
@@ -85,55 +101,61 @@ export default function TestModeView() {
     void performNote(attempt);
   };
 
-  return <main className="test-mode-workspace">
-    <section className="test-mode-heading">
-      <p className="eyebrow">Bounded evidence workspace</p>
-      <h1>Test Mode evidence</h1>
-      <p>{sourceNotice(detail?.evidence_source ?? page?.items[0]?.evidence_source)} Server-owned scope: test environment, configured account and evidence source.</p>
-    </section>
+  const latestReceipt = page?.items.reduce((latest, item) =>
+    item.receipt_time > latest.receipt_time ? item : latest, page.items[0]);
+
+  return <div className="test-mode-workspace">
+    <header className="test-mode-heading"><div><p className="eyebrow">Provider evidence</p><h1 tabIndex={-1}>Razorpay Test Mode evidence</h1>
+      <p>Stored receipt and processing history for the configured Test Mode scope.</p></div>
+      <button className="quiet-button" type="button" onClick={() => setRefresh((value) => value + 1)}>Refresh evidence</button></header>
     {listError ? <p role="alert" className="inline-error">{listError}</p> : !page ?
       <div className="workspace-state">Loading evidence…</div> : page.items.length === 0 ?
-      <div className="workspace-state">No evidence is present in this trusted scope.</div> :
+      <div className="workspace-state">No evidence is present in this trusted scope.</div> : <>
+      <div className="evidence-overview"><article className="evidence-state-card"><span>Provider state on latest receipt</span>
+        <strong>{latestReceipt?.provider_state ?? "Unavailable"}</strong><small>As supplied by stored evidence</small></article>
+        <article className="evidence-count-card"><span>Stored receipts</span><strong>{page.total}</strong><small>in this trusted scope</small></article></div>
       <div className="test-mode-grid">
-        <section className="evidence-list" aria-label="Test Mode evidence list">
-          {page.items.map((item) => <button key={item.receipt_id} type="button"
-            className={selectedId === item.receipt_id ? "evidence-row selected" : "evidence-row"}
-            onClick={() => openDetail(item.receipt_id)}>
-            <span>{item.provider_reference}</span><strong className={`state-badge ${item.evidence_status}`}>
-              {labels[item.evidence_status]}</strong><small>{item.event_type}</small>
-          </button>)}
-          <nav className="pagination" aria-label="Evidence pages">
-            <button disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}>Previous</button>
+        <section className="evidence-list" aria-label="Test Mode evidence list"><h2>Receipts</h2>
+          {page.items.map((item, index) => <button key={item.receipt_id} type="button" aria-label={`View ${item.event_type} receipt ${index + 1}`}
+            className={selectedId === item.receipt_id ? "evidence-row selected" : "evidence-row"} onClick={() => openDetail(item.receipt_id)}>
+            <span>{eventName(item.event_type)}</span><strong className={`state-badge ${item.evidence_status}`}>{labels[item.evidence_status]}</strong>
+            <small>{item.processing_state.replaceAll("_", " ")}</small></button>)}
+          <nav className="pagination" aria-label="Evidence pages"><button disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}>Previous</button>
             <span>{offset + 1}–{Math.min(offset + PAGE_SIZE, page.total)} of {page.total}</span>
-            <button disabled={offset + PAGE_SIZE >= page.total} onClick={() => setOffset(offset + PAGE_SIZE)}>Next</button>
-          </nav>
+            <button disabled={offset + PAGE_SIZE >= page.total} onClick={() => setOffset(offset + PAGE_SIZE)}>Next</button></nav>
         </section>
-        <section className="evidence-detail" aria-live="polite">
+        <section className="evidence-timeline" aria-label="Visible receipt order"><h2>Event timeline</h2>
+          <ol>{[...page.items].sort((a,b) => a.receipt_time.localeCompare(b.receipt_time)).map((item) =>
+            <li key={item.receipt_id}><strong>{eventName(item.event_type)}</strong><span>{labels[item.evidence_status]} · {receiptTime(item.receipt_time)}</span></li>)}</ol>
+          <p>Visible receipts in recorded time order.</p></section>
+        <section className="evidence-detail" aria-live="polite" data-testid="selected-evidence-detail" data-receipt-id={detail?.receipt_id ?? ""}>
           {detailError ? <p role="alert" className="inline-error">{detailError}</p> : !selectedId ?
             <p>Select an evidence receipt.</p> : !detail ? <p>Loading evidence detail…</p> : <>
-              <h2>Evidence detail: {detail.provider_reference}</h2>
-              <p>{sourceNotice(detail.evidence_source)}</p>
-              <dl><div><dt>Status</dt><dd>{labels[detail.evidence_status]}</dd></div>
-                <div><dt>Event digest</dt><dd>{detail.event_id_digest}</dd></div>
+              <p className="eyebrow">Selected provider event</p><h2>{eventName(detail.event_type)} receipt</h2>
+              <div className={`receipt-status-highlight ${detail.evidence_status}`}><span>Receipt verification</span><strong>{labels[detail.evidence_status]}</strong>
+                <small>{detail.evidence_status === "verified_applied" ? "Verified receipt applied to reconciliation" : detail.evidence_status === "verified_no_change" ? "Verified receipt · no provider state change" : detail.processing_state.replaceAll("_", " ")}</small></div>
+              <dl><div><dt>Processing</dt><dd>{detail.processing_state.replaceAll("_", " ")}</dd></div>
+                <div><dt>Received</dt><dd>{receiptTime(detail.receipt_time)}</dd></div></dl>
+              <details className="evidence-technical"><summary>Technical identifiers and audit</summary><dl>
+                <div><dt>Reference</dt><dd>{detail.provider_reference}</dd></div><div><dt>Event digest</dt><dd>{detail.event_id_digest}</dd></div>
+                <div><dt>Provider state</dt><dd>{detail.provider_state ?? "Not verified"}</dd></div>
                 <div><dt>Duplicate disposition</dt><dd>{detail.duplicate_disposition}</dd></div>
-                <div><dt>Provider state</dt><dd>{detail.provider_state ?? "Not verified"}</dd></div></dl>
-              <section className="human-notes" aria-labelledby="notes-heading">
-                <h3 id="notes-heading">Human notes</h3>
-                {detail.human_notes.length ? detail.human_notes.map((note) =>
-                  <article key={note.note_id}><p>{note.note_text}</p><small>Audit {note.audit_event_id}</small></article>) :
-                  <p>No human notes appended.</p>}
-                <form onSubmit={submitNote}><label htmlFor="test-note">Append human note</label>
-                  <textarea id="test-note" maxLength={4000} value={noteText}
-                    onChange={(event) => setNoteText(event.target.value)} />
-                  <button type="submit" disabled={noteBusy || !noteText.trim()}>Append note</button>
-                  {noteError && <p role="alert" className="inline-error">{noteError}</p>}
-                  {noteUnknown && noteAttempt.current && <button type="button" onClick={() =>
-                    noteAttempt.current && void performNote(noteAttempt.current)}>Retry exact note</button>}
-                </form>
-              </section>
+                <div><dt>Exact receipt time</dt><dd>{detail.receipt_time}</dd></div></dl>
+                <ol>{detail.audit_provenance.map((audit) => <li key={audit.audit_event_id}>{audit.event_type} · {audit.recorded_at}</li>)}</ol></details>
             </>}
         </section>
-      </div>}
-    {page && <button className="quiet-button" type="button" onClick={() => setRefresh((value) => value + 1)}>Refresh evidence</button>}
-  </main>;
+      </div>
+      {detail && <details className="evidence-notes"><summary>Human notes {detail.human_notes.length ? `(${detail.human_notes.length})` : ""}</summary>
+        <section className="human-notes" aria-labelledby="notes-heading"><h3 id="notes-heading">Notes for the selected receipt</h3>
+          {detail.human_notes.length ? detail.human_notes.map((note) => <article key={note.note_id}><p>{note.note_text}</p><small>Audit {note.audit_event_id}</small></article>) : <p>No human notes appended.</p>}
+          <form onSubmit={submitNote}><label htmlFor="test-note">Append human note</label><textarea id="test-note" maxLength={4000} value={noteText} onChange={(event) => setNoteText(event.target.value)} />
+            <button type="submit" disabled={noteBusy || !noteText.trim()}>Append note</button>
+            {noteError && <p role="alert" className="inline-error">{noteError}</p>}
+            {noteUnknown && noteAttempt.current && <button type="button" onClick={() => noteAttempt.current && void performNote(noteAttempt.current)}>Retry exact note</button>}
+          </form></section></details>}
+      </>}
+    <div className="evidence-boundary">Provider Test Mode evidence is separate from historical model evaluation.
+      <details><summary>Source and scope</summary><p>{sourceNotice(detail?.evidence_source ?? page?.items[0]?.evidence_source)} Server-owned scope: test environment, configured account and evidence source.</p></details>
+    </div>
+  </div>;
 }

@@ -22,6 +22,14 @@ from pipeline.build_policy_lab import (
 )
 from pipeline.bootstrap import bootstrap_paired_day_metrics
 from pipeline.metrics import evaluate_amount_coverage
+from private_artifacts import requires_private
+
+ARTIFACTS = Path(__file__).resolve().parents[1] / "artifacts"
+requires_checkpoint = requires_private(ARTIFACTS / "p2_t4_selection/daily_checkpoint.json")
+requires_frozen_inputs = requires_private(
+    ARTIFACTS / "p1_t5_full/run-1/evaluation_report.json",
+    ARTIFACTS / "p2_t4_selection/daily_checkpoint.json",
+)
 
 
 class PolicyLabAmountTests(unittest.TestCase):
@@ -192,6 +200,7 @@ class PolicyLabReconstructionCompatibilityTests(unittest.TestCase):
     ROOT = Path(__file__).resolve().parents[1]
     RECONSTRUCTED_CHECKPOINT = ROOT / "artifacts" / "p2_t4_selection" / "daily_checkpoint.json"
 
+    @requires_checkpoint
     def test_reconstructed_checkpoint_semantic_digest_matches(self) -> None:
         reconstructed = json.loads(self.RECONSTRUCTED_CHECKPOINT.read_text(encoding="utf-8"))
         self.assertEqual(
@@ -205,12 +214,14 @@ class PolicyLabReconstructionCompatibilityTests(unittest.TestCase):
         self.assertNotIn(("configuration",), CHECKPOINT_SEMANTIC_EXCLUSIONS)
         self.assertNotIn(("artifact_sha256",), CHECKPOINT_SEMANTIC_EXCLUSIONS)
 
+    @requires_checkpoint
     def test_nonapproved_configuration_mutation_changes_digest(self) -> None:
         checkpoint = json.loads(self.RECONSTRUCTED_CHECKPOINT.read_text(encoding="utf-8"))
         changed = copy.deepcopy(checkpoint)
         changed["configuration"]["bootstrap_draws"] += 1
         self.assertNotEqual(checkpoint_semantic_digest(checkpoint), checkpoint_semantic_digest(changed))
 
+    @requires_checkpoint
     def test_approved_identity_mutation_is_the_only_ignored_change(self) -> None:
         checkpoint = json.loads(self.RECONSTRUCTED_CHECKPOINT.read_text(encoding="utf-8"))
         changed = copy.deepcopy(checkpoint)
@@ -219,21 +230,25 @@ class PolicyLabReconstructionCompatibilityTests(unittest.TestCase):
         changed["configuration_sha256"] = "2" * 64
         self.assertEqual(checkpoint_semantic_digest(checkpoint), checkpoint_semantic_digest(changed))
 
+    @requires_checkpoint
     def test_nonapproved_queue_mutation_changes_digest(self) -> None:
         checkpoint = json.loads(self.RECONSTRUCTED_CHECKPOINT.read_text(encoding="utf-8"))
         changed = copy.deepcopy(checkpoint)
         changed["queue_evidence"]["candidates"]["lightgbm_selected_626"]["capacities"]["0.01"]["reviewed"] += 1
         self.assertNotEqual(checkpoint_semantic_digest(checkpoint), checkpoint_semantic_digest(changed))
 
+    @requires_frozen_inputs
     def test_reconstruction_mode_accepts_only_reconstructed_inputs(self) -> None:
         manifest, observed = _verify_inputs(self.ROOT, reconstruction=True)
         self.assertEqual(RECONSTRUCTION_HASHES["p2_configuration"], manifest["configuration_sha256"])
         self.assertEqual(RECONSTRUCTION_HASHES["p2_manifest"], observed["p2_manifest"])
 
+    @requires_frozen_inputs
     def test_default_mode_rejects_reconstructed_inputs(self) -> None:
         with self.assertRaisesRegex(ValueError, "frozen input hash mismatch"):
             _verify_inputs(self.ROOT)
 
+    @requires_frozen_inputs
     def test_wrong_configuration_hash_fails_closed(self) -> None:
         from pipeline import build_policy_lab
 
@@ -250,6 +265,7 @@ class PolicyLabReconstructionCompatibilityTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "P2 configuration hash mismatch"):
                 _verify_inputs(self.ROOT, reconstruction=True)
 
+    @requires_frozen_inputs
     def test_wrong_checkpoint_semantic_digest_fails_closed(self) -> None:
         with patch(
             "pipeline.build_policy_lab.checkpoint_semantic_digest",

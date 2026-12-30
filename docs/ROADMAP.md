@@ -2,7 +2,34 @@
 
 **Razorpay AI Buildathon Track 02 — AI Risk Manager**  
 **Plan version:** 1.0, 26 November 2026  
-**Status:** planning baseline; implementation has not started
+**Status:** planning baseline from the start of the project. For current status and task order, see [V1_RELEASE_PLAN.md](V1_RELEASE_PLAN.md) and [PROGRESS.md](PROGRESS.md). Since 23 December 2026, model work (M1 to M4, B1) comes before the remaining screens. M1 and [M2](research/m2-feature-engineering/M2_REPORT.md) are accepted, and [M3a](research/m3a-encoding-and-iterations/M3A_REPORT.md), [M3b](research/m3b-diagnostics-and-behaviour/M3B_REPORT.md), [M3b-2](research/m3b2-family-attribution/M3B2_REPORT.md) and [M3c-1](research/m3c1-seed-stability/M3C1_REPORT.md) are complete. The [M3c-2A](research/m3c2-catboost/SAFETY_REPORT.md) CatBoost safety check is complete. [M3c-2B](research/m3c2-catboost/PROPOSED_PROTOCOL.md), training on project data, is deferred. [M4A](research/m4-model-selection/M4A_REPORT.md) closed model research. [M4B](research/m4-model-selection/M4B_REPORT.md) is complete: N3 passed and is approved for integration preparation only (D-012); A0 stays installed. See the [evidence index](research/evidence/README.md) and handover guide. B1 is approved under [feature contract 2](FEATURE_CONTRACT_V2.md) (D-014). [B1.1](research/b1-1-production-features/B1_1_REPORT.md), the 38 N3 inputs in the product, is accepted and merged. [B1.2](research/b1-2-model-packaging/B1_2_REPORT.md), the N3 model and codes as a checked package, is accepted and merged, and its local check of the real files is not done. B1.3 to B1.7 have not started. The CI and environment check is done as [D1A to D1C](research/d1-linux-ci/D1_REPORT.md). The full Windows run with private artifacts is still an outstanding local check.
+
+## Direction since 25 December 2026
+
+**Approved by the owner, 25 December 2026:** [D-015 to D-023](DECISIONS.md#s0-decisions-d-015-to-d-023).
+
+Sections 1 to 11 below are the original plan and stay as written. This is what changed.
+
+| Topic | Original | Now |
+|---|---|---|
+| **Product** | Replay desk on historical data | A desk for paid orders before dispatch. The replay becomes a historical lab beside it |
+| **AI** | A0 ranks the queue | A0 and N3 rank history only. Published rules serve merchant orders. One AI assistant, if it passes a test |
+| **Queue** | 1% of a closed day | Benchmark: unchanged. Merchant desk: live, within the review minutes available |
+| **Razorpay Test Mode** | A separate view | Linked to orders. Never evidence of accuracy |
+| **Refunds** | Never | Never with live money and never automatic. One Test Mode refund after a person confirms |
+| **F12, F13, F14** | Optional | F12 a plain list, F13 deferred, F14 the tested assistant |
+
+**Order of work, ten stages:** 1 A0 and N3 runtime → 2 final test → 3 merchant backend → 4 behaviour rules and bridge test → 5 live queue, decisions and outcomes → 6 AI assistant test → 7 Test Mode refund, N3 lab and cost calculation → 8 security and integration checks → 9 frontend → 10 end-to-end tests, deployment and submission. Stages 1 and 2 may run beside stages 3 to 5. Approved as [D-024](DECISIONS.md#d-024-p-037-the-ten-stage-order).
+
+**Amended 27 December 2026 ([D-027](DECISIONS.md#d-027-p-038-finish-the-roadmap-with-targeted-improvements)):** the ten stages stay. The lab runs on A0, and the N3 replay waits while N3 is inactive. The desk gains Razorpay payment evidence, a case brief that always has a template, the finished Test Mode refund, the merchant's own results, a demo store and one end-to-end check. Packages and order: [release plan, section 11.9](V1_RELEASE_PLAN.md#119-amendment-of-27-december-2026-d-027).
+
+**Corrected 27 December 2026 ([D-028](DECISIONS.md#d-028-ml-first-reviewbound)):** the trained fraud-ranking engine is the centre of the product again, as in sections 1 to 11 below. In the table above, the "Now" column for Product, Razorpay Test Mode and Refunds describes the merchant backend that was built. It is kept and frozen, and it is not the centre of the product. The work that remains is eight steps: one-click synthetic entry and setup → verify model inference, replay and capacity → explanations, investigation, blind decision and reveal → debrief, Policy Lab, economics and evidence → professional frontend → verify both journeys → an optional Test Mode preview → release. **27 December 2026:** step 1 is merged and waits only for the owner's look; steps 2 and 3 are merged and checked on the owner's laptop. Details: [release plan, section 11.10](V1_RELEASE_PLAN.md#1110-correction-of-27-december-2026-d-028).
+
+**Design accepted 29 December 2026 ([D-029](DECISIONS.md#d-029-concept-d-and-the-frontend-acceptance-contract)):** step 5, the frontend, is open in parts 5.0 to 5.5. Part 5.0, the shell and the design system, is merged. Part 5.1, the Concept D entry page, is accepted by the owner and merged (pull request 38, `a9889de`). Part 5.2, the investigation workspace, is accepted by the owner (29 December 2026, subject to its recorded verification limits) and merged (pull request 39, `2fcbf63`). Part 5.3, the debrief, part 5.4, the Policy Lab, and part 5.5, Research, were built the same day. Step 6, both journeys, passed on 29 December 2026 ([record](results/journeys/2026-12-29-journeys.md)). After its release the product is frozen.
+
+**Status, 30 December 2026:** pull requests 40 to 43 are merged (private `main` at `a3b66e5`). The owner accepted the complete frontend and step 6, froze the scope and deferred step 7 ([D-030](DECISIONS.md#d-030-frontend-accepted-scope-frozen-step-7-deferred)). Step 8 is open: the release documents and the plan for the public copy are prepared, and the release waits for the owner's separate approval.
+
+**Details:** [release plan, section 11](V1_RELEASE_PLAN.md#11-roadmap-s0-to-s13). **Every requirement:** [REQUIREMENTS.md](REQUIREMENTS.md). **Decisions:** [DECISIONS.md](DECISIONS.md).
 
 ## 1. Decision and purpose
 

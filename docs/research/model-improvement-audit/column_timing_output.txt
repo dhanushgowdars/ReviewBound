@@ -1,0 +1,72 @@
+rows 353716, days 1 to 100, 28s
+rows per 20-day block [86083, 80198, 57457, 61688, 68290] distinct {'card1': 11731, 'card2': 499, 'card3': 102, 'card5': 108, 'card6': 4, 'addr1': 308, 'P_emaildomain': 59, 'ProductCD': 5}
+
+1. Missing share by 20-day block
+   0.30 0.24 0.07 0.07 0.06  24 columns: D10, V12, V13, V14, V15, V16, V17, V18 ...
+   0.71 0.65 0.61 0.53 0.38  12 columns: D11, V1, V2, V3, V4, V5, V6, V7 ...
+   0.90 0.86 0.90 0.88 0.91   1 columns: D12
+   0.91 0.88 0.91 0.89 0.91   1 columns: D13
+   0.90 0.87 0.91 0.90 0.91   1 columns: D14
+   0.33 0.24 0.07 0.09 0.09  21 columns: D15, V75, V76, V77, V78, V79, V80, V81 ...
+   0.56 0.56 0.44 0.46 0.47   1 columns: D2
+   0.55 0.54 0.41 0.42 0.43   1 columns: D3
+   0.46 0.38 0.24 0.21 0.21  19 columns: D4, V35, V36, V37, V38, V39, V40, V41 ...
+   0.65 0.60 0.50 0.48 0.50   1 columns: D5
+   0.88 0.84 0.89 0.87 0.90   1 columns: D6
+   0.94 0.93 0.94 0.93 0.95   1 columns: D7
+   0.79 0.82 0.91 0.90 0.91   2 columns: D8, D9
+   0.67 0.65 0.61 0.53 0.38   3 columns: M1, M2, M3
+   0.57 0.52 0.42 0.45 0.47   1 columns: M4
+   0.68 0.66 0.52 0.58 0.56   1 columns: M5
+   0.43 0.43 0.21 0.24 0.22   1 columns: M6
+   0.83 0.83 0.73 0.64 0.48   3 columns: M7, M8, M9
+   0.16 0.15 0.18 0.14 0.16   1 columns: P_emaildomain
+   0.69 0.61 0.83 0.80 0.85   1 columns: R_emaildomain
+   0.70 0.74 0.92 0.92 0.94  29 columns: V138, V139, V140, V141, V142, V143, V144, V145 ...
+   0.63 0.62 0.84 0.81 0.84  50 columns: V167, V168, V169, V170, V171, V172, V173, V174 ...
+   0.64 0.64 0.85 0.82 0.86  46 columns: V217, V218, V219, V223, V224, V225, V226, V228 ...
+   0.62 0.62 0.83 0.81 0.84  16 columns: V220, V221, V222, V227, V234, V238, V239, V245 ...
+   0.70 0.74 0.92 0.92 0.93  18 columns: V322, V323, V324, V325, V326, V327, V328, V329 ...
+   0.29 0.25 0.08 0.08 0.06  22 columns: V53, V54, V55, V56, V57, V58, V59, V60 ...
+   0.08 0.14 0.10 0.12 0.11   2 columns: addr1, addr2
+   0.00 0.00 0.00 0.00 0.00 102 columns: card1, C1, C2, C3, C4, C5, C6, C7 ...
+   0.01 0.01 0.02 0.02 0.02   1 columns: card2
+   0.00 0.00 0.00 0.00 0.01   3 columns: card3, card4, card6
+   0.01 0.01 0.01 0.01 0.02   1 columns: card5
+   0.69 0.65 0.61 0.53 0.59   1 columns: dist1
+   0.92 0.91 0.94 0.91 0.94   1 columns: dist2
+
+2. Entity key: 314876 rows, 137660 entities, 0.74 of rows in an entity with 2 or more
+   D3 equals days since the PREVIOUS row (+-1): 0.935 of 99817 pairs
+   D3 equals days until the NEXT row (+-1):     0.196 of 85600 pairs
+
+3. C columns against earlier and later rows of the same entity, days 31 to 70
+   partial rank correlation; and direction of change between consecutive rows
+   C1   earlier +0.180  later +0.055  rises 0.12 falls 0.09
+   C2   earlier +0.261  later +0.042  rises 0.15 falls 0.08
+   C3   earlier -0.018  later -0.014  rises 0.00 falls 0.00
+   C4   earlier -0.097  later -0.068  rises 0.03 falls 0.03
+   C5   earlier +0.077  later +0.020  rises 0.10 falls 0.08
+   C6   earlier +0.214  later +0.037  rises 0.14 falls 0.08
+   C7   earlier +nan  later +nan  rises 0.00 falls 0.00
+   C8   earlier -0.100  later -0.070  rises 0.04 falls 0.03
+   C9   earlier +0.277  later +0.067  rises 0.15 falls 0.09
+   C10  earlier -0.099  later -0.069  rises 0.04 falls 0.03
+   C11  earlier +0.191  later +0.045  rises 0.10 falls 0.07
+   C12  earlier +0.082  later +0.007  rises 0.01 falls 0.00
+   C13  earlier +0.420  later +0.089  rises 0.55 falls 0.12
+   C14  earlier +0.197  later +0.037  rises 0.15 falls 0.10
+
+4. First payment of an entity (D1 = 0, no earlier row). If C counted the future,
+   it would be larger for entities that later become busy.
+   0 later rows  n= 43560  mean/median  C1 5.83/1  C2 5.97/1  C6 4.21/1  C11 4.54/1  C13 7.72/1  C14 3.74/1
+   1 to 4        n= 19158  mean/median  C1 7.27/1  C2 7.30/1  C6 5.16/1  C11 5.55/1  C13 11.63/1  C14 4.62/1
+   5 or more     n=  3937  mean/median  C1 8.23/1  C2 7.86/1  C6 5.93/1  C11 6.15/1  C13 17.91/1  C14 5.73/1
+
+5. Permitted fields only: how often is recent history available?
+   card1              usable rows 1.000  keys  11731  any earlier 0.986  within 1h 0.412  6h 0.637  24h 0.781  168h 0.918
+   card1+addr1        usable rows 0.890  keys  30835  any earlier 0.952  within 1h 0.215  6h 0.392  24h 0.560  168h 0.799
+   card1+addr1+email  usable rows 0.735  keys  57056  any earlier 0.864  within 1h 0.132  6h 0.236  24h 0.363  168h 0.620
+   card1..6+addr1     usable rows 0.871  keys  31324  any earlier 0.948  within 1h 0.216  6h 0.394  24h 0.561  168h 0.798
+
+total 33s

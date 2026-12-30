@@ -18,6 +18,7 @@ from api.services.policy_lab import (
     RECONSTRUCTION_ARTIFACT_DIGEST,
     RECONSTRUCTION_IDENTITY,
 )
+from private_artifacts import requires_private
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,6 +32,9 @@ def configured_release_path() -> Path:
         return PolicyLabSettings.from_environment().release_path
     except RuntimeError:
         return ARTIFACT
+
+
+requires_release = requires_private(configured_release_path())
 
 
 def request(app, method, path, *, payload=None):
@@ -72,6 +76,7 @@ class PolicyLabApiTests(unittest.TestCase):
     def tearDown(self):
         pass
 
+    @requires_release
     def test_immutable_release_is_exact_and_deterministic(self):
         expected = json.loads(self.release_path.read_text())
         first = request(self.app, "GET", f"/evaluations/{RELEASE_ID}")
@@ -107,6 +112,7 @@ class PolicyLabApiTests(unittest.TestCase):
             RECONSTRUCTION_IDENTITY["digest"],
         )
 
+    @requires_release
     def test_reconstructed_provenance_mutation_fails_closed(self):
         release = json.loads(self.release_path.read_text(encoding="utf-8"))
         release["provenance"]["preprocessor_sha256"] = "0" * 64
@@ -114,6 +120,7 @@ class PolicyLabApiTests(unittest.TestCase):
             with self.assertRaises(PolicyLabUnavailable):
                 PolicyLabService(PolicyLabSettings(release_path=ARTIFACT))._load_verified()
 
+    @requires_release
     def test_scenario_arithmetic_exposes_assumptions_and_terms(self):
         payload = {
             "release_id": RELEASE_ID, "ranker_id": "lightgbm_selected_626", "capacity": "0.01",
@@ -145,6 +152,7 @@ class PolicyLabApiTests(unittest.TestCase):
             status, _ = request(self.app, "POST", "/policies/simulate", payload={**base, key: value})
             self.assertEqual(422, status)
 
+    @requires_release
     def test_decimal_inputs_are_bounded_ordinary_unsigned_strings(self):
         base = {
             "release_id": RELEASE_ID, "ranker_id": "historical_amount_rule", "capacity": "0.01",
@@ -176,6 +184,7 @@ class PolicyLabApiTests(unittest.TestCase):
             with self.subTest(payload=payload):
                 self.assertEqual(200, request(self.app, "POST", "/policies/simulate", payload=payload)[0])
 
+    @requires_release
     def test_scenario_response_has_recursive_exact_schema(self):
         payload = {
             "release_id": RELEASE_ID, "ranker_id": "lightgbm_selected_626", "capacity": "0.01",
@@ -212,6 +221,7 @@ class PolicyLabApiTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "extra"):
             PolicyLabScenarioResponse.model_validate(changed)
 
+    @requires_release
     def test_marginal_response_schema_enforces_state_invariants(self):
         payload = {
             "release_id": RELEASE_ID, "ranker_id": "lightgbm_selected_626", "capacity": "0.01",
@@ -262,6 +272,7 @@ class PolicyLabApiTests(unittest.TestCase):
             with self.subTest(state=state):
                 PolicyLabScenarioResponse.model_validate(candidate)
 
+    @requires_release
     def test_incomplete_amount_coverage_is_not_zero_imputed(self):
         service = PolicyLabService(PolicyLabSettings(release_path=self.release_path))
         release = service._load_verified()
@@ -275,6 +286,7 @@ class PolicyLabApiTests(unittest.TestCase):
         self.assertEqual("incomplete_amount_coverage", result["estimate_status"])
         self.assertEqual("106352.06", result["estimated_scenario_value_dataset_usd"])
 
+    @requires_release
     def test_marginal_break_even_states(self):
         service = PolicyLabService(PolicyLabSettings(release_path=self.release_path))
         release = service._load_verified()
@@ -304,6 +316,7 @@ class PolicyLabApiTests(unittest.TestCase):
                 "missing_count": 1, "missing_amount_treatment": "not_imputed_as_zero",
             }, incomplete["amount_coverage"])
 
+    @requires_release
     def test_malformed_marginal_missing_counts_fail_closed(self):
         service = PolicyLabService(PolicyLabSettings(release_path=self.release_path))
         release = service._load_verified()

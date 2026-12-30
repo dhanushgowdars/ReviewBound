@@ -7,6 +7,7 @@ import re
 from typing import Iterator
 
 import psycopg
+import psycopg.errors
 from psycopg import Connection
 
 from api.config import DatabaseSettings
@@ -29,11 +30,34 @@ class Migration:
         return sha256(self.sql.encode("utf-8")).hexdigest()
 
 
+# Limits for merchant requests (stage 8). A request never waits for ever on a lock, a slow
+# statement or a stuck connection, and an abandoned transaction is ended by the server.
+MERCHANT_LIMITS_MS = {"lock_timeout": 4_000, "statement_timeout": 8_000,
+                      "idle_in_transaction_session_timeout": 30_000}
+CONNECT_TIMEOUT_SECONDS = 5
+
+
 def connect(
-    dsn: str | None = None, *, autocommit: bool = False
+    dsn: str | None = None, *, autocommit: bool = False, limits: dict[str, int] | None = None
 ) -> Connection:
     database_url = dsn or DatabaseSettings.from_environment().url
-    return psycopg.connect(database_url, autocommit=autocommit)
+    if limits is None:
+        return psycopg.connect(database_url, autocommit=autocommit)
+    options = " ".join(f"-c {name}={int(value)}" for name, value in limits.items())
+    return psycopg.connect(database_url, autocommit=autocommit, options=options,
+                           connect_timeout=CONNECT_TIMEOUT_SECONDS)
+
+
+def merchant_connect(dsn: str | None = None, *, autocommit: bool = False) -> Connection:
+    """A connection for merchant requests, with the stage 8 limits applied by the server."""
+    from api import db  # Read the limits at call time, so a test can lower them.
+
+    return connect(dsn, autocommit=autocommit, limits=db.MERCHANT_LIMITS_MS)
+
+
+def is_busy(error: BaseException) -> bool:
+    """A lock or statement limit was reached: the request may be tried again."""
+    return isinstance(error, (psycopg.errors.LockNotAvailable, psycopg.errors.QueryCanceled))
 
 
 def discover_migrations(directory: Path = MIGRATION_DIRECTORY) -> Iterator[Migration]:

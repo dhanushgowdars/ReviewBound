@@ -1,5 +1,13 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { Client } from "pg";
+
+/** The replay form sits in the closed Operator section once the demo check has finished. */
+async function openOperator(page: Page) {
+  await expect(page.getByText(/checking for a review you already started/i)).toHaveCount(0);
+  const input = page.getByLabel(/prepared replay id/i);
+  if (!(await input.isVisible())) await page.locator("summary", { hasText: "Open a prepared historical run" }).click();
+}
+
 
 const databaseUrl = process.env.REVIEWBOUND_P3_T8_DATABASE_URL;
 const replayId = process.env.REVIEWBOUND_P3_T8_REPLAY_ID;
@@ -18,10 +26,11 @@ test.afterAll(async () => { await database.end(); });
 
 test("active review stays outcome-free, then completion releases a separate durable screen", async ({ page, request }) => {
   await page.goto("/");
+  await openOperator(page);
   await page.getByLabel(/prepared replay id/i).fill(replayId!);
-  await page.getByRole("button", { name: /open replay/i }).click();
-  await expect(page.getByText(/events persisted/i)).toBeVisible();
-  await expect(page.getByRole("heading", { name: /completed-period historical outcomes/i })).toHaveCount(0);
+  await page.getByRole("button", { name: /open prepared run|change run/i }).click();
+  await expect(page.getByText(/payments played/i)).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /(selected|reviewed).* found, .* missed\./ })).toHaveCount(0);
 
   const activeRelease = await request.get(`/api/replays/${replayId}/missed-cases`);
   expect(activeRelease.status()).toBe(409);
@@ -41,15 +50,20 @@ test("active review stays outcome-free, then completion releases a separate dura
   }
 
   await page.reload();
-  await page.getByRole("button", { name: /open replay/i }).click();
-  await expect(page.getByRole("heading", { name: /end active review/i })).toBeVisible();
-  await page.getByLabel(/confirm active review is ending/i).check();
-  await page.getByRole("button", { name: /complete declared period/i }).click();
-  await expect(page.getByRole("heading", { name: /completed-period historical outcomes/i })).toBeVisible();
-  await expect(page.getByText("IEEE-CIS historical replay").first()).toBeVisible();
-  await expect(page.getByText("uncalibrated risk score").first()).toBeVisible();
-  await expect(page.getByText(/separate from active investigator decisions/i)).toBeVisible();
-  await expect(page.getByRole("button", { name: /save decision|reveal|advance|reopen|payment/i })).toHaveCount(0);
+  await openOperator(page);
+  await page.getByRole("button", { name: /open prepared run|change run/i }).click();
+  await expect(page.getByRole("heading", { name: /end this review/i })).toBeVisible();
+  // Payments without a decision keep this part folded.
+  await expect(page.getByRole("definition").first()).toBeVisible();
+  const confirm = page.getByLabel(/confirm that this review is ending/i);
+  if (!(await confirm.isVisible())) await page.getByRole("heading", { name: /end this review/i }).click();
+  await confirm.check();
+  await page.getByRole("button", { name: "End the review" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /^62 selected, 3 decided\. 42 labelled frauds found, 160 missed\.$/ })).toBeVisible();
+  await expect(page.locator(".data-label")).toContainText("Historical replay");
+  await expect(page.getByText(/an uncalibrated ordering score, not a chance of fraud/).first()).toBeVisible();
+  await expect(page.getByText(/they are not the held-out test/i)).toBeVisible();
+  await expect(page.getByRole("button", { name: /record decision|reveal|play|reopen/i })).toHaveCount(0);
 
   const duplicate = await request.post(`/api/replays/${replayId}/complete`, {
     data: { confirm_end_active_review: true },
@@ -79,17 +93,19 @@ test("active review stays outcome-free, then completion releases a separate dura
   expect(body.items.every((item: { historical_outcome: number }) => item.historical_outcome === 1)).toBe(true);
 
   await page.reload();
-  await page.getByRole("button", { name: /open replay/i }).click();
-  await expect(page.getByRole("heading", { name: /completed-period historical outcomes/i })).toBeVisible();
+  await openOperator(page);
+  await page.getByRole("button", { name: /open prepared run|change run/i }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /^62 selected, 3 decided\. 42 labelled frauds found, 160 missed\.$/ })).toBeVisible();
 });
 
 test("fresh application processes recover completion and reject saved mutation retries", async ({ page, request }) => {
   await page.goto("/");
+  await openOperator(page);
   await page.getByLabel(/prepared replay id/i).fill(replayId!);
-  await page.getByRole("button", { name: /open replay/i }).click();
-  await expect(page.getByRole("heading", { name: /completed-period historical outcomes/i })).toBeVisible();
-  await expect(page.getByText("IEEE-CIS historical replay").first()).toBeVisible();
-  await expect(page.getByText("uncalibrated risk score").first()).toBeVisible();
+  await page.getByRole("button", { name: /open prepared run|change run/i }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /^62 selected, 3 decided\. 42 labelled frauds found, 160 missed\.$/ })).toBeVisible();
+  await expect(page.locator(".data-label")).toContainText("Historical replay");
+  await expect(page.getByText(/an uncalibrated ordering score, not a chance of fraud/).first()).toBeVisible();
 
   const replay = (await database.query(
     "SELECT playback_cursor,expected_event_count FROM replay_runs WHERE replay_id=$1", [replayId],

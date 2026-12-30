@@ -1,0 +1,62 @@
+# Training-only file
+354,324 payments, days 1-101; checked, replayed and loaded in 36.0 s, peak memory 585 MB
+
+## Baseline compatibility
+W1: fit 166,281 rows, score 57,457, 10,410 columns; all match
+W2: fit 223,738 rows, score 61,688, 11,392 columns; all match
+W3: fit 285,426 rows, score 68,290, 12,215 columns; all match
+Released preprocessor on all 354,324 training rows: 12,967 columns, 5,925,724 stored values; identical
+
+## The 23 inputs, days 1-100
+input                     missing   d1-20  d81-100    median         99%         most
+k_count_1h                  12.9%   10.0%    12.7%         0           4           19
+k_count_24h                 12.9%   10.0%    12.7%         1          38           87
+k_count_7d                  12.9%   10.0%    12.7%         4         236          432
+p_count_1h                  26.5%   24.0%    25.3%         0           3           18
+p_count_24h                 26.5%   24.0%    25.3%         0          13           39
+p_count_7d                  26.5%   24.0%    25.3%         1          77          159
+k_amount_sum_24h            12.9%   10.0%    12.7%     57.95     5865.29     69654.23
+k_amount_sum_7d             12.9%   10.0%    12.7%       525     34223.7     69654.23
+k_seconds_since_last        21.8%   29.5%    16.7%     4e+04 3.95068e+06      8546167
+p_seconds_since_last        42.6%   54.5%    34.0% 1.044e+05 5.20905e+06      8571803
+k_amount_ratio              30.7%   45.3%    22.1%    0.7056     8.07098     234.9848
+k_amount_distance           30.7%   45.3%    22.1%   -0.2785     9.73586     2153.137
+k_same_amount_24h           12.9%   10.0%    12.7%         0           4           22
+k_same_amount_7d            12.9%   10.0%    12.7%         0          11           61
+amount_decimal_part          0.0%    0.0%     0.0%         0       0.987        0.999
+k_new_payer_domain          36.4%   43.3%    31.0%         0           1            1
+cards_new_region            16.0%   17.9%    13.7%         0           1            1
+k_new_product               21.8%   29.5%    16.7%         0           1            1
+k_speed_up                  31.6%   32.6%    29.5%         1           7            7
+k_payer_domains_7d          12.9%   10.0%    12.7%         2          15           21
+cards_regions_7d             2.1%    1.8%     2.4%         5          49           53
+same_charge_cards_24h        0.0%    0.0%     0.0%        21         339          574
+relative_hour                0.0%    0.0%     0.0%        16          23           23
+infinite values: 0
+
+## native, largest window, all families
+285,426 + 68,290 rows x 39 columns; learn 1.6 s, convert 4.0 s, size 53 MB, group into bins 0.5 s, peak memory 501 MB (table alone 430 MB)
+categories: {"ProductCD": 5, "card1": 11001, "card2": 499, "card3": 101, "card4": 4, "card5": 107, "card6": 4, "addr1": 294, "addr2": 62, "P_emaildomain": 59, "R_emaildomain": 60}
+  card1: 1.60% of later known values were never seen while fitting
+  card2: 0.00% of later known values were never seen while fitting
+  addr1: 0.13% of later known values were never seen while fitting
+  P_emaildomain: 0.00% of later known values were never seen while fitting
+
+## Engine time as history grows
+  70,000 payments: 47 microseconds each
+ 140,000 payments: 81 microseconds each
+ 210,000 payments: 80 microseconds each
+ 280,000 payments: 64 microseconds each
+ 350,000 payments: 63 microseconds each
+peak memory with no output kept: 239 MB
+
+## one_hot, largest window, all families
+285,426 + 68,290 rows x 12,238 columns; learn 3.0 s, convert 5.7 s, size 130 MB, group into bins 0.7 s, peak memory 710 MB (table alone 430 MB)
+
+## native_grouped, largest window, all families
+285,426 + 68,290 rows x 42 columns; learn 1.3 s, convert 3.3 s, size 57 MB, group into bins 0.6 s, peak memory 512 MB (table alone 430 MB)
+categories: {"ProductCD": 5, "card1": 403, "card2": 219, "card3": 101, "card4": 4, "card5": 107, "card6": 4, "addr1": 58, "addr2": 62, "P_emaildomain": 59, "R_emaildomain": 60}
+  card1: 1.60% of later known values were never seen while fitting
+  card2: 0.00% of later known values were never seen while fitting
+  addr1: 0.13% of later known values were never seen while fitting
+  P_emaildomain: 0.00% of later known values were never seen while fitting

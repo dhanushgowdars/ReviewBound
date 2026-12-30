@@ -17,6 +17,7 @@ from api.repositories.replay import persist_snapshot
 from api.repositories.test_mode import TestModeRepository
 from core.review_policy import POLICY_VERSION, Selection
 from pipeline.prepare_replay import Provenance, ReplayDeclaration, ReplayEvent
+from private_artifacts import requires_private
 
 
 DSN = os.environ.get("REVIEWBOUND_P4_T9_TEST_DATABASE_URL")
@@ -136,6 +137,7 @@ class Phase4IntegrationTests(unittest.TestCase):
             ).fetchall()
         return counts, replay, policy
 
+    @requires_private(configured_release_path())
     def test_release_scenario_and_feature_isolation(self):
         before = self.snapshot()
         status, release = request(self.app, "GET", f"/evaluations/{RELEASE_ID}")

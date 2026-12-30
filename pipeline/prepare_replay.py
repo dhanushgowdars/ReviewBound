@@ -12,11 +12,13 @@ from pathlib import Path
 from typing import Protocol
 from uuid import UUID
 
-from api.model_runtime import FrozenModelRuntime, sha256_file
+from api.model_loader import load_model
+from api.model_runtime import FEATURE_VERSION, sha256_file
 from api.repositories.explanations import ExplanationRecord, ExplanationRepository
 from api.repositories.replay import PersistedReplay, persist_snapshot
 from core.explanations import explain_vectors
 from core.features import ALLOWED_CURRENT_FIELDS, FeatureReplay
+from core.model_catalog import HISTORICAL, ModelRefused
 from core.review_policy import POLICY_VERSION, allocate_daily
 
 
@@ -398,6 +400,15 @@ def _digest_payload(payload: object) -> str:
     return sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
+def load_replay_model(data_source: str, artifacts: Path, *, root: Path | None = None):
+    """A0, through the loader's checks (FA-08). The only model a historical replay may use.
+
+    The source and the feature version are checked before any model file is opened.
+    """
+    return load_model("A0", data_source=data_source, feature_version=FEATURE_VERSION,
+                      a0_directory=artifacts, root=root).runtime
+
+
 def prepare_replay(
     dsn: str,
     declaration: ReplayDeclaration,
@@ -409,6 +420,8 @@ def prepare_replay(
     failure_hook: Callable[[str], None] | None = None,
 ) -> PersistedReplay:
     declaration.validate()
+    if runtime.feature_version != FEATURE_VERSION:  # The inputs below are made by core/features.py.
+        raise ModelRefused("feature_version_mismatch")
     transaction_path, identity_path = Path(transaction_path), Path(identity_path)
     expected_hashes.verify(transaction_path, identity_path)
 
@@ -478,9 +491,16 @@ def main() -> None:
         args.end_day - args.start_day + 1, args.expected_events, args.expected_events,
     )
     expected = SourceHashes(FROZEN_TRANSACTION_HASH, FROZEN_IDENTITY_HASH)
-    # Source data is authenticated before any artifact is deserialized.
-    expected.verify(args.transactions, args.identity)
-    runtime = FrozenModelRuntime(args.artifacts)
+    # Source data is authenticated before any artifact is deserialized. Only the two files with the
+    # frozen hashes are the historical dataset. Anything else is data the model was not made for.
+    try:
+        try:
+            expected.verify(args.transactions, args.identity)
+        except ValueError:
+            raise ModelRefused("unsuitable_data_source") from None
+        runtime = load_replay_model(HISTORICAL, args.artifacts)
+    except ModelRefused as error:
+        raise SystemExit(f"REFUSED {error.code}: {error}") from None
     result = prepare_replay(
         args.database_url, declaration, args.transactions, args.identity, expected, runtime
     )

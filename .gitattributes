@@ -1,0 +1,8 @@
+# Several checks compare SHA-256 hashes of source files, so line endings must never change.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary
+*.joblib binary
+*.parquet binary

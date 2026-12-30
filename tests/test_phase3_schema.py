@@ -217,6 +217,13 @@ class Phase3SchemaTests(TestCase):
                 ("0002", "replay_snapshot_integrity", "already_applied"),
                 ("0003", "model_explanations", "already_applied"),
                 ("0004", "test_mode_webhooks", "already_applied"),
+                ("0005", "synthetic_demo_replay", "already_applied"),
+                ("0006", "demo_sessions", "already_applied"),
+                ("0007", "merchant_orders", "already_applied"),
+                ("0008", "review_desk", "already_applied"),
+                ("0009", "payment_outcomes", "already_applied"),
+                ("0010", "refund_intents", "already_applied"),
+                ("0011", "reviewer_accounts", "already_applied"),
             ],
         )
         with connect(DATABASE_URL) as connection:
@@ -233,6 +240,13 @@ class Phase3SchemaTests(TestCase):
                 ("0002", "replay_snapshot_integrity"),
                 ("0003", "model_explanations"),
                 ("0004", "test_mode_webhooks"),
+                ("0005", "synthetic_demo_replay"),
+                ("0006", "demo_sessions"),
+                ("0007", "merchant_orders"),
+                ("0008", "review_desk"),
+                ("0009", "payment_outcomes"),
+                ("0010", "refund_intents"),
+                ("0011", "reviewer_accounts"),
             ],
         )
         self.assertTrue(all(len(row[2]) == 64 for row in rows))
@@ -302,7 +316,8 @@ class Phase3SchemaTests(TestCase):
             )
         migrations = list(discover_migrations())
         self.assertEqual(
-            [migration.version for migration in migrations], ["0001", "0002", "0003", "0004"]
+            [migration.version for migration in migrations],
+            ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009", "0010", "0011"],
         )
         with connect(DESTRUCTIVE_DATABASE_URL, autocommit=True) as connection:
             connection.execute("DROP SCHEMA public CASCADE")

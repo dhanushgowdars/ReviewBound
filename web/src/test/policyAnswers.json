@@ -1,0 +1,298 @@
+{
+ "comparison": {
+  "evidence_kind": "historical",
+  "label": "Historical research results on a public, anonymised card-payment dataset. They are not the synthetic demo's results.",
+  "result_kind": "development_validation_analysis",
+  "analysis_release_choice": "D-009-choice-A",
+  "never_final_performance": "Development-validation analysis on days 102 to 140. Never final performance. The active replay policy stays at 1%.",
+  "cohort": {
+   "first_day": 102,
+   "last_day": 140,
+   "day_count": 39,
+   "eligible_rows": 115790,
+   "positive_labels": 4551,
+   "negative_labels": 111239
+  },
+  "capacities": [
+   "0.005",
+   "0.01",
+   "0.02",
+   "0.05"
+  ],
+  "rankers": [
+   {
+    "ranker_id": "historical_amount_rule",
+    "implementation": "core.rules.rank_rule",
+    "version": "amount-relative-v1",
+    "name": "Amount rule",
+    "status": "comparison_rule"
+   },
+   {
+    "ranker_id": "lightgbm_selected_626",
+    "implementation": "LightGBM 4.6.0",
+    "version": "626 iterations",
+    "name": "A0",
+    "status": "historical_research_baseline"
+   }
+  ],
+  "cells": [
+   {
+    "ranker_id": "historical_amount_rule",
+    "capacity": "0.005",
+    "reviewed": 562,
+    "tp": 33,
+    "fp": 529,
+    "precision": {
+     "point": 0.05871886120996441,
+     "lower": 0.03949730700179533,
+     "upper": 0.07851092054363079,
+     "defined_draws": 2000
+    },
+    "recall": {
+     "point": 0.007251153592617007,
+     "lower": 0.004931386230417524,
+     "upper": 0.009725779598308665,
+     "defined_draws": 2000
+    },
+    "false_positives_per_1000": {
+     "point": 4.5686155972018305,
+     "lower": 4.465475929950032,
+     "upper": 4.6699088837483975,
+     "defined_draws": 2000
+    }
+   },
+   {
+    "ranker_id": "lightgbm_selected_626",
+    "capacity": "0.005",
+    "reviewed": 562,
+    "tp": 290,
+    "fp": 272,
+    "precision": {
+     "point": 0.5160142348754448,
+     "lower": 0.4552021621695922,
+     "upper": 0.5773542175433963,
+     "defined_draws": 2000
+    },
+    "recall": {
+     "point": 0.06372225884421007,
+     "lower": 0.05604275161312081,
+     "upper": 0.07180645687167034,
+     "defined_draws": 2000
+    },
+    "false_positives_per_1000": {
+     "point": 2.3490802314534935,
+     "lower": 2.052547254675499,
+     "upper": 2.645756398871477,
+     "defined_draws": 2000
+    }
+   },
+   {
+    "ranker_id": "historical_amount_rule",
+    "capacity": "0.01",
+    "reviewed": 1143,
+    "tp": 65,
+    "fp": 1078,
+    "precision": {
+     "point": 0.0568678915135608,
+     "lower": 0.04425253977381637,
+     "upper": 0.0703741762774169,
+     "defined_draws": 2000
+    },
+    "recall": {
+     "point": 0.014282575258185014,
+     "lower": 0.011160852079000982,
+     "upper": 0.01772643164451057,
+     "defined_draws": 2000
+    },
+    "false_positives_per_1000": {
+     "point": 9.309957682010536,
+     "lower": 9.172150260282278,
+     "upper": 9.43962132230953,
+     "defined_draws": 2000
+    }
+   },
+   {
+    "ranker_id": "lightgbm_selected_626",
+    "capacity": "0.01",
+    "reviewed": 1143,
+    "tp": 542,
+    "fp": 601,
+    "precision": {
+     "point": 0.4741907261592301,
+     "lower": 0.42650408528001765,
+     "upper": 0.5217035185867287,
+     "defined_draws": 2000
+    },
+    "recall": {
+     "point": 0.11909470446055812,
+     "lower": 0.10651294284170777,
+     "upper": 0.1322241234783876,
+     "defined_draws": 2000
+    },
+    "false_positives_per_1000": {
+     "point": 5.1904309525865795,
+     "lower": 4.723289971922043,
+     "upper": 5.658219567169283,
+     "defined_draws": 2000
+    }
+   },
+   {
+    "ranker_id": "historical_amount_rule",
+    "capacity": "0.02",
+    "reviewed": 2299,
+    "tp": 118,
+    "fp": 2181,
+    "precision": {
+     "point": 0.05132666376685516,
+     "lower": 0.04166621940747101,
+     "upper": 0.06136873311497358,
+     "defined_draws": 2000
+    },
+    "recall": {
+     "point": 0.025928367391782024,
+     "lower": 0.02128563296885202,
+     "upper": 0.0307917153044521,
+     "defined_draws": 2000
+    },
+    "false_positives_per_1000": {
+     "point": 18.835823473529665,
+     "lower": 18.63146548350834,
+     "upper": 19.028956238121225,
+     "defined_draws": 2000
+    }
+   },
+   {
+    "ranker_id": "lightgbm_selected_626",
+    "capacity": "0.02",
+    "reviewed": 2299,
+    "tp": 869,
+    "fp": 1430,
+    "precision": {
+     "point": 0.37799043062200954,
+     "lower": 0.34302149290459377,
+     "upper": 0.41338558249564783,
+     "defined_draws": 2000
+    },
+    "recall": {
+     "point": 0.19094704460558118,
+     "lower": 0.17454339122328608,
+     "upper": 0.20890055938079355,
+     "defined_draws": 2000
+    },
+    "false_positives_per_1000": {
+     "point": 12.349943863891529,
+     "lower": 11.643200768359874,
+     "upper": 13.042901721997389,
+     "defined_draws": 2000
+    }
+   },
+   {
+    "ranker_id": "historical_amount_rule",
+    "capacity": "0.05",
+    "reviewed": 5773,
+    "tp": 329,
+    "fp": 5444,
+    "precision": {
+     "point": 0.056989433570067555,
+     "lower": 0.049126362404321514,
+     "upper": 0.06530936386981248,
+     "defined_draws": 2000
+    },
+    "recall": {
+     "point": 0.07229180399912107,
+     "lower": 0.06411056809096204,
+     "upper": 0.080849771010332,
+     "defined_draws": 2000
+    },
+    "false_positives_per_1000": {
+     "point": 47.01614992659124,
+     "lower": 46.59815636544414,
+     "upper": 47.40754528989956,
+     "defined_draws": 2000
+    }
+   },
+   {
+    "ranker_id": "lightgbm_selected_626",
+    "capacity": "0.05",
+    "reviewed": 5773,
+    "tp": 1558,
+    "fp": 4215,
+    "precision": {
+     "point": 0.2698770136843929,
+     "lower": 0.24544249510361174,
+     "upper": 0.2952525333826285,
+     "defined_draws": 2000
+    },
+    "recall": {
+     "point": 0.34234234234234234,
+     "lower": 0.31630583563521214,
+     "upper": 0.37034712076941806,
+     "defined_draws": 2000
+    },
+    "false_positives_per_1000": {
+     "point": 36.40210726314881,
+     "lower": 35.14182665966953,
+     "upper": 37.62403193016632,
+     "defined_draws": 2000
+    }
+   }
+  ],
+  "amounts_note": "Dataset-dollar amounts and the cost scenario need the verified D-009 release and are not part of this answer.",
+  "source_file": {
+   "path": "docs/results/bridge-test/bridge_result.json",
+   "sha256": "618c2afef798e1a45affc83f16a4a2b42ba3989eca6508e9d8f86daa916a5b27"
+  }
+ },
+ "economics": {
+  "evidence_kind": "assumptions",
+  "label": "Your assumptions",
+  "scenario_basis": "supplied_assumptions_not_observed_savings",
+  "calculation": "core.review_economics.break_even",
+  "inputs": [
+   {
+    "name": "net_loss_per_fraud",
+    "description": "Unrecovered goods, shipping and fees for one fraud you could not stop, in rupees",
+    "low": 1000.0,
+    "high": 2000.0
+   },
+   {
+    "name": "catch_rate",
+    "description": "Share of real frauds your reviewer recognises",
+    "low": 0.8,
+    "high": 0.8
+   },
+   {
+    "name": "stoppable_rate",
+    "description": "Share of those you can still stop before dispatch",
+    "low": 0.9,
+    "high": 0.9
+   },
+   {
+    "name": "review_cost",
+    "description": "Reviewer time for one order, in rupees",
+    "low": 40.0,
+    "high": 40.0
+   },
+   {
+    "name": "good_order_cost",
+    "description": "Average cost a review adds to a good order: contact, delay or a lost sale, in rupees",
+    "low": 5.0,
+    "high": 20.0
+   }
+  ],
+  "fraud_share": null,
+  "break_even_share": {
+   "low": 0.03114186851211072,
+   "high": 0.08108108108108107
+  },
+  "never_pays_for_some_assumptions": false,
+  "sentence": "With your numbers, review pays for itself if between 1 in 12 and 1 in 32 checked orders is a real fraud.",
+  "note": "Arithmetic on your assumptions. Not a forecast and not a saving.",
+  "net_per_review": null,
+  "limitations": [
+   "Arithmetic on your own assumptions. Not a forecast and not a saving.",
+   "No fraud share is filled in from the historical data. Give your own, if you like.",
+   "Historical dataset dollars are never converted to rupees or mixed with these figures."
+  ]
+ }
+}

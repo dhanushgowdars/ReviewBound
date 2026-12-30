@@ -1,6 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 import { Client } from "pg";
 
+/** The replay form sits in the closed Operator section once the demo check has finished. */
+async function openOperator(page: Page) {
+  await expect(page.getByText(/checking for a review you already started/i)).toHaveCount(0);
+  const input = page.getByLabel(/prepared replay id/i);
+  if (!(await input.isVisible())) await page.locator("summary", { hasText: "Open a prepared historical run" }).click();
+}
+
+
 const databaseUrl = process.env.REVIEWBOUND_P3_T7_DATABASE_URL;
 const replayId = process.env.REVIEWBOUND_P3_T7_REPLAY_ID;
 if (!databaseUrl || !replayId) {
@@ -76,13 +84,15 @@ async function counts(recommendationId: string) {
 
 async function openCase(page: Page, target: CaseTarget) {
   await page.goto("/");
+  await openOperator(page);
   await page.getByLabel(/prepared replay id/i).fill(replayId!);
-  await page.getByRole("button", { name: /open replay/i }).click();
-  await expect(page.getByText(/events persisted/i)).toBeVisible();
-  await page.getByRole("button", { name: new RegExp(`Transaction ${target.transaction_id}`) }).click();
-  await expect(page.getByRole("heading", { name: /record a reasoned decision/i })).toBeVisible();
-  await expect(page.getByText("IEEE-CIS historical replay").first()).toBeVisible();
-  await expect(page.getByText("uncalibrated risk score").first()).toBeVisible();
+  await page.getByRole("button", { name: /open prepared run|change run/i }).click();
+  await expect(page.getByText(/payments played/i)).toBeVisible();
+  await page.locator(`.queue button[data-transaction="${target.transaction_id}"]`).click();
+  await expect(page.locator(".sheet")).toHaveAttribute("data-transaction", target.transaction_id);
+  await expect(page.getByLabel("Reason")).toBeEnabled();
+    await expect(page.getByRole("note", { name: "Data on this page" })).toContainText("Historical replay");
+    await expect(page.locator(".sheet")).toContainText(/ranking score/i);
 }
 
 for (const [index, action] of (["dismiss", "investigate", "escalate"] as const).entries()) {
@@ -106,10 +116,12 @@ for (const [index, action] of (["dismiss", "investigate", "escalate"] as const).
       `/api/cases/${target.recommendation_id}?replay_id=${replayId}`,
     );
     expect(JSON.stringify(await ordinary.json())).not.toContain("historical_outcome");
-    await expect(page.getByRole("button", { name: /reveal historical outcome/i })).toBeDisabled();
+    await expect(page.getByText("Outcome sealed")).toBeVisible();
+    await expect(page.getByRole("button", { name: /^reveal/i })).toHaveCount(0);
 
-    await page.getByLabel(new RegExp(action, "i")).check();
-    await page.getByLabel(/analyst reason/i).fill(`  ${action} synthetic review  `);
+    await page.locator(".decide label", { hasText: new RegExp(`^${action}`, "i") }).click();
+    await expect(page.getByRole("radio", { name: new RegExp(action, "i") })).toBeChecked();
+    await page.getByLabel("Reason").fill(`  ${action} synthetic review  `);
     let decisionPosts = 0;
     page.on("request", req => {
       if (req.method() === "POST" && req.url().endsWith("/decisions")) decisionPosts += 1;
@@ -119,16 +131,16 @@ for (const [index, action] of (["dismiss", "investigate", "escalate"] as const).
         await route.fetch();
         await route.abort("failed");
       }, { times: 1 });
-      await page.getByRole("button", { name: /save decision/i }).click();
-      await expect(page.getByText(/decision result is unknown/i)).toBeVisible();
-      await page.getByRole("button", { name: /recover saved decision/i }).click();
+      await page.getByRole("button", { name: "Record decision" }).click();
+      await expect(page.getByText(/not sure it was recorded/i)).toBeVisible();
+      await page.getByRole("button", { name: "Check what is saved" }).click();
     } else if (action === "investigate") {
-      await page.getByRole("button", { name: /save decision/i }).click({ clickCount: 2 });
+      await page.getByRole("button", { name: "Record decision" }).click({ clickCount: 2 });
     } else {
-      await page.getByRole("button", { name: /save decision/i }).click();
+      await page.getByRole("button", { name: "Record decision" }).click();
     }
-    await expect(page.getByText(/saved analyst decision/i)).toBeVisible();
-    await expect(page.getByText(`${action} synthetic review`)).toBeVisible();
+    await expect(page.getByRole("group", { name: "Recorded decision" })).toBeVisible();
+    await expect(page.getByRole("group", { name: "Recorded decision" }).getByText(`${action} synthetic review`)).toBeVisible();
     expect(decisionPosts).toBe(1);
     expect(await counts(target.recommendation_id)).toEqual({
       decisions: 1, reveals: 0, decision_audits: 1, reveal_audits: 0,
@@ -139,13 +151,13 @@ for (const [index, action] of (["dismiss", "investigate", "escalate"] as const).
         await route.fetch();
         await route.abort("failed");
       }, { times: 1 });
-      await page.getByRole("button", { name: /reveal historical outcome/i }).click();
-      await expect(page.getByText(/reveal result is unknown/i)).toBeVisible();
-      await page.getByRole("button", { name: /recover saved reveal/i }).click();
+      await page.getByRole("button", { name: "Reveal the outcome" }).click();
+      await expect(page.getByText(/not sure it was revealed/i)).toBeVisible();
+      await page.getByRole("button", { name: "Check what is saved" }).click();
     } else {
-      await page.getByRole("button", { name: /reveal historical outcome/i }).click();
+      await page.getByRole("button", { name: "Reveal the outcome" }).click();
     }
-    await expect(page.getByText(/dataset label [01]/i)).toBeVisible();
+    await expect(page.locator(".outcome .told")).toContainText(/Recorded in the dataset as\s*(Not fraud|Fraud)/);
     expect(await counts(target.recommendation_id)).toEqual({
       decisions: 1, reveals: 1, decision_audits: 1, reveal_audits: 1,
     });
@@ -155,12 +167,14 @@ for (const [index, action] of (["dismiss", "investigate", "escalate"] as const).
     expect(cursorAfter).toBe(cursorBefore);
 
     await page.reload();
-    await page.getByRole("button", { name: /open replay/i }).click();
-    await page.getByRole("button", { name: new RegExp(`Transaction ${target.transaction_id}`) }).click();
-    await expect(page.getByText(/saved analyst decision/i)).toBeVisible();
-    await expect(page.getByText(/dataset label [01]/i)).toBeVisible();
-    await expect(page.getByText("IEEE-CIS historical replay").first()).toBeVisible();
-    await expect(page.getByText("uncalibrated risk score").first()).toBeVisible();
+    await openOperator(page);
+    await page.getByRole("button", { name: /open prepared run|change run/i }).click();
+    await page.locator(`.queue button[data-transaction="${target.transaction_id}"]`).click();
+  await expect(page.locator(".sheet")).toHaveAttribute("data-transaction", target.transaction_id);
+    await expect(page.getByRole("group", { name: "Recorded decision" })).toBeVisible();
+    await expect(page.locator(".outcome .told")).toContainText(/Recorded in the dataset as\s*(Not fraud|Fraud)/);
+    await expect(page.getByRole("note", { name: "Data on this page" })).toContainText("Historical replay");
+    await expect(page.locator(".sheet")).toContainText(/ranking score/i);
   });
 }
 
@@ -171,13 +185,15 @@ test("fresh application processes recover the same cursor, provenance and receip
 
   for (const target of targets) {
     await page.goto("/");
-    await page.getByLabel(/prepared replay id/i).fill(replayId!);
-    await page.getByRole("button", { name: /open replay/i }).click();
-    await page.getByRole("button", { name: new RegExp(`Transaction ${target.transaction_id}`) }).click();
-    await expect(page.getByText(/saved analyst decision/i)).toBeVisible();
-    await expect(page.getByText(/dataset label [01]/i)).toBeVisible();
-    await expect(page.getByText("IEEE-CIS historical replay").first()).toBeVisible();
-    await expect(page.getByText("uncalibrated risk score").first()).toBeVisible();
+    await openOperator(page);
+  await page.getByLabel(/prepared replay id/i).fill(replayId!);
+    await page.getByRole("button", { name: /open prepared run|change run/i }).click();
+    await page.locator(`.queue button[data-transaction="${target.transaction_id}"]`).click();
+  await expect(page.locator(".sheet")).toHaveAttribute("data-transaction", target.transaction_id);
+    await expect(page.getByRole("group", { name: "Recorded decision" })).toBeVisible();
+    await expect(page.locator(".outcome .told")).toContainText(/Recorded in the dataset as\s*(Not fraud|Fraud)/);
+    await expect(page.getByRole("note", { name: "Data on this page" })).toContainText("Historical replay");
+    await expect(page.locator(".sheet")).toContainText(/ranking score/i);
 
     const ordinary = await request.get(
       `/api/cases/${target.recommendation_id}?replay_id=${replayId}`,

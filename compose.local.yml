@@ -1,0 +1,24 @@
+# Local application database. Separate from the preserved Phase 3 container.
+name: reviewbound-local
+
+services:
+  postgres:
+    image: postgres:17.11-alpine
+    container_name: reviewbound-local-postgres
+    environment:
+      POSTGRES_USER: reviewbound_local
+      POSTGRES_PASSWORD: ${REVIEWBOUND_LOCAL_POSTGRES_PASSWORD:?run scripts/local_app.py setup}
+      POSTGRES_DB: postgres
+    ports:
+      - "127.0.0.1:${REVIEWBOUND_LOCAL_POSTGRES_PORT:-55441}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U reviewbound_local -d postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
+    name: reviewbound_local_postgres_data

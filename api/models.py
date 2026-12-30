@@ -7,6 +7,7 @@ from enum import StrEnum
 class ReplayKind(StrEnum):
     SMOKE = "smoke"
     FULL = "full"
+    SYNTHETIC_DEMO = "synthetic_demo"
 
 
 class ReplayState(StrEnum):

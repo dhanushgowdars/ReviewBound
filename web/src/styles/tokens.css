@@ -1,0 +1,50 @@
+/* Concept D (docs/FRONTEND_DESIGN_ADDENDUM.md): deep ink for the frame, mist around, white for evidence. */
+:root {
+  --ink: #0b1230;
+  --ink-2: #111b42;
+  --ink-3: #1a2658;
+  --ink-4: #2b3a78;
+  --ice: #c8d5ff;
+  --ice-2: #94a3d6;
+  --hair: rgb(176 194 255 / .16);
+  --tint: #dde4f6;
+
+  --mist: #e9edf6;
+  --mist-2: #f4f6fb;
+  --sheet: #fff;
+  --line: #e0e5f0;
+  --line-2: #c3ccdf;
+  --edge: #7f8bab;
+
+  --text: #111a3a;
+  --text-2: #4d587a;
+  --text-3: #5a6585;
+
+  /* Raised the score, or needs attention. */
+  --up: #c03a1c;
+  --up-fill: #f2694a;
+  --up-soft: #fdece7;
+  --coral: #ff9a7d;
+  /* Lowered the score, or passed. */
+  --down: #0a7180;
+  --down-fill: #1d9fac;
+  --down-soft: #e2f4f5;
+
+  --focus: #3d6bff;
+  --focus-dark: #9db4ff;
+
+  --radius-s: 8px;
+  --radius: 11px;
+  --radius-l: 15px;
+  --shadow: 0 1px 2px rgb(20 32 80 / .06), 0 18px 40px -26px rgb(20 32 80 / .3);
+
+  --small: 12.5px;
+  --body: 14.5px;
+  --lead: 15.5px;
+  --h3: 15px;
+  --h2: 19px;
+  --h1: clamp(25px, 2.5vw, 34px);
+
+  --out: cubic-bezier(.23, 1, .32, 1);
+  --in-out: cubic-bezier(.77, 0, .175, 1);
+}

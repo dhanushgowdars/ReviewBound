@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 310" width="800" height="310" role="img" aria-label="Bar chart. Amount rule: 65, Best logistic regression: 372, Best shallow tree: 384, A0, the installed model: 542, N3, approved, not active: 599" font-family="Segoe UI, Arial, sans-serif">
+<rect width="800" height="310" fill="#ffffff"/>
+<text x="24.0" y="34.0" font-size="18" fill="#191919" text-anchor="start" font-weight="600">Frauds found in the same 1,143 reviews</text>
+<text x="24.0" y="58.0" font-size="13" fill="#666666" text-anchor="start" font-weight="400">Development validation, days 102 to 140: 115,790 payments, 4,551 frauds.</text>
+<text x="24.0" y="77.0" font-size="13" fill="#666666" text-anchor="start" font-weight="400">These days also helped choose A0. This is not the final test.</text>
+<line x1="220" x2="220" y1="92" y2="282" stroke="#666666"/>
+<text x="208.0" y="115.0" font-size="14" fill="#191919" text-anchor="end" font-weight="400">Amount rule</text>
+<path fill="#b4b4b4" d="M220.0,100 H260.0 Q264.0,100 264.0,104 V118 Q264.0,122 260.0,122 H220.0 Z"/>
+<text x="272.0" y="116.0" font-size="13" fill="#191919" text-anchor="start" font-weight="400">65  (5.7% precision)</text>
+<text x="208.0" y="153.0" font-size="14" fill="#191919" text-anchor="end" font-weight="400">Best logistic regression</text>
+<path fill="#b4b4b4" d="M220.0,138 H467.8 Q471.8,138 471.8,142 V156 Q471.8,160 467.8,160 H220.0 Z"/>
+<text x="479.8" y="154.0" font-size="13" fill="#191919" text-anchor="start" font-weight="400">372  (32.5% precision)</text>
+<text x="208.0" y="191.0" font-size="14" fill="#191919" text-anchor="end" font-weight="400">Best shallow tree</text>
+<path fill="#b4b4b4" d="M220.0,176 H475.9 Q479.9,176 479.9,180 V194 Q479.9,198 475.9,198 H220.0 Z"/>
+<text x="487.9" y="192.0" font-size="13" fill="#191919" text-anchor="start" font-weight="400">384  (33.6% precision)</text>
+<text x="208.0" y="229.0" font-size="14" fill="#191919" text-anchor="end" font-weight="400">A0, the installed model</text>
+<path fill="#b4b4b4" d="M220.0,214 H582.9 Q586.9,214 586.9,218 V232 Q586.9,236 582.9,236 H220.0 Z"/>
+<text x="594.9" y="230.0" font-size="13" fill="#191919" text-anchor="start" font-weight="400">542  (47.4% precision)</text>
+<text x="208.0" y="267.0" font-size="14" fill="#191919" text-anchor="end" font-weight="400">N3, approved, not active</text>
+<path fill="#257de0" d="M220.0,252 H621.5 Q625.5,252 625.5,256 V270 Q625.5,274 621.5,274 H220.0 Z"/>
+<text x="633.5" y="268.0" font-size="13" fill="#191919" text-anchor="start" font-weight="400">599  (52.4% precision)</text>
+</svg>

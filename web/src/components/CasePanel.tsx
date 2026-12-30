@@ -1,146 +1,97 @@
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { dayPayments, productIcon, wordsFor, type CaseWords } from "../caseWords";
+import { CaretDown, WarningCircle } from "../shell/icons";
+import { SectionNav, type Section } from "../shell/SectionNav";
+import type { CaseItem, Investigation, WorkflowState } from "../types";
+import { clock, count } from "../visuals/format";
+import Behaviour from "./Behaviour";
+import CaseAudit from "./CaseAudit";
 import ContributionList from "./ContributionList";
-import DecisionForm from "./DecisionForm";
-import OutcomePanel from "./OutcomePanel";
-import type {
-  CaseItem, DecisionAction, PermittedFacts, UnresolvedMutation, WorkflowState,
-} from "../types";
+import Reasons, { type Hot } from "./Reasons";
+import TransactionFacts from "./TransactionFacts";
 
 interface Props {
   item: CaseItem | null;
   loading: boolean;
   error: string | null;
+  words?: CaseWords;
   workflow?: WorkflowState | null;
-  workflowLoading?: boolean;
-  workflowError?: string | null;
-  historicalOutcome?: 0 | 1 | null;
-  decisionBusy?: boolean;
-  decisionError?: string | null;
-  decisionUnresolved?: UnresolvedMutation;
-  onDecision?: (input: { action: DecisionAction; reason: string }) => void;
-  onDecisionRecover?: () => void;
-  onDecisionRetry?: () => void;
-  revealBusy?: boolean;
-  revealError?: string | null;
-  revealUnresolved?: UnresolvedMutation;
-  onReveal?: () => void;
-  onRevealRecover?: () => void;
-  onRevealRetry?: () => void;
+  investigation?: Investigation | null;
+  investigationFailed?: boolean;
+  /** How many payments the day had. The demo knows it from its run. */
+  dayTotal?: number | null;
+  /** Every released payment is decided. More come when the run is played on. */
+  caughtUp?: boolean;
+  /** Rises when the person opens a case themselves, so the view and the focus follow. */
+  visit?: number;
+  onRetry?: () => void;
+  onRetryInvestigation?: () => void;
 }
 
-const factLabels: Record<keyof PermittedFacts, string> = {
-  TransactionAmt: "Transaction amount",
-  ProductCD: "Product code",
-  card1: "card1 masked attribute",
-  card2: "card2 masked attribute",
-  card3: "card3 masked attribute",
-  card4: "card4 masked attribute",
-  card5: "card5 masked attribute",
-  card6: "card6 masked attribute",
-  addr1: "addr1 masked attribute",
-  addr2: "addr2 masked attribute",
-  P_emaildomain: "P email-domain attribute",
-  R_emaildomain: "R email-domain attribute",
-};
+const SECTIONS: Section[] = [
+  { id: "overview", label: "Overview" }, { id: "analysis", label: "Score analysis" }, { id: "behaviour", label: "Behaviour" },
+  { id: "facts", label: "Transaction facts" }, { id: "audit", label: "Audit" },
+];
 
-function valueText(value: string | number | null): string {
-  return value === null ? "Missing" : String(value);
+function Overview({ item, investigation, words, dayTotal, ...linked }: {
+  item: CaseItem; investigation: Investigation | null; words: CaseWords; dayTotal: number | null;
+} & Hot) {
+  const facts = item.permitted_facts, Product = productIcon(facts.ProductCD), demo = words.kind === "demo", brief = investigation?.brief;
+  const card = facts.card1 === null ? "card missing" : demo ? words.factValue("card1", facts.card1).toLowerCase() : `masked card group ${facts.card1}`;
+  return <section id="overview" className="overview" aria-label="Overview">
+    <header className="top">
+      <span className="tile"><Product size={25} weight="duotone" aria-hidden="true" /></span>
+      <div><h1 tabIndex={-1}>{words.amount(facts.TransactionAmt)}</h1>
+        <p>{demo ? facts.ProductCD ?? "Product missing" : `Product code ${facts.ProductCD ?? "missing"}`}, {clock(item.transaction_dt)} on day {item.relative_day}, {card}</p></div>
+      <dl><div><dt>Rank</dt><dd>{item.daily_rank}<small> of {dayTotal ? count(dayTotal) : `${item.daily_capacity} places`}</small></dd></div>
+        <div><dt>{words.scoreName}</dt><dd>{words.score(item.risk_score)}{words.scoreUnit && <small> {words.scoreUnit}</small>}</dd></div></dl>
+    </header>
+    <h2 className="sr-only">Reasons for its rank</h2>
+    <Reasons item={item} investigation={investigation} words={words} {...linked} />
+    {brief && <details className="brief"><summary><span>Evidence brief</span><small>Made by code from this case’s saved records</small><CaretDown size={13} weight="bold" aria-hidden="true" /></summary>
+      <ul>{brief.sentences.map((sentence, index) => <li key={index} data-kind={sentence.kind}>{sentence.text}</li>)}</ul></details>}
+  </section>;
 }
 
-function Provenance({ item }: { item: CaseItem }) {
-  const rows = [
-    ["Source", item.provenance.source_hash],
-    ["Feature", `${item.provenance.feature_version} · ${item.provenance.feature_hash}`],
-    ["Preprocessor", `${item.provenance.preprocessor_version} · ${item.provenance.preprocessor_hash}`],
-    ["Model", `${item.provenance.model_version} · ${item.provenance.model_hash}`],
-    ["Policy", `${item.provenance.policy_version} · ${item.provenance.policy_hash}`],
-  ];
-  return (
-    <section className="provenance" aria-labelledby="provenance-title">
-      <h3 id="provenance-title">Frozen provenance</h3>
-      <dl>{rows.map(([label, value]) => (
-        <div key={label}><dt>{label}</dt><dd><code>{value}</code></dd></div>
-      ))}</dl>
-    </section>
-  );
-}
-
+/** The evidence of one payment, on one sheet. It scrolls by itself, so the queue and the decision stay in view. */
 export default function CasePanel({
-  item, loading, error, workflow, workflowLoading = false, workflowError = null,
-  historicalOutcome = null, decisionBusy = false, decisionError = null,
-  decisionUnresolved = null, onDecision = () => {}, onDecisionRecover = () => {},
-  onDecisionRetry = () => {}, revealBusy = false, revealError = null,
-  revealUnresolved = null, onReveal = () => {}, onRevealRecover = () => {},
-  onRevealRetry = () => {},
+  item, loading, error, words = wordsFor("historical"), workflow = null, investigation = null, investigationFailed = false,
+  dayTotal = null, caughtUp = false, visit = 0, onRetry = () => {}, onRetryInvestigation = () => {},
 }: Props) {
-  return (
-    <main className="case-panel" aria-live="polite">
-      <header className="case-context">
-        <span className="context-badge">IEEE-CIS historical replay</span>
-        <span className="risk-badge">uncalibrated risk score</span>
-      </header>
-      {loading ? <div className="state-card">Loading case…</div> : error ? (
-        <div className="state-card error" role="alert">{error}</div>
-      ) : !item ? <div className="state-card">Select a released case to inspect its saved evidence.</div> : (
-        <article>
-          <header className="case-title">
-            <div>
-              <p className="eyebrow">Relative day {item.relative_day} · event {item.event_ordinal}</p>
-              <h2>Case {item.transaction_id}</h2>
-              <p>Relative time {item.transaction_dt.toLocaleString()} seconds</p>
-            </div>
-            <div className="score-block" aria-label="uncalibrated risk score">
-              <span>uncalibrated risk score</span>
-              <strong>{item.risk_score.toFixed(6)}</strong>
-            </div>
-          </header>
+  const box = useRef<HTMLElement>(null), [hot, setHot] = useState<string | null>(null), seen = useRef(0), first = useRef(true);
+  const id = item?.recommendation_id ?? null, linked = { hot, onHot: setHot };
 
-          <section className="selection-summary" aria-label="Queue selection">
-            <div><span>Daily rank</span><strong>{item.daily_rank} / {item.daily_capacity}</strong></div>
-            <div><span>Dataset amount</span><strong>Dataset USD {item.permitted_facts.TransactionAmt?.toFixed(2) ?? "Missing"}</strong></div>
-            <div className="selection-reason"><span>Selection reason</span><strong>{item.selection_reason}</strong></div>
-          </section>
+  // Another case always opens at its top.
+  useLayoutEffect(() => { setHot(null); if (box.current) box.current.scrollTop = 0; }, [id]);
+  // The view and the focus follow a case the person opened. In one column the sheet is below the queue.
+  useEffect(() => {
+    const sheet = box.current, back = first.current;
+    first.current = false;
+    if (!id || !sheet || (seen.current === visit && !back)) return;
+    seen.current = visit;
+    if (visit === 0) return;
+    const flows = getComputedStyle(sheet).overflowY === "visible" && typeof window.matchMedia === "function" && window.matchMedia("(max-width: 1080px)").matches;
+    const heading = sheet.querySelector<HTMLElement>("h1"), at = document.activeElement;
+    if (flows) sheet.scrollIntoView({ block: "start", behavior: "instant" });
+    if (flows || !at || at === document.body || at.closest(".dock")) heading?.focus({ preventScroll: true });
+  }, [id, visit]);
 
-          <section aria-labelledby="facts-title">
-            <div className="section-heading">
-              <div><p className="eyebrow">Saved inputs</p><h3 id="facts-title">Permitted facts</h3></div>
-              <span>{item.missing_fields.length} explicitly missing</span>
-            </div>
-            <dl className="facts-grid">
-              {(Object.keys(factLabels) as (keyof PermittedFacts)[]).map((key) => (
-                <div key={key} data-testid={`fact-${key}`} className={item.permitted_facts[key] === null ? "is-missing" : ""}>
-                  <dt>{factLabels[key]}</dt><dd>{valueText(item.permitted_facts[key])}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-
-          <section className="version-strip" aria-label="Explanation versions">
-            <span>Attached: {item.attached_explanation_version ?? "Unavailable"}</span>
-            <span>Historical marker: {item.explanation_version}</span>
-          </section>
-          <ContributionList explanation={item.explanation} />
-          <Provenance item={item} />
-          {workflow !== undefined && (
-            <section className="workflow-section" aria-label="Decision and reveal workflow">
-              {workflowLoading ? <div className="state-card">Recovering saved workflow…</div> : workflowError ? (
-                <div className="state-card error" role="alert">{workflowError}</div>
-              ) : (
-                <>
-                  <DecisionForm decision={workflow?.decision ?? null}
-                    busy={decisionBusy} unresolved={decisionUnresolved}
-                    error={decisionError} onSubmit={onDecision}
-                    onRecover={onDecisionRecover} onRetry={onDecisionRetry} />
-                  <OutcomePanel decision={workflow?.decision ?? null}
-                    reveal={workflow?.reveal ?? null} historicalOutcome={historicalOutcome}
-                    busy={revealBusy} unresolved={revealUnresolved}
-                    error={revealError} onReveal={onReveal}
-                    onRecover={onRevealRecover} onRetry={onRevealRetry} />
-                </>
-              )}
-            </section>
-          )}
-        </article>
-      )}
-    </main>
-  );
+  return <article className="sheet" aria-label="Evidence" ref={box} data-transaction={item?.transaction_id} aria-busy={loading || undefined}>
+    {item && <SectionNav sections={SECTIONS} name="Evidence sections" root={box} reset={id ?? ""} lead={<b>{words.amount(item.permitted_facts.TransactionAmt)}</b>} />}
+    {loading ? <div className="blank" role="status"><h1 tabIndex={-1}>Opening the payment</h1></div>
+      : error ? <div className="blank"><h1 tabIndex={-1}>This payment did not open</h1><p role="alert">{error}</p><button type="button" className="solid" onClick={onRetry}>Try again</button></div>
+      : !item ? <div className="blank">{caughtUp ? <><h1 tabIndex={-1}>Every payment here is decided</h1><p>Play the run on to release the next day, or open a payment to read its record again.</p></>
+        : <><h1 tabIndex={-1}>Choose a payment to review</h1><p>Its evidence opens here, with the reasons for its rank first.</p></>}</div>
+      : <div key={id} className="in">
+        <Overview item={item} investigation={investigation} words={words} dayTotal={dayTotal ?? dayPayments(item.selection_reason)} {...linked} />
+        <ContributionList item={item} investigation={investigation} words={words} {...linked} />
+        {investigation ? <Behaviour item={item} investigation={investigation} words={words} {...linked} />
+          : <section id="behaviour" aria-labelledby="behaviour-title"><div className="head"><h2 id="behaviour-title" tabIndex={-1}>Behaviour</h2></div>
+            {investigationFailed ? <div className="lost" role="alert"><WarningCircle size={20} aria-hidden="true" /><p>The behaviour and the record checks did not load. The score, the facts and your decision still work.</p><button type="button" onClick={onRetryInvestigation}>Try again</button></div>
+              : <p className="line" role="status">Loading the behaviour and the record checks</p>}</section>}
+        <TransactionFacts item={item} investigation={investigation} words={words} hot={hot} />
+        {(investigation || investigationFailed) ? <CaseAudit item={item} investigation={investigation} workflow={workflow} words={words} />
+          : <section id="audit" aria-labelledby="audit-title"><div className="head"><h2 id="audit-title" tabIndex={-1}>Audit</h2></div><p className="line">Loading the record checks</p></section>}
+      </div>}
+  </article>;
 }

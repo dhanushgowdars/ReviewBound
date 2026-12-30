@@ -13,6 +13,17 @@ export interface Replay {
   context: string;
 }
 
+export interface RunSummaryRecord {
+  replay_id: string;
+  replay_state: string;
+  playback_cursor: number;
+  expected_event_count: number;
+  released_cases: number;
+  decisions_recorded: number;
+  outcomes_revealed: number;
+  completed_at: string | null;
+}
+
 export interface CompletionReceipt extends Replay {
   completed_at: string;
   audit_event_id: number;
@@ -85,6 +96,8 @@ export interface CaseItem {
   explanation: ModelExplanation | null;
   provenance: Provenance;
   context: string;
+  decision_saved?: boolean;
+  outcome_revealed?: boolean;
 }
 
 export interface CasePage {
@@ -288,4 +301,272 @@ export interface PolicyLabScenarioResponse {
     missing_amount_treatment: "not_imputed_or_extrapolated";
     inference_boundary: "published_aggregates_may_enable_inference_no_privacy_guarantee";
   };
+}
+
+// Synthetic demo (docs/DEMO_API.md). Demo answers name the outcome synthetic_outcome.
+export interface DemoCaseProgress {
+  recommendation_id: string;
+  daily_rank: number;
+  decision: DecisionReceipt | null;
+  reveal: RevealReceipt | null;
+}
+
+export interface DemoCompletion {
+  completed_at: string;
+  audit_event_id: number;
+  audit_recorded_at: string;
+}
+
+export type DemoRunState = "preparing" | "in_review" | "ready_to_complete" | "completed";
+
+export interface DemoRun {
+  evidence_source: "synthetic";
+  context: string;
+  replay_id: string;
+  run_number: number;
+  state: DemoRunState;
+  active_budget: string;
+  payments: number;
+  released_cases: number;
+  decisions_recorded: number;
+  outcomes_revealed: number;
+  cases: DemoCaseProgress[];
+  completion: DemoCompletion | null;
+}
+
+export interface DemoEarlierRun {
+  replay_id: string;
+  run_number: number;
+  created_at: string;
+}
+
+export interface DemoSession {
+  evidence_source: "synthetic";
+  context: string;
+  status: "not_started" | "active" | "expired";
+  expires_at: string | null;
+  can_start_again: boolean;
+  current_run: DemoRun | null;
+  earlier_runs: DemoEarlierRun[];
+}
+
+export interface DemoOutcome extends RevealReceipt {
+  evidence_source: "synthetic";
+  outcome_basis: "invented_for_demo";
+  synthetic_outcome: 0 | 1;
+}
+
+export interface DemoMissedCaseItem extends Omit<MissedCaseItem, "historical_outcome"> {
+  outcome_basis: "invented_for_demo";
+  synthetic_outcome: 1;
+}
+
+export interface DemoMissedCasePage extends Omit<MissedCasePage, "items"> {
+  evidence_source: "synthetic";
+  items: DemoMissedCaseItem[];
+}
+
+// Step 3 (D-028): one case's investigation, built from its saved records. Never an outcome.
+export interface InvestigationFact {
+  field: keyof PermittedFacts;
+  label: string;
+  value: string | number | null;
+  status: "present" | "missing" | "not_recorded";
+}
+
+export interface InvestigationCheck { check: string; passed: boolean; detail: string; }
+
+export interface BriefSentence {
+  kind: "why_here" | "raised" | "lowered" | "missing" | "check" | "boundary";
+  text: string;
+  refs: string[];
+}
+
+export interface InvestigationReason extends Contribution { direction: "raised" | "lowered"; sentence: string; }
+
+export interface BehaviourItem {
+  key: string;
+  label: string;
+  value: string | number | null;
+  missing: boolean;
+  source: "model_input" | "formula_part" | "derived";
+  inputs: string[];
+}
+
+export interface EarlierPayment {
+  transaction_id: number;
+  relative_day: number;
+  transaction_dt: number;
+  amount: number | null;
+  product: string | null;
+  region: string | null;
+  payer_email: string | null;
+}
+
+export interface CaseHistoryEvent {
+  audit_event_id: number;
+  event_type: string;
+  recorded_at: string;
+  decision_id: string | null;
+  reveal_id: string | null;
+  model_version: string | null;
+  model_hash: string | null;
+  policy_version: string | null;
+  policy_hash: string | null;
+  action: DecisionAction | null;
+}
+
+export interface Investigation {
+  replay_id: string;
+  recommendation_id: string;
+  transaction_id: number;
+  explanation_version: string | null;
+  explanation_digest: string | null;
+  facts: InvestigationFact[];
+  missing_count: number;
+  reasons: InvestigationReason[];
+  behaviour: BehaviourItem[];
+  checks: InvestigationCheck[];
+  consistent: boolean;
+  brief: { brief_version: string; sentences: BriefSentence[]; digest: string };
+  card_history: {
+    scope: string; available: boolean; reason: string | null; total_earlier: number; items: EarlierPayment[];
+  };
+  case_history: CaseHistoryEvent[];
+}
+
+/** The next case without a decision, in queue order and across pages. */
+export interface NextCase {
+  replay_id: string;
+  recommendation_id: string | null;
+  queue_position: number | null;
+  released_cases: number;
+  undecided_cases: number;
+  none_left: boolean;
+}
+
+// The committed research results (FA-01), for the start page and Research.
+export interface ResearchInterval { point: number; lower: number; upper: number; }
+
+export interface ResearchMethod {
+  method: string;
+  name: string;
+  status: string;
+  found: number;
+  precision: ResearchInterval;
+  recall: ResearchInterval;
+  false_positives_per_1000: ResearchInterval;
+}
+
+export interface ResearchDifference {
+  pair: string; precision: ResearchInterval; recall: ResearchInterval; false_positives_per_1000: ResearchInterval;
+}
+
+export interface ResearchEvidence {
+  evidence_kind: "historical";
+  label: string;
+  held_out: {
+    label: string; first_day: number; last_day: number; day_count: number; payments: number; fraud_labels: number;
+    reviews_per_method: number; budget: Budget;
+    limits_set_in_advance: {
+      precision_lower_end_at_least: number; false_positives_per_1000_upper_end_at_most: number; deciding_model: string;
+    };
+    passed: boolean;
+    failures: { limit: string; met: boolean; sentence: string }[];
+    both_failures_stand: string;
+    outcome: string;
+    methods: (ResearchMethod & { meets_precision_limit: boolean; meets_false_positive_limit: boolean; decides_the_gate: boolean })[];
+    paired_differences: ResearchDifference[];
+  };
+  development: {
+    label: string; first_day: number; last_day: number; payments: number; fraud_rate: number;
+    budgets: { budget: Budget; reviews: number; methods: ResearchMethod[] }[];
+  };
+  bridge: {
+    label: string; rules_version: string; sentence: string; limits: string; success_wording: string; shows_signal: boolean;
+    tested_rules: { rule: string; stand_in: string }[];
+    untestable_rules: { rule: string; reason: string }[];
+    budgets: {
+      budget: Budget; reviews: number; rules_found: number; amount_rule_found: number; a0_found: number; n3_found: number;
+      found_by_chance: number; rules_precision: ResearchInterval;
+    }[];
+  };
+  model_limits: { statements: string[] };
+  source_files: { path: string; sha256: string }[];
+}
+
+/** The four review capacities of the research and of every debrief. */
+export type Budget = "0.005" | "0.01" | "0.02" | "0.05";
+
+export interface DebriefExample {
+  transaction_id: number;
+  event_ordinal: number;
+  transaction_dt: number;
+  relative_day: number;
+  permitted_facts: PermittedFacts;
+  missing_fields: string[];
+  risk_score: number;
+  recommendation_id: string | null;
+  daily_rank: number | null;
+  decision_action: DecisionAction | null;
+  day_rank: number;
+  day_payments: number;
+}
+
+export interface DebriefBudget {
+  budget: Budget; active: boolean; reviewed: number; found: number; unnecessary: number; missed: number;
+}
+
+/** One shape for both sources. The server gives it only after the review has ended. */
+export interface Debrief {
+  replay_id: string;
+  declared_start_day: number;
+  declared_end_day: number;
+  completed_at: string;
+  active_budget: Budget;
+  totals: {
+    payments: number; positives: number; reviewed: number; found: number; unnecessary: number;
+    missed: number; decided: number; undecided: number; revealed: number;
+  };
+  decisions: { action: DecisionAction; found: number; unnecessary: number }[];
+  budgets: DebriefBudget[];
+  example_limit: number;
+  examples: { found: DebriefExample[]; unnecessary: DebriefExample[]; missed: DebriefExample[] };
+  reconciliation: { saved_queue: number; recomputed_active_queue: number; same_cases: boolean };
+  wording: { found: string; unnecessary: string; missed: string; scorer: string; note: string };
+  provenance: Provenance;
+}
+
+export interface MeasuredInterval extends ResearchInterval { defined_draws?: number; }
+export type Measure = "precision" | "recall" | "false_positives_per_1000";
+
+/** The public comparison of the Policy Lab, from a committed file. */
+export interface BudgetComparison {
+  evidence_kind: "historical";
+  label: string;
+  never_final_performance: string;
+  cohort: { first_day: number; last_day: number; day_count: number; eligible_rows: number; positive_labels: number; negative_labels: number };
+  capacities: Budget[];
+  rankers: { ranker_id: PolicyLabRankerId; implementation: string; version: string; name: string; status: string }[];
+  cells: ({ ranker_id: PolicyLabRankerId; capacity: Budget; reviewed: number; tp: number; fp: number } & Record<Measure, MeasuredInterval>)[];
+  amounts_note: string;
+  source_file: { path: string; sha256: string };
+}
+
+export type AssumptionName = "net_loss_per_fraud" | "catch_rate" | "stoppable_rate" | "review_cost" | "good_order_cost";
+export interface Span { low: number; high: number; }
+export interface EconomicsRequest { assumptions: Record<AssumptionName, Span>; fraud_share?: Span; }
+
+/** Break-even arithmetic on the reader's own numbers. Never a measured result. */
+export interface Economics {
+  evidence_kind: "assumptions";
+  label: string;
+  inputs: ({ name: AssumptionName; description: string } & Span)[];
+  fraud_share: Span | null;
+  break_even_share: Span | null;
+  never_pays_for_some_assumptions: boolean;
+  sentence: string;
+  note: string;
+  net_per_review: (Span & { label: string }) | null;
+  limitations: string[];
 }

@@ -57,6 +57,14 @@ class ReplayRepository:
              WHERE rt.replay_id=%s
         """, (replay_id,)).fetchone()
 
+    def review_progress(self, connection, replay_id: UUID):
+        """Selected cases, saved decisions and saved reveals."""
+        return self.execute(connection, """
+            SELECT (SELECT count(*) FROM case_recommendations WHERE replay_id=%(id)s),
+                   (SELECT count(*) FROM analyst_decisions WHERE replay_id=%(id)s),
+                   (SELECT count(*) FROM outcome_reveals WHERE replay_id=%(id)s)
+        """, {"id": replay_id}).fetchone()
+
     def get_completion_audit(self, connection, replay_id: UUID):
         return self.execute(connection, """
             SELECT audit_event_id,recorded_at,payload
@@ -98,7 +106,8 @@ class ReplayRepository:
 
     def read_release_state(self, connection, replay_id: UUID):
         return self.execute(connection, """
-            SELECT replay_id,replay_state,declared_start_day,declared_end_day,completed_at
+            SELECT replay_id,replay_state,declared_start_day,declared_end_day,completed_at,
+                   replay_kind
               FROM replay_runs WHERE replay_id=%s
         """, (replay_id,)).fetchone()
 

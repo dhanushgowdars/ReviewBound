@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import math
+
 import json
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
 from api.config import PolicyLabSettings
+from core import review_economics
 from pipeline.build_policy_lab import (
     CAPACITIES,
     EXPECTED_HASHES,
@@ -286,3 +289,69 @@ class PolicyLabService:
                 "inference_boundary": "published_aggregates_may_enable_inference_no_privacy_guarantee",
             },
         }
+
+
+ECONOMICS_LIMITATIONS = (
+    "Arithmetic on your own assumptions. Not a forecast and not a saving.",
+    "No fraud share is filled in from the historical data. Give your own, if you like.",
+    "Historical dataset dollars are never converted to rupees or mixed with these figures.",
+)
+
+
+ECONOMICS_LARGEST = 1e12
+ECONOMICS_SMALLEST = 1e-6
+
+
+def _within_bounds(assumptions: dict[str, Any], fraud_share: object | None) -> None:
+    """Refuse money values beyond a trillion or tiny but not zero, where floating point gives wrong words.
+
+    The calculation itself is core/review_economics.py, unchanged; this only keeps its input in a sane range.
+    """
+    def values(value: object) -> list[object]:
+        return list(value.values()) if isinstance(value, dict) else [value]
+
+    for value in [*(v for item in assumptions.values() for v in values(item)),
+                  *([] if fraud_share is None else values(fraud_share))]:
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            continue
+        if abs(value) > ECONOMICS_LARGEST or 0 < abs(value) < ECONOMICS_SMALLEST:
+            raise review_economics.EconomicsRefused("these assumptions are outside the range the calculator handles")
+
+
+def review_economics_scenario(assumptions: dict[str, Any], fraud_share: object | None) -> dict[str, Any]:
+    """FA-19 in the Policy Lab: core/review_economics.py as built, read-only, on the reader's assumptions.
+
+    Raises review_economics.EconomicsRefused with a fixed reason, never a value.
+    """
+    try:
+        result = review_economics.break_even(assumptions, fraud_share)
+    except review_economics.EconomicsRefused:
+        raise
+    except (OverflowError, ValueError, ZeroDivisionError):
+        raise review_economics.EconomicsRefused("these assumptions are outside the range the calculator handles") from None
+    _within_bounds(assumptions, fraud_share)
+    net = result.get("net_per_review")
+    numbers = [result.get("break_even_share")] + ([] if net is None else list(dict(net).values()))
+    if any(isinstance(v, float) and not math.isfinite(v) for v in numbers if v is not None):
+        raise review_economics.EconomicsRefused("these assumptions are outside the range the calculator handles")
+
+    def pair(value: object) -> dict[str, float]:
+        if isinstance(value, dict):
+            return {"low": float(value["low"]), "high": float(value["high"])}
+        return {"low": float(value), "high": float(value)}  # type: ignore[arg-type]
+
+    return {
+        "evidence_kind": "assumptions",
+        "label": result["label"],
+        "scenario_basis": "supplied_assumptions_not_observed_savings",
+        "calculation": "core.review_economics.break_even",
+        "inputs": [{"name": name, "description": description, **pair(assumptions[name])}
+                   for name, description in review_economics.INPUTS.items()],
+        "fraud_share": None if fraud_share is None else pair(fraud_share),
+        "break_even_share": result["break_even_share"],
+        "never_pays_for_some_assumptions": result["never_pays_for_some_assumptions"],
+        "sentence": result["sentence"],
+        "note": result["note"],
+        "net_per_review": None if net is None else dict(net),
+        "limitations": list(ECONOMICS_LIMITATIONS),
+    }

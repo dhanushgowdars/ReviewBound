@@ -1,0 +1,644 @@
+{
+ "evidence_kind": "historical",
+ "label": "Historical research results on a public, anonymised card-payment dataset. They are not the synthetic demo's results.",
+ "models": [
+  {
+   "method": "a0",
+   "name": "A0",
+   "status": "historical_research_baseline",
+   "description": "A0, the historical research baseline. It did not meet the D-008 limits on the held-out days and is not approved for live payments."
+  },
+  {
+   "method": "n3",
+   "name": "N3",
+   "status": "evaluated_not_adopted",
+   "description": "N3, evaluated and not adopted. It failed both D-008 limits on the held-out days and stays inactive."
+  },
+  {
+   "method": "amount_rule",
+   "name": "Amount rule",
+   "status": "comparison_rule",
+   "description": "The historical amount rule, a fixed comparison. It is not a trained model."
+  }
+ ],
+ "held_out": {
+  "label": "Held-out final test. Run once on days never used to choose a model, and closed for good.",
+  "result_kind": "held_out_final_test",
+  "first_day": 142,
+  "last_day": 181,
+  "day_count": 40,
+  "payments": 112780,
+  "fraud_labels": 3823,
+  "reviews_per_method": 1106,
+  "budget": "0.01",
+  "limits_set_in_advance": {
+   "precision_lower_end_at_least": 0.4,
+   "false_positives_per_1000_upper_end_at_most": 6.0,
+   "deciding_model": "n3",
+   "bootstrap_draws": 2000,
+   "bootstrap_seed": 20261126,
+   "source": "D-008 limits, frozen before the final test (D-019)"
+  },
+  "passed": false,
+  "failures": [
+   {
+    "limit": "precision_lower_at_least_40_percent",
+    "met": false,
+    "sentence": "N3's precision interval did not reach 40% at its lower end."
+   },
+   {
+    "limit": "false_positives_upper_at_most_6",
+    "met": false,
+    "sentence": "N3's false positives per 1,000 interval went above 6 at its upper end."
+   }
+  ],
+  "both_failures_stand": "At a fixed review budget the two measures move together, so the two failures are closely related. Both are reported. Neither is dropped.",
+  "outcome": "N3 failed. The failure is published and A0 stays, without being called the winner",
+  "methods": [
+   {
+    "method": "n3",
+    "name": "N3",
+    "status": "evaluated_not_adopted",
+    "description": "N3, evaluated and not adopted. It failed both D-008 limits on the held-out days and stays inactive.",
+    "found": 404,
+    "precision": {
+     "point": 0.36528028933092227,
+     "lower": 0.322253000923361,
+     "upper": 0.405409982378653,
+     "defined_draws": 2000
+    },
+    "recall": {
+     "point": 0.10567617054669108,
+     "lower": 0.09386329315164531,
+     "upper": 0.1174066278610293,
+     "defined_draws": 2000
+    },
+    "false_positives_per_1000": {
+     "point": 6.224507891470119,
+     "lower": 5.835887761126801,
+     "upper": 6.63865044575455,
+     "defined_draws": 2000
+    },
+    "meets_precision_limit": false,
+    "meets_false_positive_limit": false,
+    "decides_the_gate": true
+   },
+   {
+    "method": "a0",
+    "name": "A0",
+    "status": "historical_research_baseline",
+    "description": "A0, the historical research baseline. It did not meet the D-008 limits on the held-out days and is not approved for live payments.",
+    "found": 381,
+    "precision": {
+     "point": 0.3444846292947559,
+     "lower": 0.30577938475665745,
+     "upper": 0.38441038004210043,
+     "defined_draws": 2000
+    },
+    "recall": {
+     "point": 0.09965995291655767,
+     "lower": 0.08917754574839573,
+     "upper": 0.11006573150825025,
+     "defined_draws": 2000
+    },
+    "false_positives_per_1000": {
+     "point": 6.428444759709168,
+     "lower": 6.0322621525966404,
+     "upper": 6.804711216871732,
+     "defined_draws": 2000
+    },
+    "meets_precision_limit": false,
+    "meets_false_positive_limit": false,
+    "decides_the_gate": false
+   },
+   {
+    "method": "amount_rule",
+    "name": "Amount rule",
+    "status": "comparison_rule",
+    "description": "The historical amount rule, a fixed comparison. It is not a trained model.",
+    "found": 45,
+    "precision": {
+     "point": 0.0406871609403255,
+     "lower": 0.02818053951493153,
+     "upper": 0.053124750947011266,
+     "defined_draws": 2000
+    },
+    "recall": {
+     "point": 0.01177086058069579,
+     "lower": 0.0082029756988101,
+     "upper": 0.015475126509899424,
+     "defined_draws": 2000
+    },
+    "false_positives_per_1000": {
+     "point": 9.407696400070934,
+     "lower": 9.280515676099968,
+     "upper": 9.529769038430956,
+     "defined_draws": 2000
+    },
+    "meets_precision_limit": false,
+    "meets_false_positive_limit": false,
+    "decides_the_gate": false
+   }
+  ],
+  "paired_differences": [
+   {
+    "pair": "n3_minus_a0",
+    "precision": {
+     "point": 0.020795660036166397,
+     "lower": -0.017416014995383373,
+     "upper": 0.05811029262869128,
+     "defined_draws": 2000
+    },
+    "recall": {
+     "point": 0.006016217630133408,
+     "lower": -0.005006875949713001,
+     "upper": 0.016850697790886923,
+     "defined_draws": 2000
+    },
+    "false_positives_per_1000": {
+     "point": -0.20393686823904922,
+     "lower": -0.5706818411960047,
+     "upper": 0.17069523457530617,
+     "defined_draws": 2000
+    }
+   },
+   {
+    "pair": "n3_minus_amount_rule",
+    "precision": {
+     "point": 0.3245931283905968,
+     "lower": 0.28095305613240906,
+     "upper": 0.36669542709232095,
+     "defined_draws": 2000
+    },
+    "recall": {
+     "point": 0.09390530996599529,
+     "lower": 0.0820299472850473,
+     "upper": 0.10564295870200904,
+     "defined_draws": 2000
+    },
+    "false_positives_per_1000": {
+     "point": -3.183188508600815,
+     "lower": -3.599293290635695,
+     "upper": -2.749183410774478,
+     "defined_draws": 2000
+    }
+   }
+  ]
+ },
+ "development": {
+  "label": "Development results. These days helped choose the models. Never a final-test result, and never mixed with the held-out figures.",
+  "result_kind": "development",
+  "first_day": 102,
+  "last_day": 140,
+  "payments": 115790,
+  "fraud_rate": 0.0393039122549443,
+  "budgets": [
+   {
+    "budget": "0.005",
+    "reviews": 562,
+    "methods": [
+     {
+      "method": "a0",
+      "name": "A0",
+      "status": "historical_research_baseline",
+      "found": 290,
+      "precision": {
+       "point": 0.5160142348754448,
+       "lower": 0.4552021621695922,
+       "upper": 0.5773542175433963,
+       "defined_draws": 2000
+      },
+      "recall": {
+       "point": 0.06372225884421007,
+       "lower": 0.05604275161312081,
+       "upper": 0.07180645687167034,
+       "defined_draws": 2000
+      },
+      "false_positives_per_1000": {
+       "point": 2.3490802314534935,
+       "lower": 2.052547254675499,
+       "upper": 2.645756398871477,
+       "defined_draws": 2000
+      }
+     },
+     {
+      "method": "n3",
+      "name": "N3",
+      "status": "evaluated_not_adopted",
+      "found": 345,
+      "precision": {
+       "point": 0.6138790035587188,
+       "lower": 0.5589272376349486,
+       "upper": 0.6702823401334784,
+       "defined_draws": 2000
+      },
+      "recall": {
+       "point": 0.07580751483190508,
+       "lower": 0.06829742157761662,
+       "upper": 0.0836619889312959,
+       "defined_draws": 2000
+      },
+      "false_positives_per_1000": {
+       "point": 1.8740823905345885,
+       "lower": 1.6046849457180639,
+       "upper": 2.1369122021919016,
+       "defined_draws": 2000
+      }
+     },
+     {
+      "method": "amount_rule",
+      "name": "Amount rule",
+      "status": "comparison_rule",
+      "found": 33,
+      "precision": {
+       "point": 0.05871886120996441,
+       "lower": 0.03949730700179533,
+       "upper": 0.07851092054363079,
+       "defined_draws": 2000
+      },
+      "recall": {
+       "point": 0.007251153592617007,
+       "lower": 0.004931386230417524,
+       "upper": 0.009725779598308665,
+       "defined_draws": 2000
+      },
+      "false_positives_per_1000": {
+       "point": 4.5686155972018305,
+       "lower": 4.465475929950032,
+       "upper": 4.6699088837483975,
+       "defined_draws": 2000
+      }
+     }
+    ]
+   },
+   {
+    "budget": "0.01",
+    "reviews": 1143,
+    "methods": [
+     {
+      "method": "a0",
+      "name": "A0",
+      "status": "historical_research_baseline",
+      "found": 542,
+      "precision": {
+       "point": 0.4741907261592301,
+       "lower": 0.42650408528001765,
+       "upper": 0.5217035185867287,
+       "defined_draws": 2000
+      },
+      "recall": {
+       "point": 0.11909470446055812,
+       "lower": 0.10651294284170777,
+       "upper": 0.1322241234783876,
+       "defined_draws": 2000
+      },
+      "false_positives_per_1000": {
+       "point": 5.1904309525865795,
+       "lower": 4.723289971922043,
+       "upper": 5.658219567169283,
+       "defined_draws": 2000
+      }
+     },
+     {
+      "method": "n3",
+      "name": "N3",
+      "status": "evaluated_not_adopted",
+      "found": 599,
+      "precision": {
+       "point": 0.5240594925634295,
+       "lower": 0.4744342521324791,
+       "upper": 0.5736549523816458,
+       "defined_draws": 2000
+      },
+      "recall": {
+       "point": 0.13161942430235113,
+       "lower": 0.11947253786316855,
+       "upper": 0.14415452977291102,
+       "defined_draws": 2000
+      },
+      "false_positives_per_1000": {
+       "point": 4.698160462906987,
+       "lower": 4.210219303253423,
+       "upper": 5.190108053019172,
+       "defined_draws": 2000
+      }
+     },
+     {
+      "method": "amount_rule",
+      "name": "Amount rule",
+      "status": "comparison_rule",
+      "found": 65,
+      "precision": {
+       "point": 0.0568678915135608,
+       "lower": 0.04425253977381637,
+       "upper": 0.0703741762774169,
+       "defined_draws": 2000
+      },
+      "recall": {
+       "point": 0.014282575258185014,
+       "lower": 0.011160852079000982,
+       "upper": 0.01772643164451057,
+       "defined_draws": 2000
+      },
+      "false_positives_per_1000": {
+       "point": 9.309957682010536,
+       "lower": 9.172150260282278,
+       "upper": 9.43962132230953,
+       "defined_draws": 2000
+      }
+     }
+    ]
+   },
+   {
+    "budget": "0.02",
+    "reviews": 2299,
+    "methods": [
+     {
+      "method": "a0",
+      "name": "A0",
+      "status": "historical_research_baseline",
+      "found": 869,
+      "precision": {
+       "point": 0.37799043062200954,
+       "lower": 0.34302149290459377,
+       "upper": 0.41338558249564783,
+       "defined_draws": 2000
+      },
+      "recall": {
+       "point": 0.19094704460558118,
+       "lower": 0.17454339122328608,
+       "upper": 0.20890055938079355,
+       "defined_draws": 2000
+      },
+      "false_positives_per_1000": {
+       "point": 12.349943863891529,
+       "lower": 11.643200768359874,
+       "upper": 13.042901721997389,
+       "defined_draws": 2000
+      }
+     },
+     {
+      "method": "n3",
+      "name": "N3",
+      "status": "evaluated_not_adopted",
+      "found": 966,
+      "precision": {
+       "point": 0.4201826881252719,
+       "lower": 0.37830935348594275,
+       "upper": 0.46330121170150007,
+       "defined_draws": 2000
+      },
+      "recall": {
+       "point": 0.2122610415293342,
+       "lower": 0.1942472180092364,
+       "upper": 0.22986521954052805,
+       "defined_draws": 2000
+      },
+      "false_positives_per_1000": {
+       "point": 11.512220398998187,
+       "lower": 10.659276365184754,
+       "upper": 12.34234442720143,
+       "defined_draws": 2000
+      }
+     },
+     {
+      "method": "amount_rule",
+      "name": "Amount rule",
+      "status": "comparison_rule",
+      "found": 118,
+      "precision": {
+       "point": 0.05132666376685516,
+       "lower": 0.04166621940747101,
+       "upper": 0.06136873311497358,
+       "defined_draws": 2000
+      },
+      "recall": {
+       "point": 0.025928367391782024,
+       "lower": 0.02128563296885202,
+       "upper": 0.0307917153044521,
+       "defined_draws": 2000
+      },
+      "false_positives_per_1000": {
+       "point": 18.835823473529665,
+       "lower": 18.63146548350834,
+       "upper": 19.028956238121225,
+       "defined_draws": 2000
+      }
+     }
+    ]
+   },
+   {
+    "budget": "0.05",
+    "reviews": 5773,
+    "methods": [
+     {
+      "method": "a0",
+      "name": "A0",
+      "status": "historical_research_baseline",
+      "found": 1558,
+      "precision": {
+       "point": 0.2698770136843929,
+       "lower": 0.24544249510361174,
+       "upper": 0.2952525333826285,
+       "defined_draws": 2000
+      },
+      "recall": {
+       "point": 0.34234234234234234,
+       "lower": 0.31630583563521214,
+       "upper": 0.37034712076941806,
+       "defined_draws": 2000
+      },
+      "false_positives_per_1000": {
+       "point": 36.40210726314881,
+       "lower": 35.14182665966953,
+       "upper": 37.62403193016632,
+       "defined_draws": 2000
+      }
+     },
+     {
+      "method": "n3",
+      "name": "N3",
+      "status": "evaluated_not_adopted",
+      "found": 1632,
+      "precision": {
+       "point": 0.28269530573358737,
+       "lower": 0.2566761985910149,
+       "upper": 0.311030428769018,
+       "defined_draws": 2000
+      },
+      "recall": {
+       "point": 0.35860250494396834,
+       "lower": 0.332893324273213,
+       "upper": 0.3841902023528177,
+       "defined_draws": 2000
+      },
+      "false_positives_per_1000": {
+       "point": 35.76301925900337,
+       "lower": 34.3545711633834,
+       "upper": 37.051462369248085,
+       "defined_draws": 2000
+      }
+     },
+     {
+      "method": "amount_rule",
+      "name": "Amount rule",
+      "status": "comparison_rule",
+      "found": 329,
+      "precision": {
+       "point": 0.056989433570067555,
+       "lower": 0.049126362404321514,
+       "upper": 0.06530936386981248,
+       "defined_draws": 2000
+      },
+      "recall": {
+       "point": 0.07229180399912107,
+       "lower": 0.06411056809096204,
+       "upper": 0.080849771010332,
+       "defined_draws": 2000
+      },
+      "false_positives_per_1000": {
+       "point": 47.01614992659124,
+       "lower": 46.59815636544414,
+       "upper": 47.40754528989956,
+       "defined_draws": 2000
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "bridge": {
+  "label": "Bridge test of the merchant behaviour rules on development days. Development evidence only.",
+  "result_kind": "development_bridge_test",
+  "rules_version": "behaviour-rules-v1",
+  "sentence": "The testable part of our rules was measured on real labels. The rest was not.",
+  "limits": "Development evidence only, never a final-test result. Historical proxy results do not establish real merchant effectiveness.",
+  "success_wording": "The testable rules show signal if, at the 1% budget, the lower end of their precision interval is above the fraud rate of these days.",
+  "shows_signal": true,
+  "tested_rules": [
+   {
+    "rule": "BR-2",
+    "stand_in": "payments of the same card1 group within 24 hours"
+   },
+   {
+    "rule": "BR-3",
+    "stand_in": "amount against the card1 group's earlier payments"
+   },
+   {
+    "rule": "BR-5",
+    "stand_in": "a new addr1 or payer email domain for the card1 group, a weak stand-in for a country change"
+   }
+  ],
+  "untestable_rules": [
+   {
+    "rule": "BR-1",
+    "reason": "no failed attempts in the historical data"
+   },
+   {
+    "rule": "BR-4",
+    "reason": "no dispute history apart from the labels themselves"
+   },
+   {
+    "rule": "BR-6",
+    "reason": "no order totals in the historical data"
+   }
+  ],
+  "budgets": [
+   {
+    "budget": "0.005",
+    "reviews": 562,
+    "rules_found": 36,
+    "amount_rule_found": 33,
+    "a0_found": 290,
+    "n3_found": 345,
+    "found_by_chance": 22.09,
+    "rules_precision": {
+     "point": 0.06405693950177936,
+     "lower": 0.037095964292356336,
+     "upper": 0.0925589836660617,
+     "defined_draws": 2000
+    }
+   },
+   {
+    "budget": "0.01",
+    "reviews": 1143,
+    "rules_found": 69,
+    "amount_rule_found": 65,
+    "a0_found": 542,
+    "n3_found": 599,
+    "found_by_chance": 44.92,
+    "rules_precision": {
+     "point": 0.06036745406824147,
+     "lower": 0.041237113402061855,
+     "upper": 0.08160140732775616,
+     "defined_draws": 2000
+    }
+   },
+   {
+    "budget": "0.02",
+    "reviews": 2299,
+    "rules_found": 162,
+    "amount_rule_found": 118,
+    "a0_found": 869,
+    "n3_found": 966,
+    "found_by_chance": 90.36,
+    "rules_precision": {
+     "point": 0.0704654197477164,
+     "lower": 0.05574551138050813,
+     "upper": 0.0857284810312378,
+     "defined_draws": 2000
+    }
+   },
+   {
+    "budget": "0.05",
+    "reviews": 5773,
+    "rules_found": 385,
+    "amount_rule_found": 329,
+    "a0_found": 1558,
+    "n3_found": 1632,
+    "found_by_chance": 226.9,
+    "rules_precision": {
+     "point": 0.06668976268837692,
+     "lower": 0.05605510753798786,
+     "upper": 0.07840782080033584,
+     "defined_draws": 2000
+    }
+   }
+  ]
+ },
+ "model_limits": {
+  "statements": [
+   "A0 is the historical research baseline. It is not approved for live payments.",
+   "A0 and N3 score only the historical dataset they were made for. They never score merchant, synthetic or Test Mode payments.",
+   "Neither model met the D-008 limits on the held-out days. A0 stays because the candidate failed, not because it passed.",
+   "Every N3 minus A0 interval on the held-out days includes zero. The test does not show N3 better than A0.",
+   "Development figures helped choose the models and are higher than the held-out figures. They are never mixed with them.",
+   "The intervals describe variation within the historical period. They are not production uncertainty and say nothing about real merchants.",
+   "Not money saved: a found fraud label does not prove that a review would have prevented a loss.",
+   "Not Razorpay data: the labels come from a public, anonymised dataset.",
+   "Not probabilities: scores only rank payments."
+  ],
+  "a0_held_out_against_limits": {
+   "precision_lower_end": 0.30577938475665745,
+   "precision_lower_end_at_least": 0.4,
+   "meets_precision_limit": false,
+   "false_positives_per_1000_upper_end": 6.804711216871732,
+   "false_positives_per_1000_upper_end_at_most": 6.0,
+   "meets_false_positive_limit": false
+  }
+ },
+ "source_files": [
+  {
+   "path": "docs/results/final-test/final_result.json",
+   "sha256": "8067976acc64a6cfab76e64f082bbe93e5ef9f6351fedb7be3abd8224f1a934a"
+  },
+  {
+   "path": "docs/results/final-test/final_frozen.json",
+   "sha256": "80ddd0618b22f3b1584cb33158fc160b5a73d2a3cf2afc15c9cfb5df3086608a"
+  },
+  {
+   "path": "docs/results/bridge-test/bridge_result.json",
+   "sha256": "618c2afef798e1a45affc83f16a4a2b42ba3989eca6508e9d8f86daa916a5b27"
+  }
+ ]
+}

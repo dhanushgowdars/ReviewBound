@@ -1,0 +1,172 @@
+{
+  "a0": {
+    "scores": "4f601332e2a68c024177ca064c0a5f19f58d1f1040189f35d422df9a22d10822"
+  },
+  "artifacts": {
+    "fit-1/encoder.json": "d4d10855b756e84e4d16114fc77fb3c41cdd8bc11b07072f876eda99ffed53a2",
+    "fit-1/meta.json": "f5a3634ce82ba9cab5221134e41bf946295270e89e3e9cfe362802d589f7bb68",
+    "fit-1/model.txt": "fdfd59994809679aba41e87d6b249b9b2aa117027ec7914782957e192ce9ce53",
+    "fit-2/encoder.json": "d4d10855b756e84e4d16114fc77fb3c41cdd8bc11b07072f876eda99ffed53a2",
+    "fit-2/meta.json": "5b3861e84922536f7d845725d82cc7c3efc2729b8627ad9001218bcc089e8a4b",
+    "fit-2/model.txt": "fdfd59994809679aba41e87d6b249b9b2aa117027ec7914782957e192ce9ce53",
+    "payments/manifest.json": "049ef49f084b1b1585aa6dc4de6c413a79f2d203eaa8e6f99b9c8cb17edfff12",
+    "payments/payments.csv": "4f461f4420f81a56684e6b91cc4ce9d99b5cb8be7d9a4a62827c16af4a7d2e6f",
+    "score-a0-1/meta.json": "761cd1a00eb0b3054ca7844ad93e92dfa1d2a9d2cf73f3f8532a41065cae54ff",
+    "score-a0-1/scores.f8": "7d4dff598861bdc644e6c59ef83f6915486bb0b318bf1a87e8e5640dbabcbf2a",
+    "score-n3-1/meta.json": "e28b089da45edc684c53ba51b2160265475a1831601ad38d9f59227d00c9938a",
+    "score-n3-1/raw.f8": "e642f243fb19a5c02aef75d16f3105060ab0f6cc2fa8c8343d66c283aa36b1a1",
+    "score-n3-1/reasons.f8": "0289bc8f072cf458cab82f2f42d9b7d3937e42552f0a9e9dd802d43d285a0c17",
+    "score-n3-1/scores.f8": "0646389179b993b707c16d054a2f8b0f424139904ecf9135f4b14fdd956069c2",
+    "score-n3-2/meta.json": "fbf912b380b7422328a02a2fa7a6f8d77937931d163ac10b9b82ee346df05e16",
+    "score-n3-2/raw.f8": "e642f243fb19a5c02aef75d16f3105060ab0f6cc2fa8c8343d66c283aa36b1a1",
+    "score-n3-2/reasons.f8": "0289bc8f072cf458cab82f2f42d9b7d3937e42552f0a9e9dd802d43d285a0c17",
+    "score-n3-2/scores.f8": "0646389179b993b707c16d054a2f8b0f424139904ecf9135f4b14fdd956069c2"
+  },
+  "checks": {
+    "P1_same_code_and_packages": true,
+    "P2_fits_identical": true,
+    "P3_scores_identical": true,
+    "P4_released_model_reproduced": true,
+    "P5_same_days_payments_and_reviews": true,
+    "P6_reasons_add_up": true,
+    "P7_time_and_memory": true
+  },
+  "identity": {
+    "code_sha256": {
+      "core/demo_scorer.py": "219b37b28a460354d19e50c499049b033c649900a108143086c4107d23a7a22e",
+      "core/explanations.py": "d62964b9ad9bde2f742d4a079089ad62e0c0ed904cbfa36d505febe08f5f0e81",
+      "core/features.py": "a0b3f45c0d457dfe0c32ace3e49180e7a885c73f55a7abe81feee733be0b4a08",
+      "core/review_policy.py": "7d97ca89e5c34a1a1e2f5bea80b59932c1f14e8a1ddc5fb147d77fa4e33855fa",
+      "core/rules.py": "38e85ea09bb601377c7062a42f8dff786c5d04ac97b2fa264d03653a3d3053b2",
+      "experiments/__init__.py": "322008dcc45cf3512b4641c47cfe452178f779fcf483a4f009b173481af46b6a",
+      "experiments/__main__.py": "ddf3cf7da1e2cda435a9d4086f27df6261eb4fc09d999eecb2837b794176ffa7",
+      "experiments/diagnostics.py": "9be99a39df6fba0c5e95ff5d407b18567f4c55e6d8abf83074bf58bdff6a62f2",
+      "experiments/encoding.py": "71328a16856c0da558d799fd52e7185e010a378423f2010639ccc25ae9bd9fbe",
+      "experiments/features.py": "1e46dc7dec1717bfd292e47014cf2f403be8ca253e80a308ae915908a4bb4972",
+      "experiments/m3b.py": "cbe2575f9f8f58443e905d1b8ce77205c5639576680916b4d4f868d8ba223431",
+      "experiments/m3b2.py": "46e654a0e20db59337f1639fcf05f2108b4d97ab68742db6878c3239ee2ec67d",
+      "experiments/m3c1.py": "9cbe2113e865800706b9e2e2725a29ef2bfaf228626e43a948099fce35a68f45",
+      "experiments/m4b.py": "1dcf26ab0b621a0c8d322417089ba0e14752f489b2a93169edc5c744d16e7e5c",
+      "experiments/measure.py": "793da2adebcf854255b03a827edacab348a2106d37dcf536be1fad037dee1106",
+      "experiments/plan.py": "c5b724df30b35726bd5de9ad608b41d99e7769ec1ec4d1bbcb0a55dd451ad44d",
+      "experiments/rehearsal.py": "7f806ad66020ae3cb92ec2446208ead19a52473addf185217bceb08df2ee1725",
+      "experiments/runner.py": "0b8567c9c9f78e41664040226267e2279ac84565b9417b92bc0cede919992295",
+      "experiments/scoring.py": "75943c96005938ce0d6725afa919b1c1f94c7f1b82ddc56e12d19981e6bd1813",
+      "experiments/source.py": "6e1a7223a5355932d515db4bafa1c01d9009ce27afb138d329305564df04b4cb",
+      "experiments/supervisor.py": "57a0c3b0b9776e3a0896914d82ad0745f662735ce45587b64da452c351aa1d8b",
+      "experiments/table.py": "64ac1a43cbe7cd79ac511181bdc707bd7483bcf4df85e378eb68e5662cfefe7a",
+      "experiments/trainers.py": "9a26b0145049ac835cca0860d6a3d48ff6a033ba2f624b48d927defe2af33b3c",
+      "pipeline/bootstrap.py": "9b48b5fa71f334e3a106894791b313c9f659c5b14cbdfcda944b8c279691fbae",
+      "pipeline/build_policy_lab.py": "1ee1c2b4afd6162d606410b8173be8abd6d10b3674bb272a2ac7a334405baa47",
+      "pipeline/cohort.py": "e41c6ec541ea7176a67ed04234288491fc8e148e9c2700d2137fc678de8298a1",
+      "pipeline/demo_fixture.py": "441974772880f2dbafdf5f2a2643127725a73db9f86e66dfc48cb9be3fa79321",
+      "pipeline/evaluate_lightgbm.py": "c497c3d129f1a943c7e0c944c7c9f8d853281c6a2a2b80c02106f5369129d898",
+      "pipeline/evaluate_stability.py": "dd6ea564f73246a110a7abbd0a8d93b5ecf5116ed248066f7f45c92f36513f95",
+      "pipeline/evaluate_tree.py": "741f989e47670d1c3a0758ac82422e7a9e9419c33ef8e4a39c201952ea8e9802",
+      "pipeline/evaluate_validation.py": "cb1d4c6821dfac34036a4b5116f3d71a796df9548efcac38aa016b11e06ce4de",
+      "pipeline/metrics.py": "adb2720e189b6bf58c91a2dd94469bdf36d463418d69abaa8574f56d5fb26ec0",
+      "pipeline/prepare_demo.py": "b85ad3893b3e405f3079a8055bb01a4a3e43b519f4bb80b8ea88009454a44dbb",
+      "pipeline/prepare_replay.py": "361c2f31f1eff89048dbe43552a57449752607dd02cae037074bddb669090176",
+      "pipeline/preprocess.py": "98a22b5b0449c7354c4003e6f427ce621707e5e2396653527c3c2e0cee7c0387",
+      "pipeline/reconcile_test_mode_events.py": "635ace22214c1d4f03245d0c535cdcaca7f3e8b801133e2f0a09c146c3f4ffbd",
+      "pipeline/select_policy.py": "7b1a298d0c77cd9c2aefce0f099fa6a6a2ada9401dfc5ccd96d4c2eb752a5148",
+      "pipeline/split.py": "f8353931779f0abd876afb2bd38aab6ef2756fff4c4fe042c35972c1732ddf5b",
+      "pipeline/train_baseline.py": "3060bb29fc4e4c1f7db9990f8e8803aae5ef067c023a14171798f1ade7eb2dc2",
+      "pipeline/train_lightgbm.py": "197f66a38a7705ebb82fdc70214c778d666fa97395516a39fc54d5c1f522882f"
+    },
+    "protocol_sha256": "da68c5d4598e4e40ad6340d805d999a365caf1f16d74c00b224504e21794d6c3",
+    "setup_sha256": "56489a0878386536395e92fbc3388ba2cc8d809a9945b02c5b1556bf0fe07b13",
+    "software": {
+      "joblib": "1.6.0",
+      "lightgbm": "4.6.0",
+      "numpy": "2.5.5",
+      "python": "3.14.7",
+      "scikit-learn": "1.9.1",
+      "scipy": "1.18.1"
+    }
+  },
+  "n3": {
+    "encoder": "550d0c63701b374298670aab272e26e95b71a600acc690fa71172174239bfa7f",
+    "inputs": [
+      "TransactionAmt",
+      "card1_prior_count",
+      "card1_prior_mean_amount",
+      "proxy_prior_count",
+      "proxy_prior_mean_amount",
+      "ProductCD",
+      "card2",
+      "card3",
+      "card4",
+      "card5",
+      "card6",
+      "addr1",
+      "addr2",
+      "P_emaildomain",
+      "R_emaildomain",
+      "k_count_1h",
+      "k_count_24h",
+      "k_count_7d",
+      "p_count_1h",
+      "p_count_24h",
+      "p_count_7d",
+      "k_amount_sum_24h",
+      "k_amount_sum_7d",
+      "k_seconds_since_last",
+      "p_seconds_since_last",
+      "k_amount_ratio",
+      "k_amount_distance",
+      "k_same_amount_24h",
+      "k_same_amount_7d",
+      "amount_decimal_part",
+      "k_new_payer_domain",
+      "cards_new_region",
+      "k_new_product",
+      "k_speed_up",
+      "k_payer_domains_7d",
+      "cards_regions_7d",
+      "same_charge_cards_24h",
+      "relative_hour"
+    ],
+    "largest_explanation_error": 3.5083047578154947e-14,
+    "scores": "008a3a8f81074aeefd018687d6fa0c7b7034ee07fca0732399a897d66b54e370"
+  },
+  "passed": true,
+  "peak_bytes": {
+    "fit-1": 656084992,
+    "fit-2": 656297984,
+    "score-a0-1": 1281241088,
+    "score-n3-1": 1281187840,
+    "score-n3-2": 1280909312
+  },
+  "review_lists": {
+    "a0": {
+      "0.005": "16cc3aa55beede7995671762c9abea9ccacc0e5f7d127ea266e7fe6e2f1184bc",
+      "0.01": "436083f27b684e131e5f836c4581a747dc88df53b47488f23507c91587427785",
+      "0.02": "1dca251c2ea3ae0497095fca9dc4cefd5422e65190e50cdf111d5048bb448608",
+      "0.05": "569e918399e5597505a2924db9c2c5285db754904bc66fa6c16f04a0f95da99c"
+    },
+    "n3": {
+      "0.005": "6b351f3d95f999688bbb6af70d34008bdf554387f3b8e00f180b737f18ecdaa9",
+      "0.01": "eebd161ab1f0b9a129027e5b853a5c28d90311cc17dc940b3507641438cf678a",
+      "0.02": "02466c4b5b476e7611f03b5018e6420f93adeb0816744135265e706466431130",
+      "0.05": "c1cddfbd1c064eaf0fd441ec536c980ddae3efd2dd26c9e6ddd025f78bcc2f51"
+    }
+  },
+  "seconds": {
+    "fit-1": {
+      "all": 54.02123140000003,
+      "fit": 13.943033300000025
+    },
+    "fit-2": {
+      "all": 45.99081859999933,
+      "fit": 9.860433399999238
+    },
+    "score-a0-1": 3.1134574999996403,
+    "score-n3-1": 2.891936399999395,
+    "score-n3-2": 2.923793099998875
+  },
+  "training": {
+    "labels.csv": "510c94b41de2a6c61621c1ff3b8a552fb435b14360ca7914bf86c2ea848aa2ed",
+    "payments.csv": "2fd39bafdc079c042ca4843c7c9e365bcf08c6e72a344e682017b7a7666c85eb"
+  }
+}

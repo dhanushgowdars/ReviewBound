@@ -10,7 +10,7 @@ export default defineConfig({
   use: {
     baseURL: process.env.REVIEWBOUND_WEB_URL ?? "http://127.0.0.1:4173",
     browserName: "chromium",
-    channel: "msedge",
+    channel: process.env.REVIEWBOUND_BROWSER_CHANNEL ?? "msedge",
     headless: true,
     screenshot: "off",
     trace: "off",

@@ -1,23 +1,1031 @@
 # Progress
 
+## Active work
+
+One row per open branch. Fill it in when a step starts, and close it when the step is merged. Rules: workflow.
+
+| Step | Owner | Branch | Start commit | Shared files held | State |
+|---|---|---|---|---|---|
+| Step 8, public snapshot | Local Claude Code, for the owner | `local/s13-public-snapshot` | `08ea01b` | `README.md`, `docs/`, `LICENSE`, `scripts/public_snapshot.py`, `scripts/check_docs.py` | Prepared. Waits for the release approval |
+
+**Demo API freeze, recorded 27 December 2026 at the owner's request:** [DEMO_API.md](DEMO_API.md) as merged in pull request 22 (`97fbc3c`) is the frozen demo contract for step 1's screens. A change needs its own small pull request that names the affected screens (release plan 11.4).
+
+**Reserved migration numbers:** 0007 used by stage 3, merged at `d4d0aaa`. 0008 used by stage 5, merged in pull request 11. 0009 used by the stage 5 case file, merged in pull request 14. 0010 used by stage 7 refunds. 0011 used by stage 8 reviewer accounts. The next one is 0012. Planned in release plan 11.9: 0012 the reviewer on a cut-off change (package 1), 0013 payment evidence (package 2), 0014 refund sending (package 3), 0015 case briefs (package 4). **D-028:** those four plans are deferred with their packages. The next number is still 0012.
+
+## Step 8: MIT licence and the public snapshot — `local/s13-public-snapshot`, 30 December 2026
+
+- **Merged:** pull request 44 at `08ea01b`. CI passed on its last commit `02b4524` (run 52795946152: backend, frontend, demo browser).
+- **Decided (D-031):** the MIT licence, an audited snapshot for the public repository, no hosting, and no Test Mode preview.
+- **Added:** `LICENSE`, `THIRD_PARTY_NOTICES.md`, and `scripts/public_snapshot.py`, which builds the public copy as one local commit on the public `main` and never pushes. The older documents now say that commit codes after 3 December 2026 belong to the private repository.
+- **Not done:** no public push, no hosting, no submission, no training, no product code change.
+- **Open:** the owner's release approval, the video, the form, and an outside copy of the private files.
+
+## Step 8: release candidate, prepared and not published — `local/s13-release`, 30 December 2026
+
+- **Merged first:** pull requests 40 to 43, in order: part 5.3 `3077d97`, part 5.4 `f27f46a`, part 5.5 `197ed97`, step 6 `a3b66e5`. CI on `a3b66e5` (run 52771328769): 954 backend tests in 86 modules, 0 failures, 27 named skips (23 private, 4 platform). 115 website tests. 91 browser tests with prepared answers and 19 on the real demo.
+- **Accepted (D-030):** the owner accepted the frontend and step 6. The scope is frozen. Step 7, the new Test Mode preview, is deferred and not deleted. The existing Test Mode code stays.
+- **Findings closed:** 21 of the 22 owner findings. **B2 stays open in one part:** a finished debrief on real historical data is 4,145 px high on a desktop and 7,986 px on a phone. The agreed limits were 3,000 and 6,000.
+- **New documents:** README, [ML research summary](ML_RESEARCH_SUMMARY.md), [architecture](ARCHITECTURE.md), [engineering journey and evidence index](ENGINEERING_JOURNEY.md), [Track 02 coverage](TRACK_02_COVERAGE.md), public release plan, and eight screenshots of the synthetic demo and published totals. Outdated lines in older documents were corrected or marked. Local folder names were shortened in four documents. No result, limit or frozen record changed.
+- **Clean copy test:** a fresh clone of `a3b66e5` with no private file, a new environment and an empty PostgreSQL 18. `scripts/local_app.py demo` started, and `demo_entry` (10) and `demo_journey` (9) passed in a browser. Merchant, historical, Test Mode and documentation routes answered 404. Docker was not used in this copy.
+- **Safety check:** no secret, dataset row, model or database file in the files or the Git history. The one match for a Test Mode key is an invented test value.
+- **Independent check:** two read-only reviews compared the documents with the committed records and the code. The headline figures matched. About 25 problems of wording, links, commands and click order were corrected.
+- **Kept out of Git:** the demo script and the draft texts for the form and portfolio, because `main` may become public.
+- **Not done:** no public push, no hosting, no submission, no video. No application code changed.
+- **Open:** the licence, Git history, hosting, the video, the form text, an outside copy of the private files, and the release approval. The list.
+- **Next:** the owner's decisions. Nothing goes further without the separate release approval.
+
+## Step 6: both journeys and the final frontend check — `duet/s6-acceptance`, 29 December 2026
+
+- **Result:** the public synthetic journey and the real historical journey pass, point by point: [record](results/journeys/2026-12-29-journeys.md). Every one of the 91 features and 56 routes has a checked answer ([coverage, section 8](FRONTEND_COVERAGE.md#8-final-check-29-december-2026)).
+- **Real historical run:** `browser_acceptance.py` passed all four stages on the owner's data, from the working copy and from a clean clone. 6,267 payments, 62 selected, 42 labelled frauds found, 20 unnecessary, 160 missed. `capture_screens.mjs` ran for the first time: four sizes, no page error.
+- **What real rows showed, fixed:** a button with no visible colour in the private release, a dark number on navy in the debrief, a title too wide at 320 px, and ten rows above the open payment on a phone. The phone list now folds to the open payment.
+- **Independent review** (read-only, a fresh agent on 5.3 to 5.5): 16 points, all fixed. The largest: the break-even bar when some assumptions never pay, a comma rule in the calculator that could change a number, and a debrief title that said "reviewed" for undecided payments.
+- **Synthetic journey, new tests:** nine in `demo_journey`, on the real demo API, now in CI: lost answers, two tabs, an ended session, another browser, a failed queue, blocked routes. They found one fault: an ended session was reported as a lost answer. Fixed.
+- **Loading:** pages load when they are opened, and React has its own file. The first script went from 625 KB to 229 KB, plus 218 KB for React. No file is over 500 KB.
+- **Floating decision button on a phone:** it covered the queue and the section links. It now waits for the case. Its first version could stay visible on a busy page. A test caught that, and it is fixed.
+- **Test evidence, on the production build:** 115 of 115 unit tests; 110 of 110 browser tests (`start_page`, `shell`, `test_mode`, `demo_entry`, `policy_lab`, `debrief`, `research`, `workspace`, `demo_journey`); 6 of 6 historical tests. TypeScript clean.
+- **Accessibility:** 95 views at 1440, 1180, 720 (200% zoom), 390 and 320 px, with loading and error states: 0 findings, no sideways scroll, no text under 11.5 px.
+- **Tests changed, and why:** `decision_reveal` and `missed_cases` name one control exactly and follow the approved debrief title. The calculator test follows the comma fix. No check was removed.
+- **Test Mode:** no saved event from Razorpay is left, so OI-11 cannot be met as written. The screen was checked with two locally signed events. Nothing was sent to Razorpay.
+- **Correction:** commit `c237490` was pushed with one failing new test (the finish with a lost answer). The test expected the wrong thing: the page recovers by itself. Corrected in `2d9f1bf`.
+- **Not changed:** no API route or answer, no migration, no model, no result, no backend file. The final test stayed closed, and N3 scores nothing. The full backend suite was not repeated on the laptop for that reason. CI runs it.
+- **Known limit:** `import-historical` refuses a good copy on a database server that is not on UTC. The documented one is.
+- **Next:** the owner's look at 5.3 to 5.5 and the 22 findings. Then the owner decides on step 7 (optional) and step 8. Neither was started.
+- **Effort:** about 1.0 hours of assistant work. Total so far: 3.8.
+
+## Part 5.5: Research and the methodology — `duet/s5-evidence`, 29 December 2026
+
+- **Task:** the approved Concept D Research page on `GET /evaluations/research-evidence`, and a short visual account of the ML work.
+- **Results, all from the API:** the held-out test with both failed limits, all three methods, every interval and the closed run; N3 against A0, where every interval includes zero; development results, marked and in their own table; the behaviour rules; what the work does not show; the source files with hashes. A test gives the page other numbers and sees them on screen, so no result is written into it.
+- **How the models were built:** six steps: question, time order, inputs, first models, better inputs, final checks. Each has one drawing, short text, details that open, and the names of its records. CatBoost is named as never trained on this data. The reasons for the lower held-out result are marked as not tested.
+- **Facts of finished work are held by the page** (`web/src/methodology.ts`), so no route was added. `methodology.test.tsx` reads the committed records and compares every model, setting, setup, period and input count, and the main figures in the text. It found one wrong digit while it was written.
+- **Not changed:** no API route or answer, no migration, no model, no result. Nothing was trained or opened again.
+- **Test evidence:** TypeScript clean; 106 of 106 unit tests (5 new). Browser with prepared answers: 11 of 11 in `research` (new), 31 of 31 in `shell` and `start_page`. Real API: 10 of 10 in `demo_entry` (1 new).
+- **Accessibility:** 40 views at 5 sizes, every step with all details open, 0 findings, no sideways scroll.
+- **Correction to 5.4:** its first CI run failed. One step in `demo_entry` still looked for the old page title. Only the new test of that file had been run before the push. Fixed on its branch, and the whole file was run.
+- **Open for step 6:** the main script is 625 KB, over the 500 KB notice. Loading pages when they are opened comes there.
+- **Effort:** about 0.2 hours of assistant work. Total so far: 2.8.
+
+## Part 5.4: the Policy Lab — `duet/s5-policy`, 29 December 2026
+
+- **Task:** the approved Concept D Policy Lab: one comparison and one calculator, on the public API.
+- **Comparison:** A0 and the amount rule at 0.5, 1, 2 and 5%, with the same number of reviews. Fraud found, not fraud, recall, precision and false positives per 1,000, each explained in one plain sentence, drawn to scale with its 95% interval, and written out in one table.
+- **Marked as development data:** "This is not final performance", with a link to the held-out test. No table mixes the two.
+- **Calculator:** the five assumptions as low and high numbers, an own fraud share, the break-even as a range, the average for one review, and how it is worked out. The server does the arithmetic. It starts with example numbers and says so. It never uses a share from the research and claims no saving.
+- **Public copy (OI-13):** the page needs only `GET /policies/budget-comparison` and `POST /policies/review-economics`. The first is made from a committed result. The CI browser job runs both without the private file. The old release and cost scenario stay in a closed "Full release" block, which is read only when it is opened, and says plainly when the private file is missing.
+- **Not changed:** no API route or answer, no migration, no model, no result. Nothing private was published.
+- **Test evidence:** TypeScript clean; 101 of 101 unit tests. Browser with prepared answers: 13 of 13 in `policy_lab` (11 new). They read the axis back from the page and compare every drawn point with its value. Browser on the real API: 1 new test in `demo_entry`.
+- **Accessibility:** 10 views at 5 sizes with every part open, 0 findings, no sideways scroll.
+- **Tests changed, and why:** the earlier tests of the release open its block first, and look for its tabs in place of the old page title. "Unnecessary reviews" became "false positives" there (finding P10). No check was removed.
+- **Effort:** about 0.2 hours of assistant work. Total so far: 2.6.
+
+## Part 5.3: the debrief — `duet/s5-debrief`, 29 December 2026
+
+- **Before it:** the owner accepted part 5.2, "subject to its recorded verification limitations", and asked for 5.3, 5.4, 5.5 and step 6 in one cycle, without a stop between them. Pull request 39 was merged after all three CI jobs passed (`2fcbf63`), and `dev-main` follows it.
+- **Task:** the approved Concept D debrief on the real API. The old completion panel, run summary and missed-case pages are gone.
+- **Page:** what was found, unnecessary and missed; the four capacities side by side; the reviewed and the missed payments; every decision with its reason and receipt; the decisions against the outcomes; the check that the saved list and the list worked out again are the same; and what to do next.
+- **Now used from the API for the first time:** both debrief routes.
+- **No invented place:** a single payment is drawn only where the answer gives the place of every problem and the counts agree at all four capacities. A large run is two bars from its totals. A missed payment without a known rank shows none.
+- **Another capacity never changes the review.** The page says so beside each comparison, and marks the row of the finished review.
+- **A finished payment opens again, read-only:** no form and no reveal, on its own page of the queue.
+- **Before the end:** the page shows what is saved so far and asks the server for no outcome.
+- **Not changed:** no API route or answer, no migration, no model, no result. No provider or payment call. The sealed evaluation was not opened, and N3 scores nothing.
+- **Test evidence:** TypeScript clean; 101 of 101 unit tests; production build passed. Browser with prepared answers: 68 of 68 (13 in the new `debrief`, now in CI). Browser on the real demo API with a temporary PostgreSQL 18: 8 of 8 (`demo_entry`).
+- **Historical form on the real API, with invented rows:** `missed_cases` 2 of 2 and `decision_reveal` 3 of 4. The fourth compares the saved hash with the real A0 model, so it can pass only on the owner's data.
+- **Accessibility:** 10 views at 5 sizes, 0 findings, no sideways scroll.
+- **Tests changed, and why:** `MissedCases.test.tsx` and `RunSummary.test.tsx` tested the removed screens. Their cases are in `Debrief.test.tsx`: nothing asked before the end, late answers dropped, a lost completion recovered, another run opened meanwhile, retry, and empty. "Start again" asks with a tick box now, so the tests press that. Headings follow the approved words.
+- **Needs laptop check:** the debrief of the owner's real prepared run (step 6).
+- **Known limit:** the API gives no list of decisions. For a historical run the page reads the queue in pages of 100 until it has found every saved decision.
+- **Review:** the independent review covers 5.3, 5.4 and 5.5 together, before any of them is merged.
+- **Effort:** about 0.4 hours of assistant work. Total so far: 2.4.
+
+## Part 5.2: the investigation workspace — `duet/s5-practice`, 29 December 2026
+
+- **Before it:** the owner accepted part 5.1, "subject to the recorded verification limitations". Pull request 38 is merged (`a9889de`), CI on private `main` passed at that commit, and `dev-main` follows it.
+- **Task:** the approved Concept D workspace on the real API, moved from its prototype and not drawn again. The old case page, queue and decision form are gone.
+- **Three columns:** the queue; the evidence in five parts (Overview, Score analysis, Behaviour, Transaction facts, Audit); and the decision with the sealed outcome, always in view. Both side panels fold and are remembered. On a phone the parts follow each other, and "Go to the decision" stays in reach.
+- **Now used from the API for the first time:** both next-case routes, and the behaviour values, earlier payments, case history and the 12 record checks of the investigation answer.
+- **One set of components, two sources.** The demo speaks of points and of an invented outcome. A historical run says "ranking score", "Scored offline by A0", the version from the saved provenance, "did not meet the acceptance limits", "this masked card group", and "No saved explanation for this run" where there is none.
+- **Kept as it was:** server-side protection of the outcome, permanent decisions, one key and one identical body for each try, the check before a repeat, playback and completion recovery, the two sources apart.
+- **Added safety on the screen:** an unsaved choice and reason wait for the way back (OI-14); a refused save is told apart from a lost answer; a review that ended in another tab is said after the check.
+- **Where it differs from the prototype, on purpose:** the evidence brief, word for word, one press away; the switch for keyboard shortcuts; "Refresh the queue" and "Back to start"; dates in the receipts; "the fixed 1% limit".
+- **Not changed:** no API route or answer, no migration, no model, no result. No provider or payment call. The sealed evaluation was not opened, and N3 scores nothing.
+- **Independent review (read-only, a fresh agent on the whole diff):** no leak of an outcome, no second save, no wrong sum. Ten faults found, all fixed: a page asked for twice could leave the queue loading; places on another page looked undecided; a very small ratio showed as "0×" or "Missing"; a missing card group counted as zero payments; the first automatic opening could override a chosen page; a folded queue hid its error; folding the decision panel lost the focus; a wrong message when only the outcome did not load; a caption named a circle that was not drawn; and a form in circles after the review ended elsewhere (older than this part).
+- **Test evidence:** TypeScript clean; 97 of 97 unit tests; production build passed. Browser with prepared answers: 55 of 55 (21 in the new `workspace`, now in CI, and 34 in `start_page`, `policy_lab`, `test_mode`, `shell`). Browser on the real demo API with a temporary PostgreSQL 18: 8 of 8 (`demo_entry`), at 1440, 390 and 320 px and at 200% zoom. The two new paging tests were seen to fail without their fix.
+- **Historical format on the real API, with invented rows:** `decision_reveal` 3 of 4 and `missed_cases` 2 of 2. The one that fails compares the saved hash with the real A0 model, so it can pass only on the owner's data. Also 16 decisions over two queue pages.
+- **Accessibility:** 32 views at 5 sizes: no contrast, name, order or focus finding, and no sideways scroll. One kind of note is left: on a phone the fixed "Go to the decision" button can lie over a control at the edge of the view until the page is scrolled.
+- **Pictures:** 20 pairs beside the prototype, 11 at desktop size and 9 at phone size, and one recording of the real demo. Kept outside Git in the design studio folder `screens-5.2`.
+- **Tests changed, and why:** names follow the approved words ("Record decision", "Check what is saved", "Review queue"). Before a decision the reveal button is now absent, not only disabled, and the tests ask for that. The missed-cases test opens the folded ending first. No check was removed.
+- **Needs laptop check (OI-07, OI-09 to OI-12, step 6):** everything above on the owner's real prepared run. Docker was not running. `capture_screens.mjs` follows the new names and was not run.
+- **Known limits:** the main script file is about 559 KB (163 KB compressed), and the build warns above 500 KB. A failed read of the saved state asks the person to load it again; it does not retry by itself.
+- **Effort:** about 0.9 hours of assistant work on 29 December 2026 (18:53 to 19:45 IST), including the merge of 38, the review and its corrections. Total so far: 2.0. The owner's review time is not counted.
+- **Accepted** by the owner on 29 December 2026, "subject to its recorded verification limitations", and merged in pull request 39 (`2fcbf63`). The open checks above stay open.
+
+## Part 5.1: the Concept D entry page — `duet/s5-entry`, 29 December 2026
+
+- **Before it:** the owner approved the merges. Pull request 36 merged first (`1640c53`), then 37 (`e625db0`). Every CI job of both was green: backend, frontend, demo-browser. The merged tree of 37 equals the tree CI had tested, and CI on private `main` at `e625db0` passed. `dev-main` follows it.
+- **Task:** the approved refined Concept D as the real start page, moved from its prototype and not drawn again. The old entry screen is gone.
+- **Page:** the hero with the moving stream of 200 payments, intake, ranking and selected cases; the 0.5, 1, 2 and 5% capacity preview; the preview with the score flow, the card history and the lock; how the lock works; what the research achieved beside both failed limits; the way to a prepared historical run; and a footer menu with all five screens.
+- **Real parts:** start, continue, open the debrief of a finished run, preparing, ended session, full, too many starts, five runs used, offline, and try again. The answer shows beside the button that was pressed. The session is read again when the tab comes back to the front, so a second tab stays correct. The keys that stop a double start are unchanged.
+- **Research figures:** all read from `GET /evaluations/research-evidence`. While loading or after an error no figure shows, and the page still says that N3 missed both limits.
+- **Example payments:** the owner's message of 29 December 2026 allows approved examples with labels. `scripts/entry_examples.py` makes them from the demo's own generator and scoring. The file holds no outcome, and a test compares it with the generator. The page says "Example", and "Preview only. Practice stays at 1%."
+- **Where it differs from the prototype, on purpose:** the example label and the 1% line; "labelled fraud cases" (refinement 6); a source label above the research; the historical block; the footer menu; the four top links also on a phone; the padlock sits in the seal again, where the last prototype had lost it.
+- **Register:** [FRONTEND_COVERAGE section 6](FRONTEND_COVERAGE.md#6-open-items-until-the-final-release) now lists the 22 findings and 17 other open items, each with its part and its acceptance.
+- **Historical inference:** the read-only [assessment](research/2026-12-29-historical-inference-feasibility.md) is written. Nothing was run or built.
+- **Not changed:** no API route or answer, no migration, no model, no result. No provider or payment call.
+- **Independent review (read-only, a fresh agent on the whole diff):** no accidental second run, no leak, no typed research figure and no outcome in the example file. Eight faults found and fixed: the footer said "Both are reviewed" while a run was being prepared; a refused start could show nowhere after changing the preview step; a late session read could replace a review just opened; "Change run" had lost its button look; leaving the page could scroll slowly; the footer's Start link did nothing; the preview tabs caught Alt+Left; and one sentence promised more pointing than there is. Six of them now have a browser test.
+- **Test evidence:** TypeScript clean; 90 of 90 unit tests; production build passed. Browser with prepared answers: 34 of 34 (22 in the new `start_page`, now in CI, and 12 in `shell`, `policy_lab`, `test_mode`). Browser on the real demo API with a temporary PostgreSQL 18: 8 of 8 (`demo_entry`), with the real 404 of 1,106 read from the API. `tests.test_entry_examples`: 3 of 3. 42 views in 10 states and 8 sizes: 0 axe findings, no sideways scroll at 1440, 768, 390 and 320 px. Smallest text 12 px. The opening motion was compared with the prototype at four moments. Pictures: 12 pairs side by side, kept outside Git in the design studio folder `screens-5.1`.
+- **Tests changed, and why:** the button is now "Start reviewing", "Continue reviewing" or "Open your debrief", in the approved words, and it is in three places, so the tests name the one in the first section. The entry has a labelled historical section, so the "no fraud, no historical" wording check covers its three demo sections and still covers every other demo screen whole. The Policy Lab link is looked for in the main menu. The reduced-motion test of the menu marker starts on the Review screen, because the entry has no side menu. No check was removed.
+- **Needs laptop check:** opening a real prepared historical run from this page. Docker was not running, so only the refusal of a missing run was seen in a browser. The items of 5.0 are still open too: the historical journey and the saved Test Mode events (OI-10 to OI-12).
+- **Known limit:** after a refused start for "too many", the page says to wait a minute and does not count down.
+- **Effort:** about 0.5 hours of assistant work on 29 December 2026 (18:01 to 18:32 IST), including the merges, the register and the inference assessment. The owner's review time is not counted.
+- **Accepted** by the owner on 29 December 2026 and merged in pull request 38 (`a9889de`). The open checks above stay open.
+
+## Part 5.0: the shell and the design system — `duet/s5-shell`, 29 December 2026
+
+- **Task:** the shell, the addresses, the design tokens, the shared parts and the data labels of the accepted design (D-029), with every existing screen still working. Part 5.1 waits for the owner's review.
+- **Addresses:** `/lab`, `/lab/practice`, `/lab/debrief`, `/lab/policy`, `/evidence` and `/test-mode`, through a small router of our own (no package). `/` and unknown addresses lead to `/lab`. Back, Forward and Refresh work. The review state stays above the screens, so another screen can open without closing the review. In the demo a half-written reason is kept. As before, a chosen action that is not saved is lost, and so is a half-written reason in a historical run (part 5.2). A late answer moves a person only when they are still on the screen that asked for it.
+- **Menu:** real links at the left, or five equal links on top below 900 px. Test Mode is a small link outside the menu, shown only when its route answers. The Run Summary and the missed cases are part of the Debrief.
+- **Design system:** `web/src/styles/` (tokens, base, shell, components, screens; 36 KB) replaces `styles.css` (96 KB of stacked palettes). Mona Sans, the Phosphor icons that are used, the logo, the page icon, and Motion for the menu markers. With reduced motion every change is immediate.
+- **Shared parts:** `web/src/shell/`: router, shell, page title row, notice, data label, section menu, logo, icons, motion.
+- **Data labels:** each view names its source in the words of addendum section 7. `/evidence` says plainly that its page is not built yet (part 5.5) and shows no figure.
+- **Found by the checks and fixed here:** the Policy Lab had no page title while loading or after an error; its chart axis was cut ("60.00%" read ".00%"); its fourth tab was out of view on a phone; two values ran into their intervals; the "Reveal" button of a historical run had one name on screen and another for a screen reader.
+- **Not changed:** no API route or answer, no migration, no model, no result. `web/src/api.ts` and `web/src/types.ts` are untouched, and so are the idempotency keys and the recovery after a lost answer.
+- **Independent review (read-only, a fresh agent on the whole diff):** no blocker, and no change found in the request ownership, the idempotency keys or the recovery. Fixed: disabled main buttons looked enabled; "Start again" and "Finish" could pull back a person who had left; on a phone, coming back to a case put the focus away from it; a menu click could be overridden while the session was read; the Test Mode link could stay hidden for the life of a tab. `capture_screens.mjs` follows the new menu; it was already out of step before this part, and it was not run (it needs the private databases).
+- **Test evidence:** TypeScript clean; 90 of 90 unit tests in 9 files (87 before, 3 new); production build passed. Browser with prepared answers: 12 of 12 (`policy_lab`, `test_mode`, and the new `shell`, which is now in CI). Browser on the real demo API with a temporary PostgreSQL 18: 8 of 8 (`demo_entry`, 2 new), at 1440x900, 390x844, 320 px and 200% zoom, with the keyboard. A sweep of 16 screens at 4 sizes (64 views): 0 axe findings, no sideways scroll, one main title on each. `npm audit`: 0. No backend test was run again: no backend file changed.
+- **Tests changed, and why:** the menu is now links with the accepted names, so "Investigations", "Evidence" and "Run Summary" buttons became the "Review", "Test Mode" and "Debrief" links, and the phone "Menu" button is gone (`PolicyLab.test.tsx`, `DemoFlow.test.tsx`, `policy_lab.spec.ts`, `test_mode.spec.ts`). `MissedCases.test.tsx` answers the run totals, which the Debrief now reads too. No check was removed or made weaker.
+- **Needs laptop check:** the historical journey (open, play, decide, reveal, complete) and saved Test Mode events on the owner's databases. Docker was not running, so these screens were checked with prepared answers only. `decision_reveal.spec.ts` and `missed_cases.spec.ts` need those databases and were not run.
+- **First CI run, one failure, in a new test:** the test waited for the Policy Lab figures on the real API. They come from `artifacts/p4_t6_policy_lab/release.json`, a private file that Git does not hold, so CI rightly gets "unavailable". The test now accepts the figures or the plain message, and a new test covers the message. The figures themselves were seen on the laptop.
+- **To settle in part 5.4 or before hosting:** a copy of the product without that private file has no Policy Lab figures. The research evidence and budget comparison routes read committed results instead.
+- **Still open, for their own parts:** the synthetic label shows twice on some screens until 5.1 and 5.2 rebuild them; intervals still use a dash instead of "to" in the Policy Lab (5.4); the research page (5.5).
+- **Effort:** about 0.6 hours of assistant work on 29 December 2026 (17:18 to 17:55 IST), including the approval records. The owner's review time is not counted.
+- **Merged** 29 December 2026 in pull request 37 (`e625db0`), all CI jobs green. The laptop checks above are still open.
+
+## Step 5: design approval — `local/s5-design-approval`, 29 December 2026
+
+- **Task:** the owner approved the refined Concept D, its nine design answers and three packages, and asked for the approval to be recorded before any production screen (D-029).
+- **Done:** the [design addendum](FRONTEND_DESIGN_ADDENDUM.md) with the owner's eight refinements, the [coverage register](FRONTEND_COVERAGE.md) with 91 features and 56 routes, D-029, and the changes to WP-7, WP-10, the requirement register, the roadmap and the release plan.
+- **Package check:** `motion` 15.0.3 (MIT), `@fontsource-variable/mona-sans` 6.0.1 (OFL-1.1), `@phosphor-icons/react` 2.1.10 (MIT). No install script. `npm audit` on these packages: 0 known problems.
+- **Not changed:** no code of the product, no API answer, no result, no model.
+- **Found while recording:** the prototype showed positions of single payments that the API does not give. Addendum section 6 sets the rule for the product.
+- **Next:** part 5.0, the shell and the design system.
+
+## Step 4 hardening before step 5 — `duet/s4-hardening`, 28 December 2026
+
+- **Task:** after merging pull requests 27 (step 4, `ac8c5e7`) and 28 (step 6 checks with no screen, `938cac5`), the owner asked on 28 December 2026 for one coordinated backend hardening package before the frontend: hosted synthetic demo isolation, explanation validation that rejects copied, stale or mismatched contributions, missing-fact consistency, decision-reason limits, regression tests, an independent review and the lab contract freeze preparation. A separate local session verifies the real A0 debrief; this branch does not touch the debrief.
+- **Hosted demo isolation (TB-9, TB-10, TB-11):** when both API database settings point at the demo database (what `local_app.py demo` sets up), only the demo, Policy Lab and research evidence routes answer; every merchant, reviewer, Test Mode, historical and documentation route answers 404 before any database read, under any root path. The reviewer guard now checks the path the router matches, and every merchant route also requires a reviewer, so `/merchant/auth/me` no longer fails with a 500. The local lab and the merchant desk are unchanged. Behaviour change: the local `local_app.py demo` command is isolated too, so it no longer serves `/docs`, and it waits for the API on `/evaluations/research-evidence`.
+- **Explanation and missing-fact checks (FA-14):** a case now has 12 record checks, up from 7. New: the explanation's version is the one its source saves (the `pending-p3-t5` placeholder in `case_recommendations` is tolerated, never rewritten); a second saved version for one case is flagged; each top reason equals its saved part with its sign; every input the explanation carries agrees with the case's own saved inputs (A0: fact groups exactly, history counts at least the run's own earlier payments with that key; demo: every points-formula part recomputed with `core/demo_scorer.py` when the run's source hash matches); the shown missing facts, the saved missing fields and the explanation's missing parts agree. The case answer now shows only its source's known explanation version, never simply the newest row. No saved digest, row or migration changed. Limit: A0 history from before the run is not saved, so only lower bounds are checked there.
+- **Input limits:** historical decisions and reveals take the demo's limits: a reason over 2,000 characters or an Idempotency-Key over 200 is refused with 422, a body over 16 KB with 413, and nothing is stored. The Policy Lab POST answers are capped at 16 KB too.
+- **Independent review of step 4 (read-only):** no high finding. Fixed here: the economics answer returned a 500 for a huge integer or an overflowing ratio, sent infinite values as `null`, and could call a tiny but non-zero review cost free; such input is now refused with 422 (values above a trillion, or above zero and below a millionth). Checked clean: the debrief opens only after completion and only for the run's owner; at all four budgets it matched `allocate_daily` exactly on 400 randomised runs with ties and short days; every Policy Lab chart cell and research figure matches its committed file. Left for the owner: the demo's score label says "demo points total, not a probability".
+- **Not done:** no training, no N3, no sealed row, label or score, no provider or Razorpay call, no merchant feature, no migration, no screen.
+- **Needs laptop check:** `python scripts/investigation_check.py --database reviewbound_app` (and `--database reviewbound_acceptance`) with the 12 checks. A real case with a second saved explanation version would now fail, on purpose.
+- **Test evidence:** pull request 29: 908 tests in 80 modules, 0 failed; CI green on `7d4e4df` and on main `06b7336`.
+
+### Lab contract freeze: confirmed by the owner, 28 December 2026
+
+**Lab contract freeze, confirmed 28 December 2026 by the owner:** the 35 lab answers counted by `lab_routes` in `scripts/lab_api_examples.py`, as merged at `a29c3de`, with their typed schemas, their tests, the page limits (`limit` 1 to 100, `offset` 0 or more), and the 44 saved examples in `docs/api/lab-examples.json` checked by `tests/test_api_contracts.py`; the demo answers and refusal codes in [DEMO_API.md](DEMO_API.md); and the lab refusals in [docs/api/LAB_REFUSALS.md](api/LAB_REFUSALS.md). `GET /evaluations/{release_id}` and `POST /policies/simulate` need the private D-009 release and answer 503 without it. `a29c3de` stays the contract reference: pull request 35 (`5f22e43`) changed only a test. A later change needs its own small pull request that names the affected screens and updates the saved example (release plan 11.4).
+
+**Verification behind it, as recorded by the owner:**
+
+- **Private test suite, by an owner-approved acceptance exception, not a clean full-suite pass:** at `a29c3de`, 951 tests, 950 passed, 1 Windows portability error, 0 skipped. Pull request 35 corrected the platform-specific termination signal in `tests/test_restart_journey.py` without changing any of its 63 assertions, and that module then passed 4 of 4 on Windows, 0 skipped. The whole private suite was not run again after this test-only change. The owner approved accepting this combined evidence instead of a repeat, on the conditions that CI is green and no product code changed: CI passed on pull request 35 (`0c7e8e7`: backend, frontend and demo-browser), and the only file changed between `a29c3de` and `5f22e43` is `tests/test_restart_journey.py`.
+- **Investigation checks (`scripts/investigation_check.py`):** 62 of 62 completed cases in each database, and 31 of 31 released cases in the active run. The active run's coverage is explicitly partial: it covers the cases released so far.
+- **Tamper probes, research evidence and the real A0 debrief, run by the local session at `31ff777` (after pull request 32) and supplied by the owner; not run again in the cloud.** They carry forward to `a29c3de`: the owner's local acceptance at `a29c3de` found the relevant code, result files and saved examples byte-identical, and a read-only diff of `31ff777..a29c3de` agrees. That diff changes only the page-limit typing of the list routes (`api/schemas.py`, `api/routes/{cases,replays,demo}.py`), `tests/test_page_limits.py` and docs; `core/`, `api/services/`, `scripts/`, `docs/results/` and `docs/api/lab-examples.json` are identical.
+  - **Tamper probes (FA-14):** strongest raising reason removed, 155 of 155 detected; strongest lowering reason removed, 152 of 152; reasons emptied, substituted, repeated or reordered, 155 of 155 in each category; copied explanations within each tested run, 8,494 of 8,494, including the tested forged-link, digest and score variants; stale, second and duplicate versions, 155 of 155 in each category.
+  - **Limits that still stand; this is not universal tamper detection:** two saved contributions with their sizes exchanged cannot be told apart without the model; a copy from another replay is not caught when this replay has no other case on that card; a coordinated database edit that removes a payment's rows and also lowers the declared counts and cursor is not caught.
+  - **Research evidence (FA-01, FA-27):** an unmodified scratch copy answered 200; N3's found count changed from 404 to 454 answered 503; a changed precision floor, a whitespace change and missing evidence files were also refused. The committed research files were never modified, and their hashes stayed the same.
+  - **Real A0 debrief (T4, FA-29):** all three completed runs matched independent SQL exactly, with `same_cases` true in each. Full historical replay: 115,790 payments, 542 frauds found, 601 false positives, 4,009 frauds missed. Short replay in each local database: 6,267 payments, 42 frauds found, 20 false positives, 160 frauds missed. All four review-budget calculations stayed the same. Three incomplete runs were refused with 409.
+- **Known and recorded, not defects:** `GET /replays/{id}/events` returns every prepared payment with its ranking score, including payments the replay has not reached yet, and never an outcome.
+
+### Step 5 entry gates
+
+Step 5 ([WP-7](phases/wp07-desk-frontend.md)) starts only when all of these hold:
+
+| # | Gate | Who | State |
+|---|---|---|---|
+| 1 | Items 2 to 6 of the final acceptance checklist pass on the laptop, at `a29c3de` or a later fix | Local session | Done as recorded above: items 2 to 5 by the local session (3 to 5 at `31ff777`, carried forward), item 6 by owner-approved exception |
+| 2 | The owner accepts the backend and AIML on those results | Owner | Done, 28 December 2026, on the evidence recorded above |
+| 3 | The owner adds the freeze line above | Owner | Done, 28 December 2026 |
+| 4 | The design addendum (WP-7 section 1: the shell, the Evidence screen, the three data labels, the four screen sizes) is accepted by the owner before part 5.0 | Owner | Done, 29 December 2026: [addendum](FRONTEND_DESIGN_ADDENDUM.md), D-029 |
+| 5 | Private `main` is clean with CI green, and the active-work table has no open branch holding a lab file | Claude Duet | Holds: the records branch merged in pull request 34 (`d56bbdf`), CI green |
+
+Not gates: the 22 frontend findings (B1 to B12, P1 to P10) close inside step 5 in a real browser; step 7 (the optional Test Mode preview) is the owner's separate decision; hosting stays deferred with FA-50.
+
+## Page limits on the lab's list answers — merged in pull request 33 (`a29c3de`), 28 December 2026
+
+- **Task:** the owner approved, on 28 December 2026, enforcing the page-size limits already set in the approved API contracts, with no new limit, no field change and no wider scope.
+- **The documented limits:** `PageLimit` (1 to 100) and `PageOffset` (0 or more) in `api/schemas.py`, the typed lab contract, since phase 3 (`5c02479`). They were written with pydantic `Field`, which FastAPI does not apply to a query parameter given its own `Query(...)` default, so they were never enforced.
+- **Done:** the two types now use `Query(ge=1, le=100)` and `Query(ge=0)`, and the five list routes keep their defaults (50, or 100 for missed cases): `GET /cases`, `GET /replays/{id}/events`, `GET /replays/{id}/missed-cases`, `GET /demo/runs/{run}/cases`, `GET /demo/runs/{run}/missed-cases`. A value outside the limits answers 422 `request validation failed` (with `no-store` on the demo). The OpenAPI document now shows the minimum and maximum. No field, route or default changed.
+- **Compatibility:** the website asks for 10 cases a page and at most 100 missed cases; the saved examples use `limit=1`; no script or test asks for more than 100. All unchanged.
+- **Tests:** `tests/test_page_limits.py` (5 tests: 0, -1, 101, 1,000, 10^30, text and fractions refused on every list route; 1, 100, the defaults and a large offset accepted; a full page holds 100). 30 of its checks fail on `31ff777`.
+
+## Fixes for the six findings of the local A0 check — merged in pull request 32 (`31ff777`), 28 December 2026
+
+- **Task:** after pull request 31, the owner's local verification on the real A0 replays reproduced six findings. The owner asked to reconcile each against the code, PR 31 and the requirements, classify it, and fix the genuine ones in one pull request with focused regression tests and an independent review. Three workers each reproduced their findings on invented data first, with tests that failed on `c835656`.
+
+| # | Finding (the owner's words) | Verdict | Fix |
+|---|---|---|---|
+| 1 | Modified research evidence was accepted after changing N3's found count from 404 to 454 | Genuine defect (FA-01). PR 31 pinned the files only in a test; the running API did not check them | `core/research_evidence.py` refuses any committed result file whose SHA-256 is not the recorded one, before parsing: 503. Invented files from another folder (tests, saved examples) are still served |
+| 2 | Removing the strongest explanation reason and recomputing the digest passed all 62 tested cases | Genuine defect (FA-14: "the strongest reasons"). The check only asked that each top reason be a saved part | The top reasons are chosen again from all saved parts, the way each source writes them (A0: five largest each way; demo: all, by size; ties by name), and must match exactly |
+| 3 | Forged copied explanations were detected in only 54 of 62 cases | Genuine defect (FA-14). Copies between payments on the same card with the same facts and score escaped, because history counts had only a lower bound (72 of 356 changing copies escaped on invented data) | The card1 and proxy history counts are compared with the run's other cases on the same key: a later payment's count must exceed an earlier one's by at least the run's own payments in between, and two in the same second must match. After the fix, 0 changing copies escape on invented data. Outside what saved data can bind: a copy from another replay when this replay has no other case on that card; a copy between identical payments in the same second is byte-identical and changes nothing |
+| 4 | Demo 422 responses lack the documented no-store header | Genuine defect (DEMO_API.md: "Every response has `Cache-Control: no-store`"). The framework's own 422, 405 and 500 answers on `/demo` had no header | The exception handlers in `api/main.py` add `no-store` on `/demo` paths; bodies and statuses unchanged |
+| 5 | Debrief lacks expected-row-count reconciliation | Genuine defect (T4, FA-29). With a saved outcome, score or recommendation removed, the debrief still answered 200 with partial figures | The debrief is refused (503 `debrief unavailable`; demo `demo_unavailable`) unless every payment is read once with its score and outcome and the counts equal the run's declared and saved counts, the declared days, and the policy's share of each day |
+| 6 | Investigation verification can report success despite incomplete required coverage | Genuine defect (FA-14) | `scripts/investigation_check.py` passes only when every released case, counted by its own query, was checked once, all 12 checks ran once each and passed, all four A0 history values were compared, and the demo formula was recomputed; a replay not played to its end is INCOMPLETE unless `--released-only` is given (added after the independent review); otherwise it prints INCOMPLETE or FAIL and exits 1 |
+
+- **Not changed, found on the way:** list routes did not enforce their documented page-size limits (`limit=-1` or `1000` was accepted; on the demo, `limit=-1` answered 503 instead of 422). **The owner approved the fix on 28 December 2026; see the page limits entry above.** The hosted demo's 404 for an unknown `/demo` path has no `no-store`. Completion (sealing) still does not count outcomes or recommendations; the debrief now does. **From the independent review of these fixes (no high or medium issue; all six closed on invented data):** swapping the sizes of two saved contributions and rebuilding the top reasons cannot be told from saved data without running the model again; removing a payment's rows and also lowering the run's declared counts and cursor to match is not detected, because the debrief does not check for gaps in event ordinals; both need deliberate edits to several saved records.
+- **No contract change:** no route, field or response shape changed; the 44 saved examples are unchanged. Two new refusal rows are in [LAB_REFUSALS.md](api/LAB_REFUSALS.md).
+- **Needs laptop check again, with the new rules:** `scripts/investigation_check.py` on `reviewbound_app` and `reviewbound_acceptance` (use `--replay` for a replay that has released cases; an unplayed replay now prints INCOMPLETE), the owner's tamper probes for findings 2 and 3, and the real A0 debrief, which must still answer.
+
+### Final acceptance checklist (before the lab contract freeze)
+
+| # | Item | Who | State |
+|---|---|---|---|
+| 1 | This branch merged, CI green on main | Owner | Done: pull request 32 (`31ff777`), CI green on main |
+| 2 | `investigation_check.py` PASS on both real databases with full coverage, on replays played to their end | Local session | Done, 28 December 2026, as reported by the owner: 62 of 62 completed cases in each database, and 31 of 31 released cases in the active run. **The active run's coverage is explicitly partial:** it covers its released cases only |
+| 3 | The owner's tamper probes for findings 2 and 3 now fail on every case where the content changed | Local session | Done at `31ff777`, carried forward to `a29c3de`; results in the freeze record above |
+| 4 | Real A0 research evidence served unchanged; the same answer refused after editing the file at `docs/results/` itself (a copy in another folder is served by design, for tests) | Local session | Done at `31ff777`, carried forward to `a29c3de`; results in the freeze record above |
+| 5 | Real A0 debrief answers 200 with `same_cases` true | Local session | Done at `31ff777`, carried forward to `a29c3de`; results in the freeze record above |
+| 6 | Full `run_tests.py` with private files at the freeze commit | Local session | **Accepted by an owner-approved exception, 28 December 2026; not a clean full-suite pass.** At `a29c3de`: 951 tests, 950 passed, 1 Windows portability error, 0 skipped. Pull request 35 (`5f22e43`) changed only `tests/test_restart_journey.py`, the platform's termination signal, with none of its 63 assertions changed; the corrected module then passed 4 of 4 on Windows, 0 skipped. The whole private suite was not run again after that test-only change |
+| 7 | Decide on page-size limits (fix now or record as known) | Owner | Done: approved 28 December 2026, merged in pull request 33 (`a29c3de`) |
+| 8 | Confirm the lab contract freeze line below, with the commit | Owner | Done, 28 December 2026 |
+
+## Backend acceptance review — `duet/s4-acceptance-records`, 28 December 2026
+
+- **Task:** the owner asked on 28 December 2026 for one consolidated, independent backend and AIML acceptance review of private main `7279695` before frontend work, by four read-only reviewers, using existing tests and synthetic fixtures. The real A0 checks are the local session's.
+- **Result:** steps 1 to 4, step 6 items 2 and 3, the hardening and the demo label all pass in code and tests. About 50 test modules were run by the four reviewers, all passing. No high or medium defect in behaviour was found. **Correction, 28 December 2026:** the owner's local A0 check then reproduced six findings this review missed or judged harmless; see the next entry.
+- **Fixed here:** (1) the lab refusals had no per-screen list, which release plan 11.4 asks for before the freeze: added [docs/api/LAB_REFUSALS.md](api/LAB_REFUSALS.md), with a test that every refusal in the lab routes is listed with its status; (2) the FA-01 row said the evidence answer is refused if a result file differs, but only malformed files were refused: a test now pins the SHA-256 of the three committed result files, and the row says so; (3) about a dozen record lines that still said "in review" or "planned" for merged work.
+- **Recorded, not changed:** the API reads a whole request body before its 16 KB checks, and the demo isolation is chosen by both database settings naming the demo database. Both matter only for hosting and are recorded as hosting conditions under LC-13. A reviewer also noted that the investigation check confirms each top reason is a saved part with the right sign, not that it is the strongest; the trusted writer sorts correctly, and FA-14's acceptance holds.
+- **Needs laptop check:** the 12-check `investigation_check.py` on both databases, the real A0 debrief, and a full `run_tests.py` with private files at the freeze commit (two private-file tests were added after LC-4).
+
+## Demo score label — `duet/s4-demo-label`, 28 December 2026
+
+- **Task:** the owner chose on 28 December 2026 to change the demo's score label from "demo points total, not a probability" to "Demo points total", keeping the synthetic scoring distinction clear and following the approved wording.
+- **Done:** `risk_score_interpretation` for the synthetic source reads "Demo points total". The minimal verification screen's three matching strings follow it; the score note now reads "Points from a published formula, for synthetic payments only". Every demo answer still says it is synthetic and names the points formula. The tests that check demo wording now also refuse the word "probability" (`test_debrief`, `test_hosted_demo_routes`). The historical label "uncalibrated risk score" is unchanged.
+- **Screens affected (change after the demo freeze):** the demo case, review list and missed cases, where the score label is shown.
+
+## Step 4 (WP-4 part B): debrief, Policy Lab, review economics, research evidence — `duet/s4-debrief-evidence`, 28 December 2026
+
+- **Task:** the owner approved on 28 December 2026 the parallel plan for "Phase 4": step 4 of D-028, [WP-4 part B](phases/wp04-case-brief-service.md), rows T4, T5, FA-01, FA-19, FA-27 and FA-29. Two workers built it in separate worktrees with no shared file; the integration coordinator merged both, added the saved examples and wrote these records. The frontend is not part of this step and has no owner acceptance.
+- **Debrief (T4, FA-29):** `GET /replays/{id}/debrief` and `GET /demo/runs/{run}/debrief`. Found, unnecessary and missed, the reviewer's decisions, at most three examples per group, and the comparison at 0.5%, 1%, 2% and 5% (`floor(budget × that day's payments)` in the saved ranking, with the allocator's own arithmetic). Refused before completion (409, and `debrief_not_ready` in the demo), before any outcome is read; another visitor's demo run gets 404. A test recomputes every figure from saved rows; the demo figures equal the table in [SYNTHETIC_DEMO.md](SYNTHETIC_DEMO.md).
+- **Research evidence (FA-01):** `GET /evaluations/research-evidence`, built only from the three committed files under `docs/results/`: the held-out table with both failures and the limits set in advance, the development results labelled development, the bridge result with its fixed sentence, the model's limits, and each file's SHA-256. A0 is the historical research baseline; N3 is evaluated and not adopted. No row, ID or daily cell. Refused if a file differs from the committed result.
+- **Policy Lab (T5, FA-27) and review economics (FA-19):** `GET /policies/budget-comparison` gives the chart data for D-009's two rankers at the four budgets, from the committed bridge-test file, and a test checks every count and interval against the D-009 table in [PHASE_4_POLICY_LAB_RESULTS.md](PHASE_4_POLICY_LAB_RESULTS.md) (and the private release when present). `POST /policies/review-economics` calls `core/review_economics.py` as built, labelled "Your assumptions", with no savings claimed. These three answers need no private file and answer beside the demo, labelled historical.
+- **Found while building:** the D-009 release file is not committed, so the existing `GET /evaluations/{id}` and `POST /policies/simulate` answer 503 without the private file; the new chart reads committed files instead. No figure disagreed with a committed file or a saved row.
+- **Not done:** no training, no N3 on any answer, no sealed row, label or score, no provider or Razorpay call, no merchant change, no migration, no screen. The owner records the lab contract freeze after the merge.
+- **Test evidence:** `python scripts/run_tests.py --public --workers 3` → 849 tests in 75 modules, 0 failed (new: `test_debrief` 12, `test_research_evidence` 15, `test_policy_lab_step4` 14 with 1 skipped for the private release). `python scripts/check_docs.py` → PASS. Saved examples: 44 in `docs/api/lab-examples.json`, 8 new.
+- **Needs laptop check:** the debrief on a real A0 replay (about 1.4 s of computation for 115,790 payments in the worker's estimate).
+
+| Lab answer | Typed schema | Main test | Saved example |
+|---|---|---|---|
+| `GET /replays/{id}/debrief` | Yes, `DebriefResponse` | Yes, `test_debrief.py` | Yes |
+| `GET /demo/runs/{run}/debrief` | Yes, `DemoDebriefResponse` | Yes, `test_debrief.py` | Yes |
+| `GET /evaluations/research-evidence` | Yes, `ResearchEvidenceResponse` | Yes, `test_research_evidence.py` | Yes |
+| `GET /policies/budget-comparison` | Yes, `PolicyLabComparisonResponse` | Yes, `test_policy_lab_step4.py` | Yes |
+| `POST /policies/review-economics` | Yes, `EconomicsResponse` | Yes, `test_policy_lab_step4.py` | Yes |
+
+## Step 3, laptop check: real A0 cases — `local/s3-investigation-verification`, 28 December 2026
+
+- **Task:** the owner asked on 28 December 2026 for the two laptop checks of pull request 25 on the original databases, a fix for the script's database choice, and one private pull request. Pull request 25 had already been merged (`79a8572`), with CI green on `main`.
+- **Fixed first:** `scripts/investigation_check.py` ignored `--database` when `REVIEWBOUND_DATABASE_URL` was set, as it is on this laptop. Asked for one database, it opened another. A named database now always wins. The first line names the database that answered, a different one is refused, an unreachable one gives one plain line, and every connection is read-only on the server. Six tests in `tests/test_investigation.py`, seen failing first. No existing test changed.
+- **The two required checks,** on PostgreSQL 17.11 in the existing Docker container, with that variable still set to another database:
+
+| Command | Database that answered | Result |
+|---|---|---|
+| `python scripts/investigation_check.py --database reviewbound_app` | `reviewbound_app`, read-only | **PASS.** Completed run: 62 of 62 released cases. Active run: 31 of 31. Exit 0 |
+| `python scripts/investigation_check.py --database reviewbound_acceptance` | `reviewbound_acceptance`, read-only | **PASS.** 62 of 62 released cases. Exit 0 |
+
+- **A closer read-only look at the same 155 released cases,** through the API's own routes: the 6,267 scores of each run equal M4B's saved A0 development scores bit for bit, and the 62 saved explanations have the digest `c27f2aaa…` that step 2 worked out again from A0. Every case has reasons, its brief is the same twice and uses no verdict word, and its card history has the right total and only earlier payments. No investigation answer holds an outcome, and none of the 146 undecided cases gives one. The 31 cases of the day not yet closed, unknown cases and unknown runs are refused. A real case changed in memory in five ways is caught each time. All tables had the same rows before and after: 20 tables in the first database and 33 in the second.
+- **First attempt, stated openly:** three expectations of that closer look failed at first. Two were wrong expectations: the digest is taken in time order, and these November runs name the original preprocessor file `849525aa…`, whose match with the rebuilt file D-011 accepts within its limits. The third is the open problem below.
+- **Open problem, small, not changed here:** the `missing_count` check finds a missing fact that was not saved as missing. It does not find a fact saved as missing that has a value, because the screen then also shows it as missing. No saved payment is affected: in all three runs the saved missing fields are exactly the facts with no value (6,267 payments each).
+- **Not done:** these checks changed no database record, dataset or model. No training, N3, sealed data, provider call, merchant or website change. Step 2 was not repeated. No image was built, downloaded or deleted, no volume was deleted, and nothing was pruned. What Docker's shutdown and the work of 27 December did change is in the next section.
+- **Next:** the owner merges this pull request. Then step 4 (WP-4 part B), on the owner's go-ahead.
+- **Test evidence:** `tests/test_investigation.py` → 26 tests, 0 failures, 0 skips (PostgreSQL 18, temporary, on drive E:). `python scripts/check_docs.py` → `PASS 211 requirement IDs`. `python scripts/run_tests.py --public --workers 3` → 808 tests in 72 modules, 0 failed. CI on `64a528d` (run 52227583129): backend, frontend and demo-browser pass.
+
+### Storage audit and incident, 28 December 2026
+
+The owner asked for a read-only audit after free space on drive C: rose suddenly. The first version of this record left out the lost restore points, the replaced container and the rebuilt database. This section corrects it.
+
+**What freed the space.** Free space went from 8,525 MB before Docker was started to 40,643 MB after it was stopped, about 31 GB more. It was logged every five seconds.
+
+| Time | Change | Cause |
+|---|---|---|
+| 10:21:33 to 10:22:15 | 2.2 GB less | Most likely Windows restore-point storage growing while Docker compacted its disk file. The lowest value was 6,265 MB, above the owner's 5 GB limit |
+| 10:22:25 | 5.9 GB more | Most likely the restore points being dropped: see the incident below |
+| 10:23:11 | 28.5 GB more | Docker's disk file `docker_data.vhdx` shrank from 107,226,333,184 to about 77.3 billion bytes |
+
+- **Trigger:** `docker desktop stop`, run at the end of the checks. Docker Desktop then compacted its own disk file, because its setting `WslDiskCompactionThresholdGb` is 16. This is not a prune. A stack trace in its log shows the compaction still running at 10:20:43. No crash message was found, and the log reaches `engines shutdown complete` at 10:23:08.
+- **Incident: Windows restore points of drive C: were lost.** At 10:22:20 Windows logged `The shadow copies of volume C: were aborted because the shadow copy storage could not grow due to a user imposed limit` (Volsnap, event 36). The compaction was running at that moment and is the likely cause. The last restore point on record was made on 27 December at 08:35. The same kind of loss is logged on 19, 22 and 25 December. What remains could not be listed: that query failed. They cannot be brought back from here.
+- **The container `reviewbound-local-postgres` was replaced twice on 27 December,** during step 2: at 16:37 when `local_app.py demo` ran from a clean copy of the project, and at 17:18 when it ran again from this folder. Docker Compose removed the old container and made a new one each time. The data volume `reviewbound_local_postgres_data`, made on 22 December, was kept, and both investigation checks passed on it afterwards. The owner was not told at the time.
+- **The database `reviewbound_acceptance` was dropped and rebuilt twice on 27 December,** by two runs of `scripts/browser_acceptance.py`. That is what the script is for: the database is a disposable copy of a saved run in `reviewbound_p3_t6_fix_acceptance`. Anything else it held before is gone. So the check above tested this rebuilt copy, not an older original.
+- **Other deletions:** only temporary things made for this work: a clean copy of the project, two temporary PostgreSQL folders, some logs, a password file and a script, and the test databases that the test scripts make and drop themselves.
+- **Docker's logs do not cover the whole session.** Those that remain show one delete request, for the container above. The list of every command run in the session shows no prune and no deletion of a volume or an image.
+
+| Verified on 28 December, after the compaction | Result |
+|---|---|
+| Private artifacts against the manifest of 25 December | 1,005 of 1,005 equal, and the same for the backup copy |
+| Raw datasets, A0 and N3 model files | Equal to their recorded hashes |
+| This repository | No tracked file missing, history intact |
+| The owner's other projects | No loss from this session found, by Git, recorded hashes or backups |
+| Docker | The same 40 containers by name and image. 19 volumes, 46 images and 19.64 GB of build cache, as on 27 December |
+| The three databases that were running | Every table read without an error |
+
+**Not verified:**
+
+- The databases in stopped containers, `reviewbound-local-postgres` among them, have not been read since the compaction. Their volumes exist.
+- Page checksums are off in the running databases, so a clean read is not full proof against silent damage.
+- Files with no recorded hash, most of them installed packages. Ten files with sealed-type names were left unopened.
+
+**Docker was started again at 10:30:38,** not by a command of this session. What started it is not known.
+
+## Step 3 (WP-4 part A): investigation, evidence brief, blind decision — `duet/s3-investigation`, 27 December 2026
+
+- **Task:** the owner asked on 27 December 2026, after merging pull request 24, for "Phase 3 — Advanced Fraud Investigation", backend and core intelligence first, in one pull request. That is step 3 of D-028, [WP-4 part A](phases/wp04-case-brief-service.md): rows T3a, T3b, FA-14, FA-28 and F9. **The existing frontend is a temporary interface for checking the backend. It has not received the owner's visual acceptance.**
+- **Done:** `core/investigation.py` and `api/services/investigation.py`, with `GET /cases/{id}/investigation`, `GET /cases/next-undecided`, `GET /demo/runs/{run}/cases/{case}/investigation` and `GET /demo/runs/{run}/next-case`. The investigation answer gives each permitted fact as present, missing or not recorded; the strongest saved reasons (three that raised the score, two that lowered it) as fixed sentences with their actual values; behaviour from the saved inputs (earlier payments on the card and their average, and for the demo the formula's history parts); earlier payments with the same card in the run, strictly before the payment, with the scope stated; the case's own audit history with the model and policy versions kept with each decision and reveal; and a brief made by code (why the case is here, what raised and lowered it, what is missing, what to check). The same saved case always gives the same brief and digest. For the synthetic source the brief names the points formula, never a model. No sentence says safe, guilty, fraud, chance, probability, likely or innocent. No answer holds an outcome.
+- **Record checks, for every case:** the explanation belongs to this recommendation and score, with the same model and inputs, and its ID is the one derived from the case; its digest matches its saved fields; the base and every part add up to the total; the shown score equals the explanation's total (A0: the logistic of the margin; demo: the points); the shown facts equal the model's inputs; and the facts shown as missing are exactly the saved missing fields. Each check has a test that changes the record it guards and sees it fail.
+- **Mismatches found:** (1) In the demo, `card2` to `card5` and `addr2` showed as "Missing" while the count said "0 explicitly missing", because an invented payment never has those facts. Fixed: they are now "not recorded", and the screen shows that. (2) Every invented case in the saved lab examples shared one explanation whose inputs and total did not match its facts and score. Fixed in the generator. (3) Not changed: each case answer's `explanation_version` is the placeholder `pending-p3-t5` written when recommendations are saved, while the attached explanation has the real version. The investigation answer reports the attached version. Changing the saved field would need a data change. (4) By design, the demo formula's "earlier payments on this card" also counts invented history outside the run, so it can be larger than the earlier payments listed from the run. The answer says so.
+- **Blind decision and reveal (FA-28, F9):** tested again for both sources. Reveal before a decision is refused, a blank reason is refused, versions are kept with each decision and reveal, and saved labels are the same before and after.
+- **Minimal screen change:** the case panel shows the brief and whether every record check passes, and facts that are not recorded say so. Not a design. The next-case route has no button yet.
+- **Change after the demo freeze:** two demo routes were added and nothing existing changed; [DEMO_API.md](DEMO_API.md) names the affected screens.
+- **Not done:** no training, no N3, no sealed row, label or score, no provider or Razorpay call, no merchant change, no migration, no roadmap change. The real A0 replays were not checked here: see below.
+- **For the owner's laptop (real A0 data):** `python scripts/investigation_check.py --database reviewbound_app` and `python scripts/investigation_check.py --database reviewbound_acceptance` run every record check on every released case of the real replays. Each line should say PASS with every case passing.
+- **Test evidence:** `python scripts/run_tests.py --public --workers 2` → 802 tests in 72 modules, 0 failed (20 in `tests/test_investigation.py`). `npm run typecheck`, `npm test` (87 tests) and `npm run build` pass. CI on `da555d2` (run 52108835437): backend, frontend and demo-browser pass. `python scripts/check_docs.py` → `PASS 211 requirement IDs`.
+
+| Lab answer | Typed schema | Main test | Saved example |
+|---|---|---|---|
+| `GET /cases/{id}/investigation` | Yes, `InvestigationResponse` | Yes, `test_investigation.py` | Yes |
+| `GET /cases/next-undecided` | Yes, `NextCaseResponse` | Yes, `test_investigation.py` | Yes |
+| `GET /demo/runs/{run}/cases/{case}/investigation` | Yes, `InvestigationResponse` | Yes, `test_investigation.py` | Yes |
+| `GET /demo/runs/{run}/next-case` | Yes, `NextCaseResponse` | Yes, `test_investigation.py` | Yes |
+
+## Step 2 (WP-5): model inference, replay and capacity — `local/s2-ml-verification`, 27 December 2026
+
+- **Task:** the owner asked on 27 December 2026, after merging pull request 23, for the remaining Phase 1 laptop checks and then all of step 2 (D-028) in one branch and one pull request.
+- **Step 1 on the owner's Windows laptop.** `python scripts/local_app.py demo` worked in the main checkout (PostgreSQL 17.11 in Docker, demo already present) and in a clean copy with a new Python environment, a new `npm ci`, no `.env.local` and no private file (PostgreSQL 18, demo created). `demo_entry.spec.ts` in Edge: 6 of 6, with the full journey at 1440×900 and 390×844, two tabs, keyboard only, 320 px and 200% zoom. **This is not the owner's look.** B1, B9, B10, B11, P5, P7, P8 and P9 stay open until the owner has looked: [what to open and check](phases/s1-owner-look.md).
+- **A0 in the product, on real development payments (days 102 to 140 only).** New `scripts/a0_replay_check.py` runs the product's own loader, feature engine, `prepare_replay`, allocator and PostgreSQL. `full`: 10 of 10 checks. 115,790 scores in the database, each equal bit for bit to M4B's; score digest `4f601332…`; 39 days, each with exactly `floor(0.01 × count)` reviews, 1,143 in all; 1% list `436083f2…`, equal to M4B's frozen list. `smoke`: 13 of 13. Changing day 104 and removing days 105 to 140 changed no score of days 102 and 103; a stopped preparation left 0 rows and the same command finished it; a repeat changed nothing; stopped reasons resumed from 32 to 62, digest `c27f2aaa…`.
+- **Found and fixed.** (1) `prepare_replay` loaded A0 around the loader, so FA-08's checks never ran in a real replay. It now asks the loader for A0, and only A0, and refuses a model with another feature version. (2) `GET /evaluations/{release_id}` had no typed answer. (3) No lab route had a saved example. (4) With Docker stopped, the setup command ended in a Python traceback; and a second copy of the project would have waited 60 seconds and then given a misleading message. Both now say what to do. (5) `n3_parity.py` rebuilt a 472,006-item list for every payment and ran out of memory on this laptop; it is now built once, with the same results. (6) `scripts/browser_acceptance.py` was broken by pull request 23: after a page reload two test files did not open the Operator section again. Three lines added, no assertion changed. CI cannot see this, because the test needs the private replay. (7) One test of the final-test command, on invented data, failed on Windows: it made a folder with `:` in its name. It was added after the last full Windows run, and CI uses Linux. `experiments/final_test.py` is unchanged.
+- **Changed tests:** `test_nothing_but_the_parity_script_uses_the_loader` is now `test_only_the_replay_and_the_checks_use_the_loader_and_the_replay_asks_for_a0`. It allows `pipeline/prepare_replay.py` and checks that it asks for A0 only and never names N3; the new check script may use the loader's lists but may not load a model by name. `test_published_counts_must_match_or_nothing_is_saved` uses another folder name. `decision_reveal.spec.ts` and `missed_cases.spec.ts`, as above. No assertion was removed or made weaker.
+- **Lab contract:** 26 routes, each with a typed answer, a test and a saved example from invented data: [api/lab-examples.json](api/lab-examples.json), made by `scripts/lab_api_examples.py`. `tests/test_api_contracts.py` fails if one is missing or the API's answer changes. The table is below. `DEMO_API.md` is unchanged.
+- **Not done:** no training, no N3 activation, no sealed row, label or score, no provider or Razorpay call, no merchant change, no new screen. N3 was scored only by LC-5, the approved parity check. The lab contract is not frozen: that is the end of step 4.
+- **Added 28 December 2026:** this work also replaced the container `reviewbound-local-postgres` twice and rebuilt `reviewbound_acceptance` twice. Details: [storage audit](#storage-audit-and-incident-28-december-2026).
+- **Open problems:** drive C: of the laptop was full during this work, and one run stopped with "No space left on device". It was repeated with its temporary files on D: and passed. The large items are Docker's disk (107 GB) and the Windows page file (17 GB); nothing of the owner's was deleted. Seen, and left for steps 3 and 5: "0 explicitly missing" beside a field shown as missing, raw time stamps, a pale decision ID, and the text "Formula version: pending-p3-t5". `GET /replays/{id}/events` lists the whole prepared run, not only the payments already played; it is built that way and holds no outcome.
+- **Next:** the owner's look at step 1, and the merge of this pull request. Then step 3, on the owner's go-ahead.
+- **Test evidence:** On `aa8e933` (Windows 11, Python 3.14.7, PostgreSQL 18): `python scripts/run_tests.py` → **LC-4: 782 tests in 71 modules, 0 failures, 0 skips.** An earlier full run the same day had 3 failing modules: items 7 and the user list above, and `test_private_backup`, only because the temporary folder had been put inside the repository. `a0_replay_check.py full` → 10 of 10, `smoke` → 13 of 13. `python scripts/n3_parity.py loader` → **LC-5: PASS** for A0 and N3, 115,790 payments each, four hashes equal, at `74de139`; only two test files changed after it. `python scripts/browser_acceptance.py` (PostgreSQL 17.11, real replay) → all four stages passed: decide, reveal and recover after a restart; payments advanced one at a time to the end; missed cases only after completion. `npm run typecheck`, `npm test` (85 tests, 9 files) and `npm run build` pass. `python scripts/check_docs.py` → `PASS 211 requirement IDs`.
+
+| Lab answer | Typed schema | Main test | Saved example |
+|---|---|---|---|
+| `POST /replays` | Yes, `ReplayResponse` | Yes, `test_replay_case_api.py` | Yes |
+| `GET /replays/{id}/summary` | Yes, `RunSummaryResponse` | Yes, `test_run_summary_read_only.py` | Yes |
+| `GET /replays/{id}/events` | Yes, `EventPage` | Yes, `test_replay_case_api.py` | Yes |
+| `POST /replays/{id}/advance` | Yes, `ReplayResponse` | Yes, `test_replay_case_api.py` | Yes |
+| `POST /replays/{id}/complete` | Yes, `CompleteReplayResponse` | Yes, `test_missed_case_release.py` | Yes |
+| `GET /replays/{id}/missed-cases` | Yes, `MissedCasePage` | Yes, `test_missed_case_release.py` | Yes |
+| `GET /cases` | Yes, `CasePage` | Yes, `test_replay_case_api.py` | Yes |
+| `GET /cases/{id}` | Yes, `CaseResponse` | Yes, `test_replay_case_api.py` | Yes |
+| `POST /cases/{id}/decisions` | Yes, `DecisionResponse` | Yes, `test_decision_reveal_api.py` | Yes |
+| `GET /cases/{id}/workflow-state` | Yes, `WorkflowStateResponse` | Yes, `test_decision_reveal_api.py` | Yes |
+| `POST /cases/{id}/reveal` | Yes, `RevealResponse` | Yes, `test_decision_reveal_api.py` | Yes |
+| `GET /cases/{id}/revealed-outcome` | Yes, `RevealedOutcomeResponse` | Yes, `test_decision_reveal_api.py` | Yes |
+| `GET /evaluations/{release_id}` | **New:** `PolicyLabReleaseResponse` | Yes, `test_policy_lab_api.py` | Yes |
+| `POST /policies/simulate` | Yes, `PolicyLabScenarioResponse` | Yes, `test_policy_lab_api.py` | Yes |
+| `GET /demo/session` | Yes, `DemoSession` | Yes, `test_demo_sessions.py` | Yes |
+| `POST /demo/start` | Yes, `DemoSession` | Yes, `test_demo_sessions.py` | Yes |
+| `POST /demo/start-again` | Yes, `DemoSession` | Yes, `test_demo_sessions.py` | Yes |
+| `GET /demo/runs/{id}` | Yes, `DemoRun` | Yes, `test_demo_sessions.py` | Yes |
+| `GET /demo/runs/{id}/cases` | Yes, `CasePage` | Yes, `test_demo_sessions.py` | Yes |
+| `GET /demo/runs/{id}/cases/{id}` | Yes, `CaseResponse` | Yes, `test_demo_sessions.py` | Yes |
+| `POST /demo/runs/{id}/cases/{id}/decisions` | Yes, `DecisionResponse` | Yes, `test_demo_sessions.py` | Yes |
+| `GET /demo/runs/{id}/cases/{id}/workflow-state` | Yes, `WorkflowStateResponse` | Yes, `test_demo_sessions.py` | Yes |
+| `POST /demo/runs/{id}/cases/{id}/reveal` | Yes, `DemoOutcome` | Yes, `test_demo_sessions.py` | Yes |
+| `GET /demo/runs/{id}/cases/{id}/revealed-outcome` | Yes, `DemoOutcome` | Yes, `test_demo_sessions.py` | Yes |
+| `POST /demo/runs/{id}/complete` | Yes, `DemoRun` | Yes, `test_demo_sessions.py` | Yes |
+| `GET /demo/runs/{id}/missed-cases` | Yes, `DemoMissedCasePage` | Yes, `test_demo_sessions.py` | Yes |
+
+## Application Foundation: step 1 parts B and C, and the one-command setup — `duet/s1-demo-entry`, 27 December 2026
+
+- **Task:** the owner asked on 27 December 2026, after merging pull request 22, to record the demo API freeze and finish the rest of the Application Foundation phase in one branch and one pull request: S1 parts B and C, the one-click synthetic entry, the demo screens, browser checks, and the one-command setup of [wp06](phases/wp06-demo-store-setup.md). D-028, scope and the requirements stay as they were.
+- **Main CI was red after pull request 22.** The TB-1 unused-session test raced on a slow runner: preparing the run took longer than its one-second limit. The test now uses a one-second app and a one-hour app on the same database, and the TB-2 slot test polls instead of sleeping. Fixed first, in this branch.
+- **Website (part B):** one set of review screens with two sources, historical and demo (`web/src/reviewSource.ts`); no screen was copied. `ApiError` keeps the refusal code, and every `/demo` route has a typed call. The first screen offers **Start demo**, or **Resume demo** for an active session; the replay ID form moved into a closed **Operator** section. The start key is 32 random bytes in base64url, kept in `localStorage` for all tabs and deleted after a start succeeds; `start_key_used` makes a new key once. Screens exist for checking, not started, active, expired, preparing, full, too many starts, unavailable, offline, in review, ready to finish, finished and the run limit. A refresh returns to the same run and case, and an unsaved reason is kept until it is saved. Finishing and starting again each ask first; the finished run shows its counts, receipt and the problem payments the list missed. The demo hides Advance. Demo words come from the API's `context` and call the outcome invented; amounts are invented rupees; the scorer is a points formula.
+- **Findings with fixes in review:** B1, B9 (entry), B10, B11 (open button), P5 (entry and queue), P7, P8 and P9. They stay open until the owner sees them in a real browser.
+- **One command (wp06):** `python scripts/local_app.py demo` starts PostgreSQL, fills `reviewbound_demo`, installs website packages once, starts the API and website, checks the demo through the website and prints the address. Both API databases point at `reviewbound_demo`, so nothing else is created or changed. `REVIEWBOUND_LOCAL_POSTGRES_URL` uses a server that is already running, as CI does. `run` still refuses the demo database and names the new command.
+- **Browser check (part C):** new CI job `demo-browser` with PostgreSQL 17, the one command and `web/tests/demo_entry.spec.ts`: the full journey with a refresh after start, each decision, each reveal and finishing, then Start again, at 1440×900 and 390×844; two tabs with a double-click give one run; a keyboard-only start; no sideways scrolling at 320 px and at 720×450 (200% zoom of 1440×900). Screenshots are kept as the `demo-screens` artifact. The two existing jobs are unchanged. The job raises only the per-address start limits, which `local_app.py` passes on by name.
+- **What the browser check found:** the top bar said "Prepared historical replay" on the entry screen. Fixed, with a unit test.
+- **Not done:** no change to the demo API (frozen), D-028, models, N3, S5 or merchant work. No dataset, sealed record, provider or Razorpay call. Failing tests were not written before the screens: the 22 new website tests and the browser test were written alongside them and pass. The reveal button's name (B11, reveal part) stays with T3a.
+- **Open problems:** the owner's laptop look at 1440, 390, 320 px and 200% zoom is needed before any finding closes, and FA-47 needs the same command run on the owner's Windows laptop. The screenshots could not be opened from this session, so only the browser assertions were checked here.
+- **Next:** the owner merges the phase pull request. Then step 2 (D-028) on the owner's go-ahead. **Merged** in pull request 23 (`75405a7`), 27 December 2026.
+- **Test evidence:** `python scripts/run_tests.py --public --workers 2` → 764 tests in 70 modules, 0 failed. `npm run typecheck`, `npm test` (85 tests, 9 files) and `npm run build` pass. CI on `76a1a9b` (workflow run 52084098498): backend, frontend and demo-browser pass, with 6 of 6 browser tests. `local_app.py demo` run twice against a local PostgreSQL: the second run said "already present" and the list of databases did not change; a full demo journey through the website's `/api` passed by hand. `python scripts/check_docs.py` → `PASS 211 requirement IDs`.
+
+## Step 1, part A: demo backend, TB-1 to TB-4 — `duet/s1-demo-backend`, 27 December 2026
+
+- **Task:** the owner asked on 27 December 2026, after merging pull request 21 (D-028), to implement step 1, part A of [S1](phases/s1-demo-entry.md) on `duet/s1-demo-backend`.
+- **Done:** TB-1, a per-address start limit in memory (6 a minute, 20 an hour, direct connection only, never saved or logged, bounded) and sessions with no saved decision ending after one hour, worked out when read, with no migration. TB-2, the visitor's run row lock taken first without waiting, so repeated clicks answer `preparing` and use at most one slot; a slot wait of 5 seconds; a 60-second limit on every statement and lock wait of a preparation. TB-3, historical run routes answer 503 with no data when the guard's check fails. TB-4, unexpected demo errors logged with type, file, line and function only. [DEMO_API.md](DEMO_API.md) updated. `tests/test_demo_hardening.py` (16), written first; no existing test changed.
+- **Not done:** parts B and C (website and browser check), which wait for this merge and the owner's demo API freeze.
+
+## Corrective decision D-028: ML-first ReviewBound — `local/d028-ml-first-correction`, 27 December 2026
+
+- **Task:** on 27 December 2026 the owner asked for an independent corrective review of the product direction, approved its recommendation (option C, a narrow ML-first ReviewBound), and asked for it to be recorded as D-028 and the existing documents re-scoped. Documents and the docs checker only.
+- **What the review found:** the product's identity changed at D-015 on 25 December 2026, and D-027 deepened the change. The original [blueprint](blueprint.md) is a review-queue tool backed by a measured fraud model, with refunds, authentication and multi-merchant tenancy as non-goals. The official Track 02 text asks for a detector with measured precision and recall on a held-out test set, and no Razorpay integration. On development days, at the same 1% budget, the testable merchant rules found 69 frauds and A0 found 542.
+- **Done:** [D-028](DECISIONS.md#d-028-ml-first-reviewbound) written from the owner's words. The register re-scoped: 75 rows changed their status or notes, none was deleted, and the only new row is D-028. [Release plan, section 11.10](V1_RELEASE_PLAN.md#1110-correction-of-27-december-2026-d-028): the eight steps, the three kinds of data, the lab screens, the two journeys, the frozen work and the estimate. The roadmap, `AGENTS.md` and the handover now point at the eight steps. Task files: [S1](phases/s1-demo-entry.md) is next; packages 6, 5, 4, 7, 9, 1 and 10 now describe steps 1 to 8, each with its D-027 text kept below a record heading; packages 2, 3, 8, 11 and the laptop sittings are marked deferred and otherwise unchanged. `scripts/check_docs.py` protects D-028.
+- **Frozen, with IDs and reasons kept:** merchant-specific expansion (FA-40 to FA-42, FA-45, FA-46, FA-48, contract version 1.1, LC-8 to LC-10), refund execution (FA-16 sending, LC-7), the merchant-specific assistant test (S10, FA-43 for merchant cases, FA-44, TB-8, LC-11), and hosted merchant operations (FA-50, TB-10, LC-13).
+- **Kept as they were:** all code, the merchant backend included. Every research and evaluation file. Both S5 failures and the permanent lock. A0 as the historical research baseline. N3 inactive. D-001 to D-027, word for word.
+- **Not done:** no application code. No model, dataset, label or sealed record was opened. No provider or Razorpay call. Not merged: the merge is the owner's. Package 1 of D-027 was never started.
+- **Open problems:** the lab was read in the code, the register and the T1 audit, and was not run during the review. Whether every lab answer has a typed schema and a saved example is not known; step 2 finds out. The official page shows no deadline. Whether real dataset rows may appear in a public video is the owner's decision before step 8. TB-7 and TB-9 stay open unless the optional preview is built.
+- **Next:** the owner merges this branch's pull request. Then Duet starts **step 1, part A of [S1](phases/s1-demo-entry.md)** (TB-1 to TB-4) on `duet/s1-demo-backend`, on the owner's go-ahead.
+- **Test evidence:** `python scripts/check_docs.py` → `PASS 211 requirement IDs, 426 files`. Against `main` at `f01e7d1`: no register row removed, one added (D-028), no duplicate. `docs/DECISIONS.md` gained 58 lines and lost none. No file under `api/`, `core/`, `pipeline/`, `experiments/`, `web/`, `tests/` or `docs/results/` changed. The checker, tried in memory, refuses an unlisted `D-029` and a missing `D-028`. No project test was run on the laptop, because no application code changed; CI runs them on the pull request.
+
+## Direction amendment and development plan — `local/s8-direction-amendment`, 27 December 2026
+
+- **Task:** on 27 December 2026 the owner accepted recommendation B of the independent review (finish the roadmap with targeted improvements) and asked for the register, plan and S5 addendum edits on a branch for review, with no code.
+- **Done, documents only:** [D-027](DECISIONS.md#d-027-p-038-finish-the-roadmap-with-targeted-improvements) drafted from the owner's message, and P-038. Register amended with no row deleted; new rows FA-40 to FA-50, TB-7 to TB-13, LC-8 to LC-13, and D-025 to D-027; B1.4 and B1.5 deferred with reasons; B1.6 and P-028 kept as they were; S11 split. [Release plan 11.9](V1_RELEASE_PLAN.md#119-amendment-of-27-december-2026-d-027): packages, order, contract gaps, screens, end-to-end points, effort. [S5 addendum](results/final-test/S5_REPORT.md#7-addendum-27-december-2026-how-to-read-the-two-failures): both failures stand; sections 1 to 6 unchanged. A note in the roadmap.
+- **Pull request 19, read only:** merge recommended. Its sign-in, sessions and guard are sound for the documented Test Mode setup on the owner's computer. Findings recorded as TB-9 to TB-12. TB-9, TB-10 and TB-11 must close before anything is hosted.
+- **Base:** this branch starts at `c9133ae`, the head of pull request 19, because that pull request edits the same register rows. Merge it only after pull request 19.
+- **Corrections the same day, at the owner's request:** the amendment is D-027, because D-025 (stage 4 rules, proposed in pull request 9) and D-026 (stage 5 queue) were already approved on 26 December 2026; both are now written into DECISIONS.md unchanged. B1.6 and P-028 are kept. `scripts/check_docs.py` now protects all 210 IDs and refuses a register row whose ID it does not list. The stale final-test lines in `README.md`, `MODEL_COMPARISON.md` and `AI_RESEARCH_JOURNEY.md` are corrected. Twelve task files for the packages are in `docs/phases/` (`wp01` to `wp11` and the laptop sittings).
+- **Why 210 and not 208:** 182 before, plus 11 FA, 7 TB, 6 LC and P-038 make 207. One decision row would make 208. There are three decision rows, because D-025 and D-026 were approved earlier and had no rows.
+- **Coordination with Duet:** pull request 19 (`duet/s8-security`, `c9133ae`) was the only open branch, and was merged at `657ef0b` on 27 December 2026. This branch was then merged with `main`, with no conflict and no change to its files. It does not touch `scripts/check_docs.py`, `README.md`, `MODEL_COMPARISON.md`, `AI_RESEARCH_JOURNEY.md` or the new task files.
+- **Owner's approval, 27 December 2026:** D-025, D-026 and D-027 are approved, with the final roadmap and all 210 tracked IDs. The stage 5 safeguards are kept as they were: the 60-minute maximum case lock, the valid review durations, and no release while a critical data problem stands. Preparation of data contract version 1.1 is approved; card issuer and last 4 stay uncollected unless their availability, need and privacy effect are verified. No further research, planning or new features. Provider authorisation, the security gates and the owner's merge are never bypassed.
+- **Not done:** no application code. Not merged: the merge is the owner's. The first commit of this branch still says "D-025" in its message; the documents say D-027.
+- **Open problems:** TB-7 is read in the code and not reproduced. TB-9 was checked on a small test application, not on this one. Every Test Mode behaviour in LC-7 to LC-10 is unverified. Card issuer and last 4 are not collected.
+- **Next:** the owner merges this branch's pull request. Then package 1 (stage 8 close-out), laptop sitting A when the owner authorises it, and the approved packages in order.
+- **Test evidence:** `python scripts/check_docs.py` → `PASS 210 requirement IDs, 426 files`. The checker was also tried in memory: an added row `FA-51`, a removed `TB-9` and a second `D-026` are each refused. No register row was removed against `main` or against pull request 19. The S5 report differs from `main` by 58 added lines and no changed line; `final_frozen.json`, `final_result.json`, `final_receipt.json` and `experiments/final_test.py` are identical to `main`. No project test was run, because no application code changed.
+
+## Stage 8, part 1: isolation, time limits, safe errors, TB-6 and the API contract — `duet/s8-security`, 26 December 2026
+
+- **Task:** the owner asked on 26 December 2026, after merging pull requests 14, 15 and 16, to continue stage 7 and stage 8 backend work and to prepare API contracts for the frontend.
+- **Done:** merchant connections with lock, statement, idle and connect limits, and `503 busy_try_again` when one is reached; unexpected errors logged by type only; merchant isolation tested on every route; TB-6 test fix; [MERCHANT_API.md](MERCHANT_API.md) with examples for every merchant route from `scripts/merchant_api_examples.py`. [Task file](phases/s8-security-reliability.md). Tests: `tests/test_merchant_safety.py` (6), `tests/test_api_contracts.py` (4).
+- **Reviewer accounts, the owner's choice the same day:** migration `0011_reviewer_accounts.sql`, scrypt passwords, server-side sessions with idle and absolute limits, sign-in, sign-out and `me`, a pause after five failures, a guard on every merchant route, and the reviewer taken from the session. `scripts/reviewer_accounts.py` makes accounts on the server. `tests/test_reviewer_auth.py` (13).
+- **Not done:** TB-1 to TB-4 and the end-to-end synthetic run.
+
+## Stage 7, part 1: refund confirmation and review economics — `duet/s7-refunds-economics`, merged in pull request 18, 26 December 2026
+
+- **Task:** the owner asked on 26 December 2026 to continue stage 7 backend work where dependencies permit, without executing refunds, and to prepare stage 8.
+- **Done:** `core/refunds.py`, `api/services/refunds.py` and migration `0010_refund_intents.sql`: eligibility on facts read again under locks, a full-refund proposal, confirmation by repeating the exact amount and currency with a one-time token within 10 minutes, one retry-safe key per payment, reconciliation rules that never invent a provider answer, and sending locked. `core/review_economics.py`: the break-even range and net per review from the merchant's assumptions, never a saving. [Task file](phases/s7-refunds-economics.md), with stage 8 listed. Tests: `tests/test_refunds.py` (9), `tests/test_review_economics.py` (8).
+- **Not done:** sending, refund webhooks, N3 explanations and screens; see the task file.
+
+## Stage 6 preparation: brief checks, template and case format — `duet/s6-eval-prep`, merged in pull request 17, 26 December 2026
+
+- **Task:** the owner asked on 26 December 2026 for the stage 6 situations, providers, costs and method, and to continue GenAI evaluation preparation on synthetic data, with no provider call.
+- **Done:** `core/case_brief.py` (the fixed brief, its checks, the template and what the page would show), `core/assistant_cases.py` (12 situations, the case format, freezing only a complete set checked by a person and written independently of the provider under test), rule evidence items and outcome history in the case file. [Stage 6 plan](phases/s6-case-assistant.md) with candidate models and costs read on 26 December 2026. Tests: `tests/test_case_brief.py` (9), and outcome history in `tests/test_review_desk.py`.
+- **After the owner's decisions the same day** (12 situations approved; Groq `openai/gpt-oss-120b` as first candidate; ₹1 per case, ₹100 in total, no paid usage without approval): `api/providers/groq.py`, a locked adapter with strict structured output and template fallback; `experiments/assistant_eval.py`, the harness with budget and request limits and human measures only from two named reviewers; 16 development cases and 30 attack texts drafted for a person to check, in `experiments/assistant_cases/`. Tests: `tests/test_assistant_eval.py`.
+- **Checking materials:** a blank checking sheet for the 46 drafted cases, blind reviewer sheets with the organiser's key, and [steps for people](phases/s6-human-verification.md). `tests/test_assistant_eval.py` now 15.
+- **Not done:** any model call, the 32 locked cases (to be written apart from the prompt) and reviewer work.
+
+## Stage 5, part 3: case file and later outcomes — `duet/s5-case-file`, merged in pull request 14, 26 December 2026
+
+- **Task:** the owner asked on 26 December 2026 to continue the permitted stage 5 backend after pull requests 12 and 13 merged.
+- **Done:** `core/case_file.py`: the case file with evidence IDs, sources and times, findings that cite them, risk, urgency and evidence quality apart, missing facts as unknown, next steps from the approved list VS-1 to VS-6, related orders as a plain list, the customer reference as a token and notes as quoted data. Migration `0009_payment_outcomes.sql`: append-only outcomes that only move forward, with one writer per step. Routes for the case file and outcomes. [Task file, part 3](phases/s5-live-queue.md#3-part-3-the-case-file-and-later-outcomes). Tests: `tests/test_case_file.py` (5), 7 more in `tests/test_review_desk.py`.
+- **Not done:** screens. No refund, Razorpay call or provider call.
+
+## Stage 5: live review desk backend — `duet/s5-live-queue`, merged in pull request 11, 26 December 2026
+
+- **Task:** the owner asked on 26 December 2026 to continue the stage 5 live review desk backend, the next stage of the approved roadmap, after stage 4 merged at `a384159`.
+- **Done:** `core/review_queue.py`: action eligibility for every payment and fulfilment state (no refund or capture), the D-018 queue order, value groups that never change a band, capacity in minutes with the planning time and the merchant's own median after 20 reviews, overrides with reasons listed apart, a separate list of orders where nothing can still be done, and decision checks (reason required, action allowed, refused on changed facts). [Task file](phases/s5-live-queue.md). `tests/test_review_queue.py`: 16 tests on invented cases, including 5, 40, 100 and 3,000 orders.
+- **Part 2, after the owner approved the four points the same day:** migration `0008_review_desk.sql` (value cutoffs per currency, case locks, append-only extra reviews and decisions), the review desk service and five routes under `/merchant`. Ten-minute locks renewable by their holder up to 60 minutes; opening, renewing and deciding share the order's lock with registration. Release refused while a payment or items mismatch stands, with no bypass, in the code and in the database. `tests/test_review_desk.py`: 16 tests in PostgreSQL. Migration lists in three older tests now include 0008.
+- **Not done:** the screen. No money action, no Razorpay call.
+- **Also on 26 December 2026:** PR 9 merged at `a384159`, which closed the stage 4 branch. The owner reviewed the S5 protocol and checked its hash locally; S5 stays locked until the owner's separate authorization.
+
+## S5 closed: final test result — `local/s5-final-result`, 26 December 2026
+
+- **Run:** once, by the owner, on the laptop, under the protocol approved at `cdf20350…`. Frozen record, result and receipt committed by the owner; hashes checked against each other and the result recomputed from its day totals. [Report](results/final-test/S5_REPORT.md).
+- **Result:** 112,780 payments over 40 days, 1,106 reviews for each method. N3 found 404 frauds (precision 36.53%, recall 10.57%), A0 381 (34.45%, 9.97%), the amount rule 45 (4.07%, 1.18%).
+- **Evaluation completed; the candidate acceptance gate failed.** N3 met neither D-008 limit: precision lower end 32.23% against 40%, false positives per 1,000 upper end 6.64 against 6. A0 stays as the existing historical baseline, not called the gate winner. N3 stays inactive. Every N3 minus A0 interval includes zero.
+- **Closed:** `COMPLETED_RESULT_SHA256` set to the result's hash; every real stage refuses. Nothing was retrained, rerun or changed.
+
+## Stage 4 closed: bridge test result — `local/s4-bridge-result`, 26 December 2026
+
+- **Run:** once, by the owner, at `a384159`, exit 0. `docs/results/bridge-test/bridge_result.json`, SHA-256 `618c2afe…5b27`, checked against the owner's printed hash.
+- **Result at 1%:** rules 69 frauds, amount rule 65, A0 542, N3 599, chance 44.92. Signal shown by the fixed wording (precision lower end 4.1% against a 3.9% fraud rate). The difference from the amount rule is inside its range. [Report](phases/s3-bridge-local-check.md#4-result-26-december-2026). FA-20 **Done**.
+- **Not claimed:** merchant effectiveness. BR-1, BR-4 and BR-6 untested. Rules unchanged.
+
+## Stage 4: rules frozen, bridge test built — `duet/s4-behaviour-rules`, 26 December 2026
+
+- **Owner decisions, 26 December 2026:** first approved evidence quality, missing evidence adding no points, the shared cap for related signals, the restricted read-only Test Mode approach and the bridge method. Then froze the six rules with 30, 20, 20, 25, 10 and 0 points, the shared 30-point cap and the bands 0 to 9, 10 to 34 and 35 or more, keeping every earlier evidence, time-order, conflict, merchant-isolation and money-action safeguard. BR-1 stays off for merchant use until the Razorpay verification passes. The rules stay separate from the frozen S5 final test. **`DECISIONS.md` is the owner's to update**; suggested wording is in pull request 9.
+- **Done:** [the stage 4 task file](phases/s3-behaviour-rules.md) with decision tables A to E and [the read-only Razorpay verification procedure](phases/s3-razorpay-verification.md), for separate authorization; no call was made. `core/behaviour_rules.py`, frozen as `behaviour-rules-v1`: the six rules, the cap, bands, evidence quality, reasons with each fact's age, data problems shown and never scored, Test Mode or invented scopes only, BR-1's switch off for merchants, and a narrow `bridge_points` entry that gives points only and refuses unless the rules are frozen.
+- `experiments/bridge_test.py`: points for each historical payment from earlier payments of its `card1` group only; no label is read for points; no payment after day 140; every budget compared with chance, the amount rule, A0 and N3 at the same reviews, with 2,000 day draws; M4B's late-label and first-fraud groups; the fixed success wording; the result written once. [Laptop steps](phases/s3-bridge-local-check.md).
+- **Tests:** `tests/test_behaviour_rules.py` (21) and `tests/test_bridge_test.py` (11), invented data only. TB-6 investigation notes are in the release plan.
+- **Not done:** no Razorpay call, no bridge run, no route or screen.
+
+## Stage 2 verified: LC-6 and the S5 protocol — 26 December 2026
+
+- **LC-6:** the owner ran `python -m experiments.final_test replay-m4b` on the laptop at `955b9b6`. Reported output: `REHEARSAL ONLY: M4B days 102 to 140, already published. Not a held-out result`; `PASS day totals of N3 and A0 equal M4B's published ones: 39 days`; `PASS N3's precision and false-positive intervals equal M4B's`; `precision lower 0.474434, false positives per 1,000 upper 5.190108`; exit 0; working tree clean.
+- **Status:** S4 and T6A are **Verified**. LC-1 to LC-6 have passed. This is a rehearsal on published days, not a held-out result.
+- **The final period is still sealed:** no stage of the final test has run, and no check so far read a payment after day 140.
+- **S5:** [the protocol](phases/s5-final-test-protocol.md) is final for the owner's approval. Once approved by its SHA-256 and the hash is set in `experiments/final_test.py`, it is frozen; any change locks the command again.
+
+## Stage 2, S4 part 2: the final-test command — `duet/s4-rehearsal-prep`, 26 December 2026
+
+- **Task:** the owner approved the S4 task file on 26 December 2026, subject to full compliance with D-008, D-019, D-020 and D-023, with two decisions: the full transaction file is hashed only during the separately authorized real run, after the model checks and before evaluation; M4B's daily 1% allocation, ranking, rounding and tie-breaking are kept exactly. Ran in a Claude Duet cloud task.
+- **Done:**
+  - `experiments/final_test.py`: `check`, `extract`, `score`, `freeze`, `open-labels`, `evaluate` and `receipt`, as the [task file](phases/s4-final-test-rehearsal.md) sets them. It reuses M4B's review list, day totals, publish step and limits, `bootstrap_paired_day_metrics`, the loader, `rank_rule` and the identity reader. D-019's file hashes are read from where they are pinned, never typed again; A0's encoding file is the rebuilt one M4B ran.
+  - The real plan is **locked**: every stage refuses until the owner approves an exact S5 protocol by its hash, real stages refuse outside the supervisor, and a result closes the test for good.
+  - `replay-m4b`, rehearsal step 2 (LC-6): M4B's saved scores and labels for days 102 to 140 through the same counting and decision, against M4B's published totals and intervals. [Laptop steps](phases/s4-local-checks.md).
+  - `tests/test_final_test.py`: 29 tests on invented payments. The whole command; one result and one receipt; every stage refused once a result exists; the three lists spend the same reviews; scores identical in a second run; a wrong model hash stops before any file is opened; a changed source, wrong counts, changed code or files, a swapped model or a refused amount each stop the run and leave nothing; invented final days keep day 141 as history and never keep day 182; labels stay closed until the record is frozen; the published counts; the locked real plan opens nothing; interruption clears half-written work, allows one retry, then refuses; D-008 pass and fail cases, an undefined draw, and M4B's day draws; step 2's counting equals M4B's.
+- **Owner decision, 26 December 2026:** step 2 (LC-6) uses M4B's days 102 to 140 with the exact frozen A0 and N3 files and saved results, in place of W3. Rehearsal results stay separate from held-out evaluation results; `replay-m4b` prints that it is a rehearsal.
+- **S5 approval plan drafted:** [s5-final-test-protocol.md](phases/s5-final-test-protocol.md), without opening any sealed data. Not approved; the command stays locked until the owner approves that exact file by its hash.
+- **Reliability issue recorded as TB-6:** a Test Mode webhook timing test failed on two of three CI runs after `d4d0aaa` and passed on rerun; the webhook code was not changed. For later investigation, owner's request.
+- **Not done:** no dataset, model, score, label or identity file was opened. No final-period row or label was read. The real run was not started. N3 stays inactive.
+
+## Stage 2, S4 part 1: task file and identity reader — `duet/s4-rehearsal-prep`, 26 December 2026
+
+- **Task:** the owner's go for stage 2 preparation after LC-5, from private `main` at `889b410`. Ran in a Claude Duet cloud task.
+- **Done:**
+  - [The S4 task file](phases/s4-final-test-rehearsal.md), drafted for the owner. It plans part 2, the final-test command, by reusing M4B's stage pattern, the supervisor, the paired bootstrap, the loader and the amount rule, and lists three decisions for the owner. **Not approved yet.**
+  - `pipeline/identity_presence.py`, D-020's reader. It reads only the `TransactionID` column and returns, for the eligible IDs it is given, whether each appears. It keeps no other ID or column. Errors name a line number or a reason, never an ID or value. It refuses the real identity file, by its path or its name, unless its caller says it runs inside the approved final run.
+  - `tests/test_identity_presence.py`: 7 tests on invented files, including the refusal of the real file before it is opened.
+- **Brought up to date, 26 December 2026:** `main` at `d4d0aaa` (pull request 6, stage 3) merged in. Tracking-file conflicts resolved by keeping the verified stage 1 rows and marking stage 3's rows merged.
+- **Not done:** the final-test command (part 2) waits for the owner's approval of the task file. No dataset, model, score or identity file was opened. No final-period row or label was read. N3 stays inactive.
+
+## Stage 1 verified: LC-5 and closure — 26 December 2026
+
+- **LC-5 (B1.3):** the owner ran `scripts/n3_parity.py loader` on the laptop from `dev-main` at `889b410`. A0 and N3 both loaded through the loader; each reproduced all 115,790 scores of days 102 to 140; all four score hashes equalled the frozen M4B record; exit 0; working tree clean. Reported by the owner in the project chat; the printed lines were summarised, not pasted.
+- **Warning seen:** scikit-learn printed a feature-name warning during A0's scoring. It does not change any value: LC-5's hashes are exact. Cause: A0 was fitted on an unnamed sparse matrix, so LightGBM 4.6.0 records generated names (`Column_0`, …), and scikit-learn's input check inside `predict_proba` warns that the matrix passed at prediction has no names. M4B's own path, `booster_.predict`, skips that check, which is why M4B printed no warning. The warning is expected and is not silenced.
+- **How column order is checked.** Neither model stores real input names, because both were fitted on unnamed matrices. Order is checked by position and by bytes instead:
+  - **A0:** `FrozenModelRuntime` checks the preprocessor's and the model's file hashes against two manifests before loading. The preprocessor's bytes hold its column order (`feature_names`); LightGBM refuses a matrix with the wrong number of columns. LC-5 showed byte-equal scores.
+  - **N3:** `verify_package` requires the manifest's 38 inputs, in order, to equal the approved list; places each input by name into its fixed column; checks that the model text agrees with the codes on which columns are categories, the codes each category may use and that every other column is numeric; and checks every file hash. LC-3 and LC-5 showed byte-equal scores.
+  - So order is validated explicitly, but not by matching names, which the model files do not contain.
+- **Stage 1 is finished:** S2, B1.1 to B1.3 and FA-03 are **Verified**. LC-1 to LC-5 passed.
+- **Runtime verification is not activation.** N3 is still not active: no route, replay or screen uses it. Showing N3 in the lab, B1.4, B1.5 and S11 still need the final result and the owner's separate N3 activation decision (D-012, D-016).
+- **Next:** stage 2, S4. Its task file is drafted for the owner; the final test itself (S5) needs a passed rehearsal, LC-6 and its own approval.
+
+## Stage 1 laptop checks LC-1 to LC-4 — owner's computer, 26 December 2026
+
+- **Source:** the owner ran the checks alone, from private `main` at `2dbaf76` on `dev-main`, and reported the results in the project chat. This entry records that report. The printed lines were summarised, not pasted.
+- **Before starting:** Python 3.14.7, LightGBM 4.6.0 and numpy 2.5.5 matched. Working tree clean before and after.
+- **LC-2 (B1.2):** `scripts/n3_package.py package` and `verify` passed. The package's integrity checks passed.
+- **LC-3 (B1.2):** `scripts/n3_package.py check-scores` passed for 115,790 payments, with every expected hash equal.
+- **LC-1 (B1.1):** `scripts/n3_parity.py features` passed. Check A: all 38 inputs equal for 472,006 payments. The owner reports every expected hash matched, which covers check B's three score hashes.
+- **LC-4 (D1):** `scripts/run_tests.py`, the full run that allows no skip: 505 tests in 51 modules, 0 failures, 0 skips, exit 0.
+- **One difference from the usual setup:** Docker Desktop did not start, so LC-4 used a separate temporary PostgreSQL 18 server, not the PostgreSQL 17.11 container of `compose.local.yml`. Existing databases and volumes were not touched.
+  - **Effect on the gate:** LC-4's pass rule is no failure and no skip, and it is met. The rule names no database version. The workflow gives the PostgreSQL 17 check to GitHub CI (section 7.2).
+  - **PostgreSQL 17.11 coverage:** CI run 51895712348 on the same commit, `2dbaf76`, used `postgres:17.11-alpine` and passed 505 tests: 480 executed, 25 authorized skips, 0 failures.
+  - **What ran only on PostgreSQL 18:** of the 25 tests that CI skips, only one uses the database: `test_phase4_integration`'s release scenario. The other 24 (20 private-file and 4 Windows-only) use no database. Rerunning that one test on PostgreSQL 17.11 once Docker works would remove the difference. It is not required by the gate as written.
+- **Status:** B1.1 and B1.2 are **Verified**. F2 is verified for N3. LC-5 waits for the loader (pull request 7) to be merged. Stage 1 is verified only after LC-5.
+- **Not done:** no training, no M4B rerun, no N3 activation, no payment after day 140.
+
+## Stage 1, S2 part 2: the loader and compatibility check — `duet/s2-model-loader`, 26 December 2026
+
+- **Task:** stage 1, part 2, as [the S2 task](phases/s2-runtime-integration.md#part-2-loader-and-compatibility-check) sets it, after the owner merged part 1 (pull request 5, `2dbaf76`) and said go. Started from private `main` at `2dbaf76`, clean tree, post-merge CI green. Ran in a Claude Duet cloud task.
+- **Done:**
+  - `core/model_catalog.py`: one fixed, read-only table of exactly A0 and N3, each with name, version, feature version, accepted data source, currency label, amounts accepted, how it is verified and its reasons. `check_compatibility` refuses a wrong name, source or feature version before any file is opened. Only the historical IEEE-CIS source is accepted; merchant, synthetic and Test Mode data are refused for both.
+  - `api/model_loader.py`: `load_model`. A0 loads through `FrozenModelRuntime`, unchanged. N3 loads only through `verify_package` with `approved_n3()`. Both give names, versions, hashes, `check_amounts` and `score(vectors)`. Nothing falls back. Refusals have a fixed code and one sentence, never a path, hash, ID or amount. N3 says it has no reasons until B1.4. A synthetic package loads only through a test-only argument, and never under the name N3.
+  - Amounts (D-023): N3 refuses, with a count, source amounts that are negative, not finite, not numeric or over six decimals, using the research calculator's own check. Missing is accepted. A0 is unchanged.
+  - `scripts/n3_parity.py loader` for LC-5: A0 scores the released inputs and N3 the product's inputs for days 102 to 140, through the loader, against each model's saved M4B score digest and score-file hash. N3 checks every payment's amount first.
+  - The [laptop checklist](phases/s2-n3-local-checks.md#5-b13-lc-5) gives the command and its expected lines.
+- **Not active:** no route, replay, screen or script other than `scripts/n3_parity.py` imports the loader. A test checks this.
+- **Tests:** `tests/test_model_loader.py`, 18 tests. A0 stand-in: a 626-iteration classifier fitted on invented payments with its own manifests, checked by the real `FrozenModelRuntime`. N3 stand-in: the package tests' synthetic package. 14 of 14 planted faults caught. The first review found one survivor: the second check that a loaded N3 is the approved kind. A test now makes `approved_n3()` return a synthetic expectation and shows the loader still refuses.
+- **A0 scoring path:** M4B scored A0 with `booster_.predict` on the preprocessed rows, 4 threads. The loader uses `FrozenModelRuntime.score`, which calls `predict_proba`. LightGBM 4.6.0's `predict_proba` returns the same booster output as its second column, and a test shows equal bytes on the stand-in. LC-5 is the check on the real model.
+- **Checks (Python 3.14.7, PostgreSQL 16.16):** before, on `2dbaf76`: 505 tests in 51 modules, 480 executed and passed, 25 authorized skips (21 private, 4 platform), 0 failures. After: 521 tests in 52 modules, 496 executed and passed, 25 authorized skips (21 private, 4 platform), 0 failures. GitHub CI is the PostgreSQL 17 check.
+- **Real-data parity is unverified.** It needs LC-1 to LC-5 on the owner's computer.
+- **Not changed:** `core/features.py`, `core/n3_features.py`, `core/n3_package.py`, `core/review_policy.py`, `api/model_runtime.py`, `pipeline/`, `experiments/`, contracts, `DECISIONS.md`, frozen evidence, `api/routes/`, `api/schemas.py`, `web/`, migrations, `requirements.txt`.
+- **Next:** owner review and merge, then LC-1 to LC-5 on the laptop. Stage 2 waits for them.
+
+## Stage 1, S2 part 1: the parity script — `duet/s2-parity-script`, 25 December 2026
+
+- **Task:** stage 1, part 1, as [the S2 task](phases/s2-runtime-integration.md#part-1-parity-script) sets it. The owner approved S0 and D-024 and merged pull request 4. Started from private `main` at `5db11c2`, clean tree, post-merge CI green. Ran in a Claude Duet cloud task.
+- **Done:**
+  - `scripts/n3_parity.py features` for LC-1. Check A feeds every payment from the first training payment to day 140 through `N3FeatureReplay`, one second at a time, and compares its 28 numeric inputs with the research table from `experiments.table.build_table` by float32 bit pattern, and its 10 categories as the research encoder reads them. Check B scores the product's own values for days 102 to 140 through the verified package and compares the three hashes `check-scores` uses.
+  - It reads the same payments, through the same readers and frozen-record checks, as `scripts/n3_package.py check-scores`, and reads the expected hashes from the frozen record. It repeats no hash. It refuses a day after 140, a label, a payment after the last day asked for and any package but the approved one.
+  - It prints counts, PASS or FAIL, the first differing column, each differing column with a count, and hashes. It never prints a payment ID, row, amount or score.
+  - Product vectors are not kept: one second at a time, plus one fixed array for the scored payments. The research table is built in memory, as `check-scores` already does.
+  - The [laptop checklist](phases/s2-n3-local-checks.md#3-b11-lc-1) now gives the command and its expected lines.
+- **Tests:** `tests/test_n3_parity.py`, 14 tests on the N3 package tests' own invented fixtures. One changed number, one changed category and one missing-versus-zero value each fail and name their column. Check B is shown to score the product's values, not the research table's. The printed lines are checked against a fixed pattern and hold no payment ID or amount. 10 of 10 planted faults in the script were caught. The script was written just before its tests, in the same session; the faults show the tests are not mirrors.
+- **Checks (Python 3.14.7, PostgreSQL 16.16):** before, 491 tests in 50 modules: 466 executed and passed, 25 authorized skips (21 private, 4 platform), 0 failures. After: 505 tests in 51 modules: 480 executed and passed, 25 authorized skips (21 private, 4 platform), 0 failures. GitHub CI is the PostgreSQL 17 check.
+- **Not changed:** no protected file, contract, decision, frozen record, A0 file, research code, dependency, route or screen. Nothing imports the script. N3 not active.
+- **Laptop check still needed:** LC-1, `python scripts/n3_parity.py features`, from the merged commit, after the package step of LC-2.
+- **Next:** owner review and merge of part 1. Then part 2, the loader, on `duet/s2-model-loader` from `main`.
+
+## S0: direction, requirements and handoff — `local/s0-direction-handoff`, 25 December 2026
+
+- **Task:** the owner's S0 message. Documents and safe Git setup only. Started from private `main` at `ae9ea3f`, clean tree, CI green, no open pull request.
+- **Owner decision, 25 December 2026:** D-015 to D-023 and the S0 to S13 roadmap approved, with three conditions. All three are in the [recorded text](DECISIONS.md#s0-decisions-d-015-to-d-023): exact model hashes in D-019, no early access to final-period data in D-023, and local checks the owner can run without Claude Code in D-022.
+- **Done:**
+  - [REQUIREMENTS.md](REQUIREMENTS.md): one register of every feature, step, finding, reliability item, decision, proposal, deferral and open laptop check.
+  - [Release plan, section 11](V1_RELEASE_PLAN.md#11-roadmap-s0-to-s13): S0 to S13. Older order kept as history.
+  - Workflow, and short rules in AGENTS.md.
+  - [Stage 1 task for Duet](phases/s2-runtime-integration.md), its [laptop checklist](phases/s2-n3-local-checks.md), and the [S1 task](phases/s1-demo-entry.md) for stages 8 and 9.
+  - Both direction reports, with three privacy edits.
+  - `scripts/check_docs.py`, run by CI. It protects requirement IDs, links and frozen files, and refuses private file types.
+  - Laptop branch `dev-main`, following `dev/main`. No other branch was changed.
+- **Found while preparing:**
+  - N3 and A0 both have 626 trees, so "the 626-tree model" is ambiguous. D-019 names each by its files.
+  - A0 has two recorded encoding files. D-019 names the one M4B ran, `e093cf2b…`.
+  - B1.1's real-data check cannot run as its report describes. M4B saved payments, scores and reasons, but no feature rows. The S2 checklist gives a working method, which needs a small script.
+  - The blueprint lists refunds as a non-goal. The Test Mode refund therefore needs D-021, not only a change to D-004.
+  - Duet cannot install Chromium, so S1 adds its browser journey to CI.
+- **Checks:** `scripts/check_docs.py` passes with every requirement ID, and caught each of five planted faults in a throwaway copy. Every hash in D-019 is in an earlier committed record. Contracts, frozen evidence, product code and tests are byte-identical to `ae9ea3f`. 81 related backend tests passed on the laptop. The full public suite runs in CI on the pull request.
+- **Not done:** no product code, training, experiment, final-test access, N3 activation, payment action, model call or deployment.
+- **Order revised by the owner, 25 December 2026:** [ten stages](V1_RELEASE_PLAN.md#111-the-ten-stages), with the model runtime and final test first, and the frontend and release last. No requirement, decision or safeguard was removed. It changes point 4 of D-015, and is approved as [D-024](DECISIONS.md#d-024-p-037-the-ten-stage-order). The register has 181 IDs: the first 179, plus D-024 and P-037.
+- **Next:** [stage 1, part 1](phases/s2-runtime-integration.md) in Duet and the B1.2 checks on the laptop, after the merge and the owner's word.
+
+## Stage 3: merchant data contract, orders and payment links — `duet/s3-merchant-orders`, 25 December 2026
+
+- **Task:** stage 3, the owner's message of 25 December 2026: merchant-compatible data contract, order registration and versioning, payment-to-order links, evidence source, freshness and missing facts, database rules, API checks and tests. Started from private `main` at `5db11c2`, beside stage 1 part 1, as section 7.6 allows. No stage 3 task file exists, so the reconciliation, section 6.2, FA-05, FA-06, FA-07, TB-5 and the stage 3 row of the [release plan](V1_RELEASE_PLAN.md#113-when-a-stage-is-finished) were the specification.
+- **Done:**
+  - [Merchant data contract, version 1](MERCHANT_DATA_CONTRACT.md), a **draft until the owner accepts it**. Every field has a class (A to E), a source and a freshness rule. `core/merchant_contract.py` holds the same table, and a test fails if they differ. Order validation gives a fixed code and a field path, never a sent value.
+  - Migration 0007: `merchant_orders`, append-only `merchant_order_versions` and an append-only audit. The database refuses a changed or deleted version, two versions at the same merchant time, a current version that moves to older facts, a live environment and a payload that names another order.
+  - `POST /merchant/orders`: registered, exact duplicate, newer version or late version kept as history; same time with other content refused. `GET /merchant/orders/{order_id}` and `GET /merchant/payments/{payment_id}`: current facts with ages, every version, linked Test Mode payments, missing facts and notices (no payment, order details not received, items total differs, payment amount differs, late version kept). The merchant scope comes only from the server's Test Mode settings.
+  - **TB-5** in the same migration: a synthetic run with no case cannot complete, by the database alone. Existing rows and rules are unchanged.
+  - Nothing scores, ranks or judges: no risk point, band, queue or action. A0 and N3 never see merchant data.
+- **Tests:** `tests/test_merchant_contract.py` (15) and `tests/test_merchant_orders.py` (20), invented orders and payments, one through a real signed Test Mode webhook and the adapter. The upgrade test applies 0001 to 0006, saves rows, shows the zero-case completion the old rule allowed, applies 0007 and finds every old row, constraint and trigger unchanged, with only the TB-5 function changed. 13 of 13 planted faults caught. `tests/test_phase3_schema.py` lists the new migration in its three expected migration lists; no assertion was weakened.
+- **Checks (Python 3.14.7, PostgreSQL 16.16):** before, 491 tests in 50 modules: 466 executed and passed, 25 authorized skips (21 private, 4 platform), 0 failures. After: 526 tests in 52 modules: 501 executed and passed, 25 authorized skips (21 private, 4 platform), 0 failures. GitHub CI is the PostgreSQL 17 check.
+- **Not changed:** contracts already frozen, `DECISIONS.md`, frozen evidence, model files, `api/schemas.py`, `web/`, `requirements.txt`, the Test Mode adapter and every earlier migration.
+- **Brought up to date, 26 December 2026:** `main` at `889b410` (the S2 loader) merged in. Two tracking-file conflicts resolved by keeping both steps' rows; S2's own rows set to merged. Public suite on the merged tree (Python 3.14.7, PostgreSQL 16.16): 558 tests in 54 modules, 533 executed and passed, 25 authorized skips (21 private, 4 platform), 0 failures.
+- **Owner decisions, 26 December 2026:** the four open points are answered in the [contract](MERCHANT_DATA_CONTRACT.md#owner-decisions-on-the-four-open-points-26-december-2026): a server-side merchant token on the merchant and Test Mode evidence routes before any hosting (stage 8); no staleness threshold, and a version check on decisions (stage 5); a separate synthetic scope in the demo database; read-only class B fetches after provider approval, before stage 4 freezes its rules. The owner may also record them in `DECISIONS.md`.
+- **Merged** by the owner as `d4d0aaa`, 26 December 2026, which accepts contract version 1.
+- **Next:** stage 4, the behaviour rules, now has its accepted contract.
+
+## B1.2 closure — `duet/b1-2-model-packaging`, pull request 3, 25 December 2026
+
+- **Owner decision:** B1.2 conditionally accepted after review, with ten closure checks before merging. [Report, section 12](research/b1-2-model-packaging/B1_2_REPORT.md#12-closure-review-25-december-2026).
+- **Result:** all ten checks pass. No material defect. The diff touches no contract, decision, frozen record, A0 file, research code or dependency.
+- **Verified bytes are loaded bytes:** each file is read once into memory; hashes, code checks and LightGBM use those bytes. Tests show LightGBM receives exactly the approved bytes, and files swapped on disk during the check cannot reach the loaded model. Expected hashes come only from the caller.
+- **Parity:** synthetic M4B-compatible parity only, on fixtures from M4B's own stages (listed in report section 6). Real N3 score parity is not claimed.
+- **Added:** 5 tests (loaded bytes, swapped files, research order and category meaning, the three local commands end to end, the command line). `check-scores` also pins M4B's saved payments to the frozen record. Report section 8 now lists prerequisites, paths, every expected hash and the acceptance criteria.
+- **Checks:** 36 package tests; 23 of 23 mutants still caught. Full public suite (Python 3.14.7, PostgreSQL 16.16): 491 tests in 50 modules, 466 executed and passed, 25 authorized skips (21 private, 4 platform), 0 failures.
+- **New private skip:** the real-file package test skips without `data/processed/m4b/fit-1/`. The full Windows run, which allows no skip, must run it.
+- **Outstanding local checks, not done:** `scripts/n3_package.py` package, verify and check-scores on the real files; B1.1's real-payment parity; the full Windows run with private artifacts.
+- **Unchanged and pending:** P-027, P-028, P-030, B1.5's history requirement and separate N3 activation.
+- **Next:** B1.3 waits for the owner's word.
+
+## B1.2: the N3 model and codes as a checked package — `duet/b1-2-model-packaging`, 25 December 2026
+
+- **Task:** B1.2, as the owner's B1.2 message set it. Started from `main` at `dfeeb27` (B1.1 merge), clean tree. Ran in a Claude Duet cloud task. [Report](research/b1-2-model-packaging/B1_2_REPORT.md).
+- **Approved hashes confirmed:** model `fdfd5999…`, codes `d4d10855…` and setup `56489a08…` match N3_AMENDMENTS, the M4B protocol, the frozen M4B record (both fits), the M4B code and the N3 setup recomputed. No disagreement.
+- **Done:**
+  - `core/n3_package.py` packages the existing LightGBM model text and category-code JSON, byte for byte, with a canonical version-1 manifest: identity and version, feature contract 2, the 38 inputs in order, both hashes, setup and M4B provenance, runtime and missing or unseen category meaning.
+  - Verification checks every byte against hashes the caller approves (fixed in the code for N3, and checked against the hash-pinned frozen record), never against the manifest alone. It refuses missing, extra, linked, changed, mismatched, incompatible and malformed files before LightGBM reads anything. Packaging never overwrites and is all or nothing.
+  - Codes are read with M4B's research classes after a strict check, so every value keeps its training code. Synthetic fixtures carry their own kind and name and cannot pass as N3.
+  - `scripts/n3_package.py`: the owner's local packaging, verification and score check. Not run in the cloud.
+  - Not connected to anything. A0 unchanged. N3 not active. No training, no private file, no migration, no new package.
+- **Tests:** `tests/test_n3_package.py`, 31 tests on fixtures made by M4B's own stages on invented payments. Packaged scores equal M4B's saved synthetic scores byte for byte, through the research matrix and through B1.1's vectors. One test needs the owner's private fit files and skips without them. 23 of 23 code mutants caught.
+- **Checks (Python 3.14.7, PostgreSQL 16.16):**
+  - Before: 455 tests in 49 modules: 431 executed and passed, 24 authorized skips (20 private, 4 platform), 0 failures.
+  - After: 486 tests in 50 modules: 461 executed and passed, 25 authorized skips (21 private, 4 platform), 0 failures, 0 unexpected skips.
+- **Outstanding local checks, not done:** package, verify and check the scores of the real N3 files ([procedure](research/b1-2-model-packaging/B1_2_REPORT.md#8-local-procedure-for-the-owners-real-files)); B1.1's real-payment parity; the full Windows run with private artifacts from D1.
+- **Still pending:** P-030, P-027, P-028 and separate N3 activation; B1.5's history requirement; B1.3 to T7, the 22 frontend findings and TB-1 to TB-5.
+- **Next:** independent review of the pull request. B1.3 waits for the owner's word.
+
+## B1.1 closure — `duet/b1-1-production-features`, pull request 2, 25 December 2026
+
+- **Owner decision:** B1.1 conditionally accepted after review, with three points to resolve before merging. [Report, section 11](research/b1-1-production-features/B1_1_REPORT.md#11-closure-review-25-december-2026).
+- **History start:** accepted that exact M4B parity needs history from the first approved training payment. Recorded as a mandatory B1.5 acceptance requirement in the handover plan and release plan. B1.5 is not started.
+- **Amounts:** the refusal of negative amounts and amounts with more than six decimals comes from the frozen research calculator and feature reference, not from the B1.1 code. A0 is unchanged and still accepts them. Nothing is rounded or replaced. Proposed domain and refused-payment handling are P-030, a draft for the owner before activation. One test added to pin the domain.
+- **M4B fingerprint:** M4B ran from `4945350`, where all 40 recorded code hashes match. Frozen at `19a00cf`, result at `0d40270`, closed at `8aeccde`. The fingerprint already differed at `main` before B1.1, because of the closure. No record, hash, check or protocol changed. A rerun is still refused by the closure and by the fingerprint check.
+- **Checks:** 30 N3 tests (the 29 reviewed, plus the amount test). All 16 mutation checks still caught, rerun at closure. Full public suite (Python 3.14.7, PostgreSQL 16.16): 455 tests in 49 modules, 431 executed and passed, 24 authorized skips (20 private, 4 platform), 0 failures. Only tests import the N3 module.
+- **Outstanding local checks, not done:** B1.1's real-payment parity with M4B's saved rows, and the full Windows run with private artifacts from D1.
+- **Next:** B1.2 waits for the owner's word.
+
+## B1.1: the 38 N3 inputs in the product — `duet/b1-1-production-features`, 25 December 2026
+
+- **Task:** B1.1, approved by the owner under feature contract 2 (D-014). Started from `main` at `df1f79f`. Ran in a Claude Duet cloud task. [Report](research/b1-1-production-features/B1_1_REPORT.md).
+- **Done:**
+  - `core/n3_features.py` gives the 38 N3 inputs, in the frozen M4B order, step by step and as a batch, plus the 28 numeric inputs as N3's `float32` matrix. Raw `card1` groups history but is not an input. A payment carrying `isFraud` is refused.
+  - It runs A0's released calculator and the research calculator for the 23 inputs, rather than copying them, so product and research values are the same by construction. Both files are pinned to the hashes in the M4B record.
+  - Not connected to any route, replay, score or screen. A0 is unchanged. N3 is not active.
+- **Tests:** `tests/test_n3_features.py`, 29 tests on invented payments: schema and order, time safety, same second, input order, labels, missing and first payments, window edges, batch against replay, research parity, determinism and A0.
+  - The product's matrix equals the research matrix byte for byte, on 6 invented sets.
+  - Six broken calculators, and ten changes to copies of the real code, were each caught by at least one test.
+- **Checks (Python 3.14.7, PostgreSQL 16.16):**
+  - Before: 425 tests in 48 modules: 401 executed and passed, 24 authorized skips (20 private, 4 platform), 0 failures.
+  - After: 454 tests in 49 modules: 430 executed and passed, 24 authorized skips (20 private, 4 platform), 0 failures, 0 unexpected skips.
+- **No database migration** and no new package.
+- **To know:** values match M4B only if the replay starts at the training file's first payment (B1.5). The research calculator refuses negative amounts and amounts with more than six decimals, which A0 accepts. The new `core/` file means M4B's own code check would report a change at this commit; the frozen record is unchanged and M4B must not run again.
+- **Outstanding local checks, not done:** B1.1's real-data parity with M4B's saved rows, and the full Windows run with private artifacts from D1.
+- **Next:** independent review of the pull request. B1.2 waits for the owner's word.
+
+## D1C: final CI hardening — `duet/d1b-linux-ci`, 25 December 2026
+
+- **Owner decision:** the D1 verification gate was accepted, and D1C was approved on the same branch and pull request, with merge allowed only if every condition holds. [Report, sections 7 and 8](research/d1-linux-ci/D1_REPORT.md#7-d1-verification-gate).
+- **Changes, tests only:**
+  - The late-commit acknowledgement test is deterministic, using the manual clock, with every recovery assertion kept.
+  - Manual-clock response waits are bounded in real time.
+  - Held workers are released by test cleanup, even after a failed assertion.
+- **Checks:**
+  - A route with no deadline now fails 5 tests in 7 s, where it used to hang. Every earlier mutation check still holds.
+  - The webhook module had no failure in 50 normal and 120 contended runs.
+  - Full backend suite: 425 tests in 48 modules: 401 executed and passed, 24 authorized skips (20 private, 4 platform), 0 failures, 0 unexpected skips (Python 3.14.7, PostgreSQL 16.16).
+- **Outstanding local verification gate, not done:** the full Windows run with private artifacts present, where no skip is allowed.
+- **Next:** B1, when the owner says to start. B1 has not started.
+
+## D1A and D1B: Linux CI corrections — `duet/d1b-linux-ci`, 25 December 2026
+
+- **Task:** the first cloud task. D1A diagnosed the first GitHub CI run on `main` (`70aba0e`, run 51745551653), and D1B corrected it. Both were approved by the owner and ran in a Claude Duet cloud task. [Report](research/d1-linux-ci/D1_REPORT.md).
+- **Cause 1:** six `test_experiment_m4b` skips used reasons the public runner does not accept. The fix uses `requires_private`, plus an explicit list of four Windows-only test ids that may skip only in a public run off Windows. The unsupervised-worker refusal now runs on every platform. Unreadable skip output fails the module.
+- **Cause 2:** a race in a webhook test. When the 0.05 s budget expired before AnyIO's new worker thread took the job, storage never ran and the test waited for it. Confirmed on the real test under CPU load. Not a product defect. The fix gives the test a controllable event-loop clock, plus deterministic tests for both outcomes. No production file changed.
+- **Checks (Python 3.14.7, PostgreSQL 16.16, Node 24.19.0):**
+  - backend: 425 tests in 48 modules: 401 executed and passed, 24 skipped (20 private, 4 platform), 0 failed. No unexpected skip.
+  - frontend: type check, 63 tests and build pass.
+  - webhook module: 100 normal runs pass. 120 contended runs: one failure, in the unchanged late-commit test.
+  - **Not checked here:** PostgreSQL 17 and the browser tests. GitHub CI covers both.
+- **Open problems:** transitive Python packages are not pinned (a constraints file is pending, `ci.yml` unchanged). `test_committed_late_acknowledgement_recovers_exactly_on_redelivery` has the same race and was left unchanged. A full Windows run with private files is still a local check.
+- **Not done:** no model, data, private file, M4B, N3, B1 or frontend work. No merge into `main`.
+- **Next:** independent review of the pull request. B1 waits for the owner's word.
+
+## Private development repository — `v1/m4a-selection-protocol`, 25 December 2026
+
+- **Owner decisions:** P-029 (D-013) and P-026 (D-014) are approved. P-027, P-028, N3 activation and the final evaluation are not.
+- **Repository:** the private working repository, confirmed private while still empty. This commit is the one prepared for its `main`. The public repository was not changed.
+- **Safety check:** 687 stored files in the branch history were scanned, and all 40 images were opened. No dataset, model, score, row-level label, secret or payment row. Results.
+- **New:** [feature contract version 2](FEATURE_CONTRACT_V2.md) for N3, and the [milestone rule](../AGENTS.md#after-every-completed-and-verified-milestone). Version 1 is unchanged.
+- **Private files:** still only on this laptop's one disk. The owner has no external drive yet. An encrypted single-file copy is described but not tested.
+- **Not done:** no training, no M4B run, no final data, no activation, no application code.
+- **Next:** the first cloud task, CI and environment check. It also records the first CI result. B1 waits for the owner's word.
+
+## Research evidence, M4B closure and handover — complete on `v1/m4a-selection-protocol`, 25 December 2026
+
+- **Owner decision:** N3 is approved for integration preparation and as the final-evaluation candidate. **It is not active. A0 stays installed.** Recorded as D-012. [Draft amendments](research/m4-model-selection/N3_AMENDMENTS.md) are P-026 to P-028, none in force.
+- **377 fits verified** from the private files: 368 saved models and 9 fits that only chose a tree count. Every hash and published total matches. [Evidence index](research/evidence/README.md).
+- **New documents:** [research journey](AI_RESEARCH_JOURNEY.md), [model comparison](MODEL_COMPARISON.md), [reproducibility](REPRODUCIBILITY.md), three charts, and a README section.
+- **M4B is closed.** Every real stage refuses, even without its private files. A test on invented data replaces the skipped one.
+- **Private copy:** 1,005 files, 1.64 GB, read back and matching. **It is on the same physical disk as everything else.** The owner needs to copy it to an external drive.
+- **Repository check:** no dataset, model, score, label or secret in any reachable commit. Handover guide. Nothing was created or pushed.
+- **Gaps:** most original Phase 1 and 2 files were lost on or before 2 December and were rebuilt. The PostgreSQL review databases have no backup.
+- **Not done:** no training, no label access, no final period, no B1, no website work. Linux, PostgreSQL 17 and GitHub CI not run.
+- **Checks:** 407 tests in 47 modules pass, none skipped, with PostgreSQL 18 on this laptop. All 320 local document links work. The 14 released files, the blueprint, both contracts and the M4B protocol are unchanged. The private copy was restored in full to a test folder, all 1,005 files matched, and the test folder was deleted.
+- **Next:** the owner's answers on the external copy, P-029 and P-026.
+
+## M4B, one check of N3 — complete on `v1/m4a-selection-protocol`, 25 December 2026
+
+- **Report:** [M4B_REPORT.md](research/m4-model-selection/M4B_REPORT.md). **N3 passed every rule. It is not promoted, and A0 is still the released model.**
+- **Result:** 599 frauds against 542 in 1,143 reviews. Recall gain +1.25 points [+0.16, +2.32]. False positives fell from 601 to 544.
+- **Weak spots:** the margin is narrow, the later half adds only 10 frauds, and N3 finds 59 fewer frauds in product C.
+- **Run:** approved by the owner for the exact protocol. Nine stages in 6 minutes 39 seconds, none repeated. All seven checks passed and were committed before labels were opened, once.
+- **Not opened:** the final period and the identity file. Results with and without identity data stay required (P-024).
+- **Checks:** 33 M4B tests: 32 pass, and one is skipped by design because it would start the real command. The 14 released files are unchanged.
+- **Open problems:** Linux, PostgreSQL 17 and GitHub CI not run. Backups are on the same laptop, without private models, scores or labels.
+- **Next:** the owner's model decision (P-025). B1, T2c and all other planned backend and website work are kept and not started.
+
+## M4B safety corrections — complete on `v1/m4a-selection-protocol`, 25 December 2026
+
+- **Result:** six corrections from an independent review are made and tested. [Findings](research/m4-model-selection/M4A_REPORT.md#10-safety-corrections-25-december-2026). **M4B stays locked and was not run.**
+- **Owner decisions:** N3 stays the only candidate and A0 the only fallback. P-023 is accepted and recorded as D-011.
+- **Main gaps closed:** saved files are hashed again instead of trusted, all seven simpler models are required, and the time and memory limits are enforced.
+- **Identity file dropped from M4B:** its order was never recorded, so no safe stopping point can be shown. The split decided nothing.
+- **Unchanged:** the model, acceptance limits and number of runs. The [protocol](research/m4-model-selection/M4B_PROTOCOL.md) has a new hash, because its safety text changed.
+- **Checks:** 33 M4B tests, 20 of them new, and 105 other experiment tests pass. The full suite was not run, because no application code changed. The 14 released files are unchanged.
+- **Not done:** the full-size rehearsal was not repeated under the new supervisor. Linux, PostgreSQL 17 and GitHub CI not run. Backups are on the same laptop, without private models.
+- **Next:** followed by the M4B run above.
+
+## M4A research closure and selection protocol — revised after review on `v1/m4a-selection-protocol`, 24 December 2026
+
+- **Report:** [M4A_REPORT.md](research/m4-model-selection/M4A_REPORT.md). No model was fitted on project data. Validation and the final period stayed closed.
+- **Owner decisions:** M3c-2A accepted. The first CatBoost protocol was rejected for breaking the same-second rule. M3c-2B and M3c-3 are deferred and not authorised. CatBoost was never fitted on project data.
+- **Candidate:** **N3**, first in the order agreed in P-019. The earlier L5 recommendation is withdrawn, because its tie-break was written after the results. L5 stays eligible. A0 stays if the check fails.
+- **P-010 solved:** the historical preprocessor is reproduced with its exact recorded hash. It gives the same output and scores under the original November code. The original file itself was not recovered.
+- **M4B ready for review, locked:** [protocol](research/m4-model-selection/M4B_PROTOCOL.md) and `experiments/m4b.py`. 2 fits, 2 N3 scoring runs, 1 A0 scoring run, one opening of validation labels.
+- **Corrected:** the first protocol hashed the whole raw file, which reads the final period. Now nothing after day 140 is read.
+- **Known risk:** passing the main rule is close to a coin toss for N3, even if its research gain is real.
+- **Product gap:** today's explanation code refuses N3's columns. [B1 steps](research/m4-model-selection/M4A_REPORT.md#6-b1-work-only-if-m4b-passes-and-the-owner-promotes-n3) and the [T6A rehearsal](research/m4-model-selection/M4A_REPORT.md#7-t6a-rehearse-the-final-run-without-opening-it) are planned, not built.
+- **Checks:** 191 focused tests in 23 files pass, none skipped, 13 of them new for M4B. The full suite was not run again, because no application code changed. The 14 released files are unchanged.
+- **Open problems:** Linux, PostgreSQL 17 and GitHub CI not run. Backups are on the same laptop, without private models. No approved document states a submission deadline.
+- **Next:** followed by the M4B safety corrections above.
+
+## M3c-2A CatBoost safety check — complete on `v1/m3c2a-catboost-safety`, 24 December 2026
+
+- **Report:** [SAFETY_REPORT.md](research/m3c2-catboost/SAFETY_REPORT.md). Made-up data only. CatBoost was not given any project data.
+- **Installed:** CatBoost 1.2.10 in its own environment, outside the repository. The project environment did not change.
+- **Problem 1:** `has_time=True` lets one payment's label affect the next payment in the same second. No CPU setting fixes it.
+- **Problem 2:** CatBoost's default counts include later fitting payments.
+- **Safe setup found:** one fitting payment per second, and label statistics only. All 16 safety tests give the expected result and every deliberate break is caught.
+- **Cost:** CatBoost would learn from 3% to 4% fewer payments. This is a protocol change and needs approval.
+- **Plan reduced:** 86 fits may not fit in 4 hours. The [revised protocol](research/m3c2-catboost/PROPOSED_PROTOCOL.md) has at most 56, plus 2 retries.
+- **Checks:** 105 experiment tests pass, 12 of them new, and the 14 released files are unchanged. The full backend suite was not run again, because no application code changed.
+- **M3c-1:** accepted by the owner with its documented limitations. N3, N2 and L5 all stay eligible LightGBM candidates.
+- **Open problems:** Linux, PostgreSQL 17 and GitHub CI not run. Backups are on the same laptop, so they do not protect against losing it.
+- **Next:** accepted by the owner. P-021 training was not authorised. M4A followed.
+
+## M3c-1 evidence closure — complete on `v1/m3c1-seed-stability`, 24 December 2026
+
+- **Review:** M3c-1 was conditionally accepted, pending these checks. [Results](research/m3c1-seed-stability/M3C1_REPORT.md#15-evidence-closure-24-december-2026). Nothing was trained or installed.
+- **Rows:** the sampled rows of all 210 models were rebuilt from their seeds. All 131,460 tree sample sizes match, and 839 of 840 leaf checks. The one difference is explained in the report.
+- **Six rules:** rule 4 uses the five sampled seeds, the other five use the unsampled runs. This was in the frozen protocol. No calculation error.
+- **New finding:** N2 and L5 would fail rule 3 for one sampled seed. Eligibility does not change.
+- **N3, N2 and L5:** with full labels N3 finds fewer frauds. With the last 28 fitting days removed, they cannot be ranked. No winner is declared.
+- **CatBoost:** a [protocol](research/m3c2-catboost/PROPOSED_PROTOCOL.md) is proposed for N3 and L5, 12 main fits and at most 86 in total.
+- **Tests:** 43 experiment tests pass. The full suite was not run again, because no tested code changed since 351 of 351 passed.
+- **Open problems:** Linux, PostgreSQL 17 and GitHub CI not run. Backups are on the same laptop, without the private models.
+- **Next:** accepted by the owner. M3c-2A followed.
+
+## M3c-1 five seeds — complete on `v1/m3c1-seed-stability`, 23 December 2026
+
+- **Owner decisions:** M3b-2 accepted. P-020 approved: P1 joins as a reference that cannot be promoted.
+- **Report:** [M3C1_REPORT.md](research/m3c1-seed-stability/M3C1_REPORT.md). The [protocol](research/m3c1-seed-stability/PROTOCOL.md) was committed before training. 210 fits, none failed or retried.
+- **Rules:** A2, B4, L5, N2 and N3 pass all six. P1 fails rules 1, 2 and 4.
+- **Late labels, mean of five seeds:** N3 667, N2 656, L5 652, B4 622, A2 606, A0 531. The first three are level.
+- **N2:** beats A2 for all five seeds, but L5 for only three. Its earlier 255 in W2 is not repeated.
+- **P1:** 713 with late labels, so the earlier 710 is stable.
+- **Shortlist for M3c-2:** N3, N2 and L5.
+- **Data access:** training-only file. Validation and the final period stayed closed.
+- **Promotion:** none. Released model and evidence unchanged.
+- **Checks:** 351 of 351 backend tests pass on Windows. Linux was not run. Commits are local only.
+- **Next:** the evidence closure above.
+
+## M3b-2 behaviour families — complete on `v1/m3b2-family-attribution`, 23 December 2026
+
+- **Report:** [M3B2_REPORT.md](research/m3b2-family-attribution/M3B2_REPORT.md). The [protocol](research/m3b2-family-attribution/PROTOCOL.md) was committed before training. 87 fits, none failed.
+- **Full labels:** no behaviour family clearly improves A2. The best adds 13 frauds.
+- **Late labels:** families help only together, 681 against 606. This may be luck and needs five seeds.
+- **Without raw `card1` and `card2` (P1):** best late-label result, 710, and 59 first frauds. With full labels it finds 1,025 and fails promotion rules 1 and 2.
+- **Shortlist for M3c-1:** A0, A2, N2, N3, L5 (N2 without the time input) and B4 (A2 plus sharing).
+- **Owner decisions:** late-label results decide between setups that pass all rules. The six rules stay as they are.
+- **Data access:** training-only file. Validation and the final period stayed closed.
+- **Promotion:** none. Released model and evidence unchanged.
+- **Checks:** 344 of 344 backend tests pass on Windows. Linux was not run. Commits are local only.
+- **Next:** accepted by the owner. M3c-1 followed.
+
+## M3b diagnostics, late labels and behaviour — complete on `v1/m3b-diagnostics-and-behaviour`, 23 December 2026
+
+- **Report:** [M3B_REPORT.md](research/m3b-diagnostics-and-behaviour/M3B_REPORT.md). The [protocol](research/m3b-diagnostics-and-behaviour/PROTOCOL.md) was committed before each part.
+- **Source of A2's +113:** cards that already had a known fraud. A2 finds fewer first frauds than A0: 12 against 31.
+- **Late labels:** without the last 28 fitting days, A0 finds 535 and A2 606. Rule 5 passes for A2, but every model loses almost half.
+- **Behaviour inputs (N2):** no gain with full labels. With late labels, 681 against A2's 606.
+- **Not run:** the four families one at a time. The message refers to an earlier M3b-2 brief that is not in our records.
+- **Data access:** training-only file. Validation and the final period stayed closed.
+- **Promotion:** none. Five seeds are still to run. Released model and evidence unchanged.
+- **Checks:** 337 of 337 backend tests on Windows. Linux was not run, because Docker would not start. Commits are local only.
+- **Next:** owner review, and a choice of which case decides: labels at once, or 28 days late.
+
+## M3a encoding and tree count — complete on `v1/m3a-encoding-and-iterations`, 23 December 2026
+
+- **Task:** the owner accepted M2 and approved LightGBM training on the training-only file, for six setups with the original 16 inputs.
+- **Report:** [M3A_REPORT.md](research/m3a-encoding-and-iterations/M3A_REPORT.md). The [protocol](research/m3a-encoding-and-iterations/PROTOCOL.md) was committed before training.
+- **Baseline:** reproduced exactly: 331, 400 and 271, with identical scores and queues.
+- **Best setup:** native categories with 626 trees (A2) found 1,115 frauds in 1,848 reviews, against 1,002. It is better in all three windows.
+- **No gain:** choosing the tree count inside the fitting days, or grouping rare values, did not beat A2 at 1%.
+- **Main risk:** A2 depends on cards with recent known fraud. The late-label test has not been run.
+- **Data access:** training-only file. Validation and the final period stayed closed.
+- **Promotion:** none. Released model and evidence unchanged.
+- **Checks:** 322 of 322 backend tests pass. Commits are local only.
+- **Next:** owner review. M3b needs approval, and the report suggests running the late-label test first.
+
+## M2 features and experiment runner — complete on `v1/m2-feature-engineering`, 23 December 2026
+
+- **Task:** the owner accepted M1 and approved P-011 for isolated experiments. No model was trained. No validation or final-period row was read.
+- **Report:** [M2_REPORT.md](research/m2-feature-engineering/M2_REPORT.md), with a [feature reference](research/m2-feature-engineering/FEATURE_REFERENCE.md) and the [M3 matrix](research/m2-feature-engineering/EXPERIMENT_MATRIX.md).
+- **Built:** `experiments/` holds a checked training-only file, 23 new inputs, three encodings and a runner. It is separate from the product, and no released file changed.
+- **Correctness:** 165,600 values equal an independent calculator. 17 deliberate bugs were all caught.
+- **Baseline:** inputs are identical to the released preprocessor on all 354,324 training rows. The baseline result itself can only be reproduced in M3.
+- **Checks:** all backend tests pass locally and in a clean copy. Website tests were not run, because nothing there changed. Nothing ran on GitHub.
+- **Backup:** a verified bundle of all branches is beside the repository, on the same laptop.
+- **Commits:** local only. Not pushed.
+- **Next:** owner review of the promotion rules and three questions in the matrix. M3 needs approval.
+
+## M1 model audit — complete on `v1/m1-model-audit`, 23 December 2026
+
+- **Task:** the owner moved AI/ML work ahead of the screens and asked for research and planning only. Nothing was trained, and no model, feature, backend, screen or database changed.
+- **Report:** [M1_MODEL_AUDIT.md](research/model-improvement-audit/M1_MODEL_AUDIT.md), with a feature catalogue, experiment plan and source list.
+- **Baseline:** all reported numbers confirmed. At 1%, the best possible recall is 25.1%, and the model finds 47.4% of that.
+- **Main findings:** history features may add little; one-hot card encoding wastes 98% of its `card1` columns; the 86.7% and 96.6% figures came mostly from masked `C` columns whose timing cannot be proved.
+- **Recommendation:** keep LightGBM, test simpler encoding and recent-activity features first, and CatBoost as the only challenger. Keep the current model if nothing passes the fixed rules.
+- **P-010:** all available evidence says the two preprocessors behave the same. The historical file is lost, so a direct comparison is impossible.
+- **T2b review:** no high-severity problem. Five smaller corrections (TB-1 to TB-5) are listed. The switched-off guard in two tests does not weaken coverage.
+- **Data access:** saved results, plus training rows for days 1–100 with labels blanked. No final-period row, label or score was read.
+- **Checks:** both scripts ran; links, whitespace and protected files checked. Test suites were not rerun, because no code changed and they write to databases.
+- **Open risk:** all commits since `1f8a1d4` exist only on this laptop.
+- **Commits:** local only. Not pushed.
+- **Next:** owner review. M2 needs approval of P-011. T2c and all 22 screen findings are kept and come after B1.
+
+## T2b demo sessions — complete on `v1/t2b-demo-sessions`, 23 December 2026
+
+- **Task:** T2b under D-010. The owner accepted T2a first. No model was trained or run, and no final-test data was read. P-009 and P-010 stay deferred.
+- **Built:** private visitor sessions and the full demo journey through `/demo` routes. Contracts, lifecycle, security, limits and maintenance are in [DEMO_API.md](DEMO_API.md).
+- **Database:** migration `0006_demo_sessions` adds three tables and one completion rule for synthetic runs. Nothing changes for historical runs.
+- **Design choices:** a second database behind separate routes; a `Start-Key` header so first clicks without a cookie reach one run; `SameSite=Strict` instead of the planned `Lax`, because the website and API share one address; several tokens per session, so a lost response can be repeated. No new dependency.
+- **Outcome name:** demo responses use `synthetic_outcome`. The historical `historical_outcome` field is unchanged.
+- **Results:** backend 258 passed, 0 skipped (229 before, 29 new). Clean Linux container without private files: 258 run, 0 failed, 19 skipped, no demo test among them. Website 63 passed; type check and build passed. Browser: 3 prepared-response tests and the full real-data acceptance run passed.
+- **Extra checks:** two visitors in Edge through the website address, with three simultaneous first clicks. A throwaway PostgreSQL server was stopped, started and killed in the middle of a review; the saved state was identical each time. A test kills the API process four times and closes its database connections.
+- **Measured:** 0.44 s per start, about 227 KB per run.
+- **Changed existing tests:** `test_phase3_schema.py` lists migration 0006. Two tests in `test_synthetic_demo_database.py` read demo runs through historical routes, which now refuse them; they switch off that outer guard and keep every assertion. The guard has its own test.
+- **Upgrade check:** read-only copies of the four preserved databases were upgraded to 0006. Every row and digest stayed the same, and demo setup refused each. The originals still have migrations 0001 to 0003 and the same cursors, decisions and reveals.
+- **Not touched:** `core/`, `web/`, `pipeline/`, `blueprint.md`, `DECISIONS.md`, models, Razorpay and the preserved databases.
+- **Limits:** no screen or button. Limits are for the whole demo, not per address. CI has not run on GitHub.
+- **Commits:** local only, on top of `860690b`. Not pushed.
+- **Next:** T2c, using the work order in [V1_RELEASE_PLAN.md](V1_RELEASE_PLAN.md) section 7. Not started.
+
+## T2a synthetic demo data — complete on `v1/t2a-synthetic-demo`, 23 December 2026
+
+- **Task:** T2a under D-010. The owner accepted T1 first. No model was trained or run, and no final-test data was read. P-009 and P-010 stay deferred.
+- **Frontend findings:** [the audit](research/2026-12-23-t1-frontend-audit.md) is now a tracker with ID, severity, screen, task, acceptance check and status. Two findings were added: B11, button names announced differently from their text, and B12, the decision form needing too much scrolling, split from B1. All 22 are open. No screen changed.
+- **Database:** migration `0005_synthetic_demo_replay` allows `synthetic_demo` runs of exactly one day and 200 payments. One database cannot hold both sources, and demo points can score only demo runs. Every other rule, trigger and function is unchanged, which a test checks.
+- **Demo:** `core/demo_scorer.py` (points formula), `pipeline/demo_fixture.py` (200 payments, 768 earlier ones), `pipeline/prepare_demo.py` (guarded storage) and `local_app.py setup-demo [--replace]`. Formula, cases and limits are in [SYNTHETIC_DEMO.md](SYNTHETIC_DEMO.md).
+- **API:** responses carry `evidence_source`, and context and score wording follow it. Historical wording is unchanged.
+- **Budgets, using the real selector:** 1, 2, 4 and 10 reviews find 1, 1, 2 and 2 labels. The active policy stays 1%.
+- **Results:** backend 229 passed, 0 skipped (196 before, 33 new). Clean Linux container without private files: 229 run, 0 failed, 19 skipped, none of them demo tests. Website 63 passed; type check and build passed. Browser: 3 prepared-response and 6 real-data tests passed, the latter with real restarts.
+- **Isolation test:** the private Phase 4 test is unchanged. `test_demo_does_not_leak_into_policy_lab_or_test_mode` is a public version with an invented results file, so CI now covers this check.
+- **Changed existing test:** `test_phase3_schema.py` lists migration 0005 in its three expected lists. Nothing else in existing tests changed.
+- **Upgrade check:** the four preserved databases were copied by read-only dump and upgraded. Every replay table kept the same rows and digest, and the demo setup refused each copy. The copies were then dropped. The originals still have migrations 0001 to 0003 and the same cursors, decisions and reveals.
+- **Files that must not change:** the model (`0d1a1f6a…`), preprocessor (`e093cf2b…`) and Policy Lab release (`11c65905…`) hashes match. `core/features.py`, `core/review_policy.py`, `pipeline/preprocess.py`, `pipeline/metrics.py`, `web/` and `blueprint.md` have no changes.
+- **Limits:** no sessions, screen or button. The website refuses to open the demo database, because its screens would label it IEEE-CIS. Completion does not yet require both decisions. CI has not run on GitHub.
+- **Commits:** local only, on top of `404118b`. Not pushed.
+- **Next:** T2b, using the work order in [V1_RELEASE_PLAN.md](V1_RELEASE_PLAN.md) section 7. Not started.
+
+## T1 foundation — complete on `v1/t1-foundation`, 23 December 2026
+
+- **Owner decisions:** P-008 accepted as D-010. P-009 deferred until after T5. P-010 deferred until before T6. No licence applied.
+- **Local app:** `scripts/local_app.py` has three commands. `setup` starts a separate PostgreSQL (`reviewbound-local-postgres`, port 55441, `compose.local.yml`). `import-historical` copies saved replays. `run` starts one API (8000) and the website (4173). It drops inherited `REVIEWBOUND_` settings, so real Razorpay keys never reach the app.
+- **One API process:** `web/vite.config.ts` now sends Policy Lab requests to the same API. `REVIEWBOUND_POLICY_API_TARGET` still overrides it. The webhook receiver stays separate; the product API answers 404 for it.
+- **Copies:** `reviewbound_app` holds the active run `936e3e35…` (3 decisions) and the completed run `1c928ba1…`. `reviewbound_acceptance` holds the active run before any decision, from `reviewbound_p3_t6_fix_acceptance`, and is rebuilt by the browser tests. Every copied table matched its source by row count and digest. Sources were opened read-only; PostgreSQL's counters show no writes to them.
+- **Tests:** `scripts/run_tests.py` runs modules in parallel with throwaway databases and fails on any unexpected skip. 18 tests that need private files now skip with a reason when those files are missing. No assertion changed.
+- **CI:** `.github/workflows/ci.yml` has backend and website jobs with pinned actions, read-only permission and no secrets. `.gitattributes` keeps LF endings, because source hashes are checked.
+- **Docs:** README rewritten. [Experiment note](research/2026-12-23-feature-headroom/README.md) explains the 86.7% and 96.6% figures. [Frontend audit](research/2026-12-23-t1-frontend-audit.md) lists 10 bugs and 10 polish items.
+- **Results:** backend 196 passed, 0 skipped. Clean Linux container: 196 run, 19 skipped for missing private files, 0 failed. Website 63 passed; type check and build passed. Browser: 3 prepared-response tests and 6 real-data tests passed, the latter with the API and website stopped and restarted between stages. A fresh copy installed, started with an empty database and showed honest empty and unavailable states.
+- **Screenshots:** [`review-screenshots/t1-2026-12-23/`](review-screenshots/t1-2026-12-23/). Images with individual dataset rows stay in the ignored `artifacts/t1_screenshots/`.
+- **Not done or limited:** CI has not run on GitHub, because nothing was pushed. Interface bugs were recorded, not fixed. The public run skips the combined Phase 4 isolation test, because that test also needs the private Policy Lab file. Evidence has no real receipts.
+- **Not touched:** preserved databases, models, final-test rows or labels, Razorpay, `blueprint.md`.
+- **Commits:** `f894d8a` to `c970bc8`, then the commit that adds this entry. Local only, not pushed.
+- **Next:** T2a, using the work order in [V1_RELEASE_PLAN.md](V1_RELEASE_PLAN.md) section 7. Not started.
+
+## T0 audit and V1 release plan — 23 December 2026
+
+- **Done:** checked the owner's handoff against the repository, decisions, artifacts and local databases. Wrote [V1_RELEASE_PLAN.md](V1_RELEASE_PLAN.md) with corrections, agreed features and task order. Added P-008 to P-010 to `PROPOSALS.md`. Added [FEATURES.md](FEATURES.md) and corrected its demo preparation.
+- **Base:** `backup/local-latest` at `1f8a1d4`, 8 commits ahead of `main` and 0 behind.
+- **Main finding:** populated replays survive. The 4 December "blocked" note applied to the database then in use. `reviewbound_p3_t9_smoke_gate` (completed) and `reviewbound_p3_t7_acceptance_final` (active) both work with the current API, and one process can also serve Policy Lab.
+- **Checks:** read-only database survey; in-process API reads of summary, cases, missed cases and Policy Lab against three databases, all as expected; SHA-256 of both raw files, the model and the release matched. Test suites were not rerun and no browser was opened.
+- **Not touched:** application code, databases, models, final-test labels, `DECISIONS.md` and `blueprint.md`.
+- **Risks:** real Razorpay receipts are lost with their temporary database.
+- **Next:** T1 foundation, after the owner approves the plan. P-008 is needed before T2.
+
+## Frontend spec audit and loaded-workspace revision — uncommitted, 4 December 2026
+
+- Audited the implementation spec against the current pages. Investigations had the correct API workflow but its loaded header, queue explanation, case hierarchy and technical detail presentation were too flat; Run Summary had authoritative totals but no direct return action and exposed the replay identity too prominently; Policy Lab and Evidence already retained their real API integrations, tabs, disclosures and notes behavior.
+- Revised the actual loaded Investigations page: compact persisted run metadata, released-queue framing, separate “Review next released case” and “Advance one event” controls, case-entry rationale, uncalibrated ordering-signal treatment, primary/additional permitted facts, technical provenance disclosure, clearer decision receipt, and locked-versus-explicitly-revealed outcome hierarchy. Run Summary now offers a direct continue-reviewing action and puts the full replay identity behind a disclosure.
+- Current visual review captures: `docs/review-screenshots/investigations-entry-current-desktop.png` and `investigations-entry-current-mobile-390x844.png`. They are the current no-replay entry state; loaded Investigations and Run Summary screenshots remain blocked because the presentation API database has no prepared replay. Existing populated Policy Lab/Evidence captures are retained as historical review candidates, not live proof of the current database.
+- Validation after this revision: Vitest **63/63**, `npm run typecheck` passed, `npm run build` passed, and `git diff --check` passed. The real live journey remains **blocked before opening a replay**; no replay, database, provider receipt, payment, artifact, model, or final-test data was fabricated or mutated. All changes remain uncommitted.
+
+## Frontend implementation specification pass — uncommitted, 4 December 2026
+
+- Gates A–C: read the complete `docs/ReviewBound-Frontend-Implementation-Spec.md`, preserved the dirty `product/premium-experience` tree, verified the Vite presentation URL (`127.0.0.1:4173`), proxy targets (replay/Evidence `8000`, Policy Lab `8011`), and current source/API contracts. The no-run screen now presents the required **Investigations** entry state with the fixed-budget workflow explanation, known-ID entry, and separate missing-replay/API-offline messages.
+- Gates D–E: retained the existing decision/reveal request ownership and idempotent recovery logic, persisted queue status fields, separate playback advancement, and replay-scoped Run Summary endpoint. The active implementation remains truthful when no replay is available and does not fabricate a case or run.
+- Gates F–G: retained the API-backed Policy Lab measured release/scenario separation and the Evidence receipt/timeline/technical-disclosure/notes behavior. The fixed release endpoint is live through `8011` and returns HTTP 200. Evidence remains blocked by the missing provider database, not by a frontend substitution.
+- Gate H validation: `npm test -- --pool=threads` **63/63**; `npm run typecheck` passed; `npm run build` passed; focused Playwright `npm run test:e2e -- tests/policy_lab.spec.ts tests/test_mode.spec.ts` **3/3** passed with host process permissions; `git diff --check` passed. The initial sandboxed Playwright attempt failed before test execution with Windows `spawn EPERM` and was rerun successfully. Existing screenshot candidates remain under `docs/review-screenshots/`; populated Investigations and Evidence screenshots cannot be recaptured from the current live data sources.
+- Live journey disposition: **blocked at Gate B**, before prepared-run opening. The API database behind port 8000 has zero replay rows, and the stopped provider container's tmpfs database no longer contains the prior receipts. No database, replay, provider event, payment, artifact, model, or final-test data was created or mutated. All source and documentation changes remain uncommitted.
+
+## Local review service recovery — 4 December 2026
+
+- Vite on `127.0.0.1:4173` and the separate Policy Lab API on `127.0.0.1:8011` were restarted without changing tracked source. Both return HTTP 200 through the review URL; the Policy Lab release hash still matches the recorded reconstructed artifact.
+- The named `reviewbound-p4-t9-postgres` container had stopped. It was started to inspect its state, but its PostgreSQL data directory is configured as Docker tmpfs (`/var/lib/postgresql/data`), so its earlier in-memory provider database is absent after the stop. The running container currently lists only `reviewbound_p4_t9_acceptance`; `reviewbound_f11_provider_20261203` and the prior browser acceptance copy are absent. No database was created, restored, or modified by application commands, and no ReclaimRail resource was touched. Evidence cannot show the earlier two receipts from this container. The prior populated screenshots remain historical review captures, not current live data.
+
+## Case-review live-run gate — uncommitted, 4 December 2026
+
+- Read-only process and database audit: Vite `http://127.0.0.1:4173` sends replay/case requests to API port 8000, whose database is `reviewbound_f11_provider_20261203` on port 55440. It has **zero** prepared replays; the documented smoke replay returns 404 there. The separate preserved `reviewbound_p3_replays` database has smoke/full prepared replays at cursor 0 with no released cases. A separate prior browser-acceptance database, `reviewbound_p4_t9_browser_p3_t7`, has a prepared replay at cursor 3168 with 31 released cases, 3 saved decisions, and 3 reveals. These databases were inspected read-only and left unchanged.
+- Added a label-safe, read-only `GET /replays/{replay_id}/summary` for replay-wide released-case, saved-decision, and reveal counts plus cursor, state, and completion time. Case reads now return persisted decision/reveal status. Investigations offers **Review next released case** for an undecided case on the current queue page, separate from playback advancement. Run Summary uses server totals rather than the ten visible cases.
+- Read-only checks against the prior acceptance database matched the new API query to independent SQL counts: **31 released / 3 decisions / 3 reveals**; the first five case statuses were three decision-and-reveal records followed by two undecided cases. The running port-8000 API predates this source change and has no replay. A populated live browser decision/reveal/refresh run and matching screenshots remain open; no database was created, copied, advanced, or mutated.
+- Validation: `npm test -- --pool=threads` **63/63**; `npm run typecheck` passed; `npm run build` passed; `.venv\Scripts\python.exe -m unittest tests.test_run_summary_read_only -v` **1/1**; `.venv\Scripts\python.exe -m compileall -q api` passed; `git diff --check` passed. Focused existing Policy Lab/Evidence browser checks previously passed **3/3**. The complete backend suite was not rerun because it writes to databases. Next: with owner authorization for an isolated ReviewBound demo database copy and subsequent replay decision/reveal writes, run the live workflow and capture populated Investigations and Run Summary from one URL/database. No commit reference exists.
+
+## Policy Lab follow-up visual revision — uncommitted, 3 December 2026
+
+- Scenarios now puts the editable assumptions beside a formatted estimate, visible formula terms and three adjacent-capacity thresholds. Exact decimal values remain in a named technical disclosure. The estimate is explicitly illustrative and separate from measured evidence.
+- Evaluation details now gives Capacity analysis its own blue-tinted section. Precision and recall values at all four approved capacities and the additional-review table are visible in separate sections without expansion. The chart range follows the measured points.
+- Methodology now shows the cohort and evidence boundaries immediately, with hashes and detailed provenance in a readable disclosure. The Summary explains that 1% is the fixed daily review budget and keeps the active replay fixed.
+- Evidence now highlights the selected receipt's verified state, including the authorized receipt, and uses content-height cards. Populated screenshots are under `docs/review-screenshots/`: Policy Lab Summary, Scenarios, Evaluation details and Methodology, plus the authorized Evidence receipt. These are review candidates, not owner acceptance.
+- Validation: Vitest **61/61**, typecheck, production build, `git diff --check`, and focused Policy Lab/Evidence browser checks **3/3** passed. A broad browser test discovery command was blocked by unrelated replay-spec environment requirements; running the two affected specs directly passed. The live Evidence and scenario views used existing API responses. Next: owner visual review; live prepared-replay verification remains open because the documented smoke replay returns 404 in this setup. No commit was made.
+
+## Policy Lab and Evidence visual review revision — uncommitted, 3 December 2026
+
+- Reworked the populated Policy Lab summary into a measured 542-versus-65 comparison at equal 1,143-review capacity. Evaluation details, scenarios and methodology retain their existing API-backed behavior. Uncertainty, provenance, hashes and exact scenario arithmetic sit behind named tabs or disclosures. Scenario thresholds are formatted as percentages in the primary result, with exact fractions retained in technical detail.
+- Reworked Evidence around the provider state on the latest stored receipt and the two stored receipts. Receipts, chronological events and selected verification appear in compact cards; exact timestamps, identifiers and audit records are disclosed on demand. Human notes and their existing idempotent retry behavior remain available behind a disclosure. Provider Test Mode evidence remains explicitly separate from historical model evaluation.
+- Updated the compact logo, navigation sizing, typography and card proportions against the four owner-supplied visual references. Populated desktop and 390×844 mobile review captures for Policy Lab and Evidence are in `docs/review-screenshots/`. These are new review candidates, not owner acceptance. No backend, provider, database, model or frozen-policy resource was changed; all work remains uncommitted.
+- Current checks: Vitest 61/61, typecheck, production build, `git diff --check`, and focused Policy Lab/Evidence Playwright 3/3 passed. Next: owner screenshot review; the prepared replay API still lacks the documented smoke replay in this local setup.
+
+## Case-review product restructuring — uncommitted, 3 December 2026
+
+- Implemented directly on `product/premium-experience` under explicit owner authorization. Existing M2 files, including `Overview.tsx` and `Overview.test.tsx`, remain preserved; Overview is no longer in primary navigation or rendered as a product workspace.
+- Primary navigation is now **Investigations | Run Summary | Policy Lab | Evidence**. Investigations remains the default workflow, Run Summary reports only replay-supplied operational fields, Policy Lab remains supporting development-validation proof, and Evidence is the renamed Razorpay Test Mode workspace.
+- Added responsive inset application framing, horizontal navigation, cool-grey workspace surfaces, near-white elevated cards, restrained blue actions and a responsive investigation composition. Existing replay, decision-before-reveal, durable cursor, Policy Lab, Test Mode and note behavior remain on their existing API contracts.
+- Added focused Run Summary coverage and updated browser assertions for the approved Policy Lab tab/disclosure structure and Evidence navigation. No database, provider, artifact, model or final-test boundary was changed.
+- Validation: frontend tests **61/61 passed**; typecheck passed; production build passed; `git diff --check` passed; focused Playwright browser validation **3/3 passed** (Policy Lab, 390px Policy Lab, Evidence). Visual acceptance remains owner-controlled and the diff is intentionally uncommitted.
+- Current screenshot review set: eight desktop/mobile captures under `docs/review-screenshots/` use the running app at `http://127.0.0.1:4173`. They show the prepared-replay entry, Run Summary empty state, the loaded frozen Policy Lab release, and two actual stored Evidence receipts. Policy Lab's verified release artifact is served read-only by a separate local API on `127.0.0.1:8011`; the existing evidence API remains on `127.0.0.1:8000`. The documented smoke replay ID returns `404` from the current replay API on a read-only cases request, so a loaded replay, real decision-before-reveal flow and refresh persistence cannot be claimed from this live setup. Existing automated workflow tests remain separate evidence. No replay, payment, or note mutation was made during this visual pass.
+- Latest gate after visual correction: frontend tests **61/61 passed**, typecheck passed, production build passed, `git diff --check` passed, and focused Playwright Policy Lab/Evidence checks **3/3 passed**. The eight screenshots and all source changes remain uncommitted for owner review.
+
+## M2 preservation checkpoint — 3 December 2026
+
+- This checkpoint preserves the previous M2 implementation; it is a checkpoint, not owner visual acceptance. The current UI is not approved.
+- The newly approved product structure is **Investigations | Run Summary | Policy Lab | Evidence**. Investigations will become the default and primary workflow; Overview will be removed from primary navigation during the next phase; model evaluation will become supporting proof.
+- The four files under `docs/design-references/` are the approved visual targets for the next branch: `overview-approved.png`, `investigations-approved.png`, `policy-lab-approved.png`, and `evidence-approved.png`. Changes in the next phase remain subject to owner screenshot review.
+
+## M2 premium frontend visual revision — uncommitted, 3 December 2026
+
+- Owner confirmed the white professional direction, superseding the prior dark palette. Current uncommitted revision uses a white canvas/cards, light grey sidebar, slate text and blue accent. The screenshots are review candidates, not accepted visuals; owner visual acceptance is pending.
+
+- Product shell now uses a white operational layout with desktop left navigation and compact mobile menu. Overview surfaces the verified 1% development-validation result before workspace links; Policy Lab has Summary, Capacity analysis, Scenarios and Methodology tabs with retained capacity, assumptions and completed scenario output.
+- Current browser review candidates from the owned local frontend at `http://127.0.0.1:4174` are preserved under `<user folder>\AppData\Local\Temp\ReviewBound-M2-White-Review-20261203`. Screens include both viewport sizes, every Policy Lab tab, calculated scenario output and a selected real Test Mode receipt. Earlier dark-theme screenshots remain historical and were not accepted. Existing database, artifact and provider resources were not mutated.
+- Frontend gate: `npm test -- --run --pool=threads --maxWorkers=1 --no-file-parallelism` passed 60/60; `npm run typecheck`, `npm run build` and `git diff --check` passed. Final visual review of the revised screenshots remains pending; no M2 commit exists.
+- Remaining onboarding task: the tracked frontend has a manual prepared replay ID entry and remembers the last ID in local storage. No configured replay list or default replay source was found in the tracked API/frontend configuration, so an existing replay entry was not invented. The required submission video is five minutes.
+
 ## Remaining delivery plan — 3 December 2026
 
-The authoritative provisional M1–M7 plan is [REMAINING_DELIVERY_ROADMAP.md](REMAINING_DELIVERY_ROADMAP.md). **Current task result:** F10 and the authorized fresh-checkout recovery evidence are complete; the bounded F11 run has real Razorpay Test Mode delivery, reconciliation and real-receipt evidence-view evidence; Phase 4 remains partial and open pending independent review. The latest focused Policy Lab API/artifact correction suite is reported as 33 passed; this is separate from the prepared-environment gates below. Frontend visual acceptance, provider failure demonstration and public release redistribution permission remain open; final-test labels remain closed. The next task is independent F11/Phase 4 review, not M2.
+The authoritative provisional M1–M7 plan is [REMAINING_DELIVERY_ROADMAP.md](REMAINING_DELIVERY_ROADMAP.md). **Current task result:** Phase 4 PR #8 is merged into `main` at `5e36dc2b479f8d6c44e318893624f6d4d1b904b4`; F10 and F11 evidence are closed for M1. M2 premium frontend foundation is now active on `product/premium-experience`. The latest focused Policy Lab API/artifact correction suite remains separate from the prepared-environment gates below. Final-test labels remain closed and no provider operation is authorized by this task.
 
 
-## P4-T9 Phase 4 integration gate — corrected current state, 3 December 2026
+## Phase 4 closure — merged 3 December 2026
 
-- **Verdict:** **F10 COMPLETE; F11 REAL DELIVERY VERIFIED WITH TRACKED RESILIENCE EVIDENCE; REVIEW PENDING; PHASE 4 PARTIAL.** The junction-backed deletion is historical. The approved controlled reconstruction and separate fresh-checkout functional gates passed. The ordinary snapshot/bundle portability check passed without reparse points, and separate fresh-checkout runs collectively provide the recorded acceptance evidence.
-- **Durability evidence:** root `D:\NEW VOLUME\INTERNSHIP PREP\RAZORPAY\ReviewBound-P4T9-Durability-20261203`; 140-file source manifest; primary/bundle release raw SHA-256 `11c65905a087894386168fd78011f0a8145631a611f2bd55eed676cd9b155652`; canonical digest `3d982c3b1886e1c70f190086bf61c910a676f5634af07780da70e90d5538d0d2`; reparse scan and manifest verification passed; API portability runtime returned 200/200, exit 0, 6,368 ms.
+- **Verdict:** **F10 COMPLETE; F11 REAL DELIVERY VERIFIED WITH TRACKED RESILIENCE EVIDENCE; PHASE 4 CLOSED IN PR #8.** The junction-backed deletion is historical. The approved controlled reconstruction and separate fresh-checkout functional gates passed. The ordinary snapshot/bundle portability check passed without reparse points, and separate fresh-checkout runs collectively provide the recorded acceptance evidence.
+- **Durability evidence:** root `<project folder>\ReviewBound-P4T9-Durability-20261203`; 140-file source manifest; primary/bundle release raw SHA-256 `11c65905a087894386168fd78011f0a8145631a611f2bd55eed676cd9b155652`; canonical digest `3d982c3b1886e1c70f190086bf61c910a676f5634af07780da70e90d5538d0d2`; reparse scan and manifest verification passed; API portability runtime returned 200/200, exit 0, 6,368 ms.
 - **Current evidence:** backend **195/195 passed with no skips** using the corrected temporary-directory launcher and isolated databases; Vitest **57/57** passed with thread workers; typecheck and Vite production build passed; browser runs passed separately as **4/4 decision/reveal**, **2/2 missed cases**, **2/2 Policy Lab**, and **1/1 Test Mode**.
 - **Evidence boundary:** these browser runs used separate prepared fixtures and are not described as one clean-checkout run. The earlier pre-incident backend **183/183** and browser **7/7** results remain historical pre-incident observations.
 - **Reconstruction:** the reconstructed model, preprocessor, upstream artifacts and release were restored and verified against their approved hashes. Historical and reconstructed release identities remain distinct; reconstructed files are not historical byte matches.
 - **F11 evidence:** one owner-authorized 100-paise Test Mode order produced two signed provider receipts for the same order/payment. The dedicated database contains `payment.authorized` as `applied`, `payment.captured` as `evaluated_no_change`, one captured entity and four receipt/processing audits. The one-shot tracked reconciler performed two read-only payment fetches with no failures. The real database-backed Test Mode view displayed both receipts, captured state, provider Test Mode labeling and no benchmark content; no note mutation occurred.
 - **F11 acceptance mapping:** explicit provider configuration, matching account fingerprint, owner-supplied dashboard configuration, provider event IDs, order/payment correlation, signature validation, reconciliation and separate evidence view now have evidence. Invalid signature, duplicate, concurrency, rollback, lease, retry, restart, lost-response and out-of-order clauses are supported by the tracked automated tests named in `docs/phases/phase-4.md`; no extra real payment is required for those demonstrations. A provider failure-pattern demonstration was not claimed.
-- **Open limitation:** independent review remains open; Phase 4 is not closed. No final-test row/label or ReclaimRail resource was accessed.
-- **Next:** independent F11/Phase 4 review. M2 remains deferred. The checkpoint is committed locally and remains unpushed.
+- **Closure:** independent review passed and PR #8 merged into `main` at `5e36dc2b479f8d6c44e318893624f6d4d1b904b4`. No final-test row/label or ReclaimRail resource was accessed.
+- **Next:** M2 premium frontend foundation on `product/premium-experience`; no recovery or validation suite restart.
 
-**Phase:** 4 with P4-T1 through P4-T8 complete; F10 and P4-T9 recovery verification are complete, F11 real delivery and reconciliation evidence are recorded, and Phase 4 remains partial pending independent review. Final-test evaluation, push, PR creation and merge remain separately gated. **Code status:** Phase 3 merged through PR #7 as `b83db2adf277c2d6825975fb064830f951cc2f80`; the active 1% policy and tracked source are unchanged.
+**Phase:** 4 with P4-T1 through P4-T9 complete and merged through PR #8; M2 premium frontend foundation is active. Final-test evaluation remains separately gated. **Code status:** Phase 4 merged into `main` at `5e36dc2b479f8d6c44e318893624f6d4d1b904b4`; the active 1% policy and tracked source are unchanged.
 **Working branch:** `phase4/policy-lab-test-mode`. D-009 governs the fixed immutable development-validation analysis; P4-T7 serves only that verified release with pure assumption-based scenarios, and P4-T8 presents those two sources in separate measured and assumed regions. No final-test or replay mutation occurred; current provider evidence remains separate from benchmark analysis and ReclaimRail remains isolated.
 
 ## P4-T8 finalized design review and correction plan — 2 December 2026

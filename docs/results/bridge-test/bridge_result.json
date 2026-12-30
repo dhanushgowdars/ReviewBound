@@ -1,0 +1,1028 @@
+{
+  "budgets": {
+    "0.005": {
+      "candidates": {
+        "a0": {
+          "false_positives_per_1000": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 2.052547254675499,
+              "upper": 2.645756398871477
+            },
+            "point_estimate": 2.3490802314534935,
+            "undefined_replicates": 0
+          },
+          "precision": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 0.4552021621695922,
+              "upper": 0.5773542175433963
+            },
+            "point_estimate": 0.5160142348754448,
+            "undefined_replicates": 0
+          },
+          "recall": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 0.05604275161312081,
+              "upper": 0.07180645687167034
+            },
+            "point_estimate": 0.06372225884421007,
+            "undefined_replicates": 0
+          }
+        },
+        "amount_rule": {
+          "false_positives_per_1000": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 4.465475929950032,
+              "upper": 4.6699088837483975
+            },
+            "point_estimate": 4.5686155972018305,
+            "undefined_replicates": 0
+          },
+          "precision": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 0.03949730700179533,
+              "upper": 0.07851092054363079
+            },
+            "point_estimate": 0.05871886120996441,
+            "undefined_replicates": 0
+          },
+          "recall": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 0.004931386230417524,
+              "upper": 0.009725779598308665
+            },
+            "point_estimate": 0.007251153592617007,
+            "undefined_replicates": 0
+          }
+        },
+        "n3": {
+          "false_positives_per_1000": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 1.6046849457180639,
+              "upper": 2.1369122021919016
+            },
+            "point_estimate": 1.8740823905345885,
+            "undefined_replicates": 0
+          },
+          "precision": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 0.5589272376349486,
+              "upper": 0.6702823401334784
+            },
+            "point_estimate": 0.6138790035587188,
+            "undefined_replicates": 0
+          },
+          "recall": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 0.06829742157761662,
+              "upper": 0.0836619889312959
+            },
+            "point_estimate": 0.07580751483190508,
+            "undefined_replicates": 0
+          }
+        },
+        "rules": {
+          "false_positives_per_1000": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 4.408750168966867,
+              "upper": 4.675196379303461
+            },
+            "point_estimate": 4.542706624060799,
+            "undefined_replicates": 0
+          },
+          "precision": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 0.037095964292356336,
+              "upper": 0.0925589836660617
+            },
+            "point_estimate": 0.06405693950177936,
+            "undefined_replicates": 0
+          },
+          "recall": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 0.004535563177336675,
+              "upper": 0.011514664132052758
+            },
+            "point_estimate": 0.007910349373764008,
+            "undefined_replicates": 0
+          }
+        }
+      },
+      "chance_found": 22.09,
+      "found": {
+        "a0": 290,
+        "amount_rule": 33,
+        "n3": 345,
+        "rules": 36
+      },
+      "paired_differences": {
+        "rules_minus_a0": {
+          "false_positives_per_1000": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 1.8832172306239812,
+              "upper": 2.5095759727989364
+            },
+            "point_estimate": 2.193626392607306,
+            "undefined_replicates": 0
+          },
+          "precision": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": -0.5179862285129015,
+              "upper": -0.3883753124829955
+            },
+            "point_estimate": -0.45195729537366547,
+            "undefined_replicates": 0
+          },
+          "recall": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": -0.06402383462065787,
+              "upper": -0.047872913862701955
+            },
+            "point_estimate": -0.05581190947044606,
+            "undefined_replicates": 0
+          }
+        },
+        "rules_minus_amount_rule": {
+          "false_positives_per_1000": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": -0.20591667646688977,
+              "upper": 0.15704643488938144
+            },
+            "point_estimate": -0.025908973141031133,
+            "undefined_replicates": 0
+          },
+          "precision": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": -0.032317278313183005,
+              "upper": 0.04243542435424354
+            },
+            "point_estimate": 0.00533807829181495,
+            "undefined_replicates": 0
+          },
+          "recall": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": -0.003928127947276904,
+              "upper": 0.005204885862186014
+            },
+            "point_estimate": 0.0006591957811470008,
+            "undefined_replicates": 0
+          }
+        },
+        "rules_minus_n3": {
+          "false_positives_per_1000": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 2.3709924545937855,
+              "upper": 2.9779087691016946
+            },
+            "point_estimate": 2.668624233526211,
+            "undefined_replicates": 0
+          },
+          "precision": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": -0.6128528967903416,
+              "upper": -0.4894338003107614
+            },
+            "point_estimate": -0.5498220640569395,
+            "undefined_replicates": 0
+          },
+          "recall": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": -0.07658840809934628,
+              "upper": -0.060352187393027466
+            },
+            "point_estimate": -0.06789716545814108,
+            "undefined_replicates": 0
+          }
+        }
+      },
+      "reviews": 562
+    },
+    "0.01": {
+      "candidates": {
+        "a0": {
+          "false_positives_per_1000": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 4.723289971922043,
+              "upper": 5.658219567169283
+            },
+            "point_estimate": 5.1904309525865795,
+            "undefined_replicates": 0
+          },
+          "precision": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 0.42650408528001765,
+              "upper": 0.5217035185867287
+            },
+            "point_estimate": 0.4741907261592301,
+            "undefined_replicates": 0
+          },
+          "recall": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 0.10651294284170777,
+              "upper": 0.1322241234783876
+            },
+            "point_estimate": 0.11909470446055812,
+            "undefined_replicates": 0
+          }
+        },
+        "amount_rule": {
+          "false_positives_per_1000": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 9.172150260282278,
+              "upper": 9.43962132230953
+            },
+            "point_estimate": 9.309957682010536,
+            "undefined_replicates": 0
+          },
+          "precision": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 0.04425253977381637,
+              "upper": 0.0703741762774169
+            },
+            "point_estimate": 0.0568678915135608,
+            "undefined_replicates": 0
+          },
+          "recall": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 0.011160852079000982,
+              "upper": 0.01772643164451057
+            },
+            "point_estimate": 0.014282575258185014,
+            "undefined_replicates": 0
+          }
+        },
+        "n3": {
+          "false_positives_per_1000": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 4.210219303253423,
+              "upper": 5.190108053019172
+            },
+            "point_estimate": 4.698160462906987,
+            "undefined_replicates": 0
+          },
+          "precision": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 0.4744342521324791,
+              "upper": 0.5736549523816458
+            },
+            "point_estimate": 0.5240594925634295,
+            "undefined_replicates": 0
+          },
+          "recall": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 0.11947253786316855,
+              "upper": 0.14415452977291102
+            },
+            "point_estimate": 0.13161942430235113,
+            "undefined_replicates": 0
+          }
+        },
+        "rules": {
+          "false_positives_per_1000": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 9.067256974052475,
+              "upper": 9.462275078842742
+            },
+            "point_estimate": 9.275412384489162,
+            "undefined_replicates": 0
+          },
+          "precision": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 0.041237113402061855,
+              "upper": 0.08160140732775616
+            },
+            "point_estimate": 0.06036745406824147,
+            "undefined_replicates": 0
+          },
+          "recall": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 0.010252090363604275,
+              "upper": 0.020616284280816893
+            },
+            "point_estimate": 0.015161502966381015,
+            "undefined_replicates": 0
+          }
+        }
+      },
+      "chance_found": 44.92,
+      "found": {
+        "a0": 542,
+        "amount_rule": 65,
+        "n3": 599,
+        "rules": 69
+      },
+      "paired_differences": {
+        "rules_minus_a0": {
+          "false_positives_per_1000": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 3.570396252960526,
+              "upper": 4.619867862788349
+            },
+            "point_estimate": 4.084981431902582,
+            "undefined_replicates": 0
+          },
+          "precision": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": -0.46854657687991025,
+              "upper": -0.361771103117506
+            },
+            "point_estimate": -0.4138232720909886,
+            "undefined_replicates": 0
+          },
+          "recall": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": -0.11755718302215208,
+              "upper": -0.09019854657080183
+            },
+            "point_estimate": -0.1039332014941771,
+            "undefined_replicates": 0
+          }
+        },
+        "rules_minus_amount_rule": {
+          "false_positives_per_1000": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": -0.28062261449391224,
+              "upper": 0.21166446524400753
+            },
+            "point_estimate": -0.03454529752137425,
+            "undefined_replicates": 0
+          },
+          "precision": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": -0.021412012930983184,
+              "upper": 0.028444444444444446
+            },
+            "point_estimate": 0.003499562554680667,
+            "undefined_replicates": 0
+          },
+          "recall": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": -0.00536829435115124,
+              "upper": 0.007135010914625598
+            },
+            "point_estimate": 0.0008789277081960017,
+            "undefined_replicates": 0
+          }
+        },
+        "rules_minus_n3": {
+          "false_positives_per_1000": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 4.082589877303969,
+              "upper": 5.071158208897735
+            },
+            "point_estimate": 4.5772519215821745,
+            "undefined_replicates": 0
+          },
+          "precision": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": -0.5142875792614695,
+              "upper": -0.41394147365858114
+            },
+            "point_estimate": -0.4636920384951881,
+            "undefined_replicates": 0
+          },
+          "recall": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": -0.12874809773298973,
+              "upper": -0.1048385797442916
+            },
+            "point_estimate": -0.11645792133597012,
+            "undefined_replicates": 0
+          }
+        }
+      },
+      "reviews": 1143
+    },
+    "0.02": {
+      "candidates": {
+        "a0": {
+          "false_positives_per_1000": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 11.643200768359874,
+              "upper": 13.042901721997389
+            },
+            "point_estimate": 12.349943863891529,
+            "undefined_replicates": 0
+          },
+          "precision": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 0.34302149290459377,
+              "upper": 0.41338558249564783
+            },
+            "point_estimate": 0.37799043062200954,
+            "undefined_replicates": 0
+          },
+          "recall": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 0.17454339122328608,
+              "upper": 0.20890055938079355
+            },
+            "point_estimate": 0.19094704460558118,
+            "undefined_replicates": 0
+          }
+        },
+        "amount_rule": {
+          "false_positives_per_1000": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 18.63146548350834,
+              "upper": 19.028956238121225
+            },
+            "point_estimate": 18.835823473529665,
+            "undefined_replicates": 0
+          },
+          "precision": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 0.04166621940747101,
+              "upper": 0.06136873311497358
+            },
+            "point_estimate": 0.05132666376685516,
+            "undefined_replicates": 0
+          },
+          "recall": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 0.02128563296885202,
+              "upper": 0.0307917153044521
+            },
+            "point_estimate": 0.025928367391782024,
+            "undefined_replicates": 0
+          }
+        },
+        "n3": {
+          "false_positives_per_1000": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 10.659276365184754,
+              "upper": 12.34234442720143
+            },
+            "point_estimate": 11.512220398998187,
+            "undefined_replicates": 0
+          },
+          "precision": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 0.37830935348594275,
+              "upper": 0.46330121170150007
+            },
+            "point_estimate": 0.4201826881252719,
+            "undefined_replicates": 0
+          },
+          "recall": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 0.1942472180092364,
+              "upper": 0.22986521954052805
+            },
+            "point_estimate": 0.2122610415293342,
+            "undefined_replicates": 0
+          }
+        },
+        "rules": {
+          "false_positives_per_1000": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 18.144879059925255,
+              "upper": 18.755936318763865
+            },
+            "point_estimate": 18.455825200794543,
+            "undefined_replicates": 0
+          },
+          "precision": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 0.05574551138050813,
+              "upper": 0.0857284810312378
+            },
+            "point_estimate": 0.0704654197477164,
+            "undefined_replicates": 0
+          },
+          "recall": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 0.027865705879724072,
+              "upper": 0.04362757568272968
+            },
+            "point_estimate": 0.035596572181938034,
+            "undefined_replicates": 0
+          }
+        }
+      },
+      "chance_found": 90.36,
+      "found": {
+        "a0": 869,
+        "amount_rule": 118,
+        "n3": 966,
+        "rules": 162
+      },
+      "paired_differences": {
+        "rules_minus_a0": {
+          "false_positives_per_1000": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 5.301532148948616,
+              "upper": 6.920638019881613
+            },
+            "point_estimate": 6.105881336903014,
+            "undefined_replicates": 0
+          },
+          "precision": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": -0.34872809267714294,
+              "upper": -0.2669492996274112
+            },
+            "point_estimate": -0.3075250108742931,
+            "undefined_replicates": 0
+          },
+          "recall": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": -0.1748650019434713,
+              "upper": -0.13594795288023379
+            },
+            "point_estimate": -0.15535047242364314,
+            "undefined_replicates": 0
+          }
+        },
+        "rules_minus_amount_rule": {
+          "false_positives_per_1000": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": -0.7457640840068268,
+              "upper": 0.0
+            },
+            "point_estimate": -0.3799982727351221,
+            "undefined_replicates": 0
+          },
+          "precision": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 0.0,
+              "upper": 0.03751769446356862
+            },
+            "point_estimate": 0.019138755980861247,
+            "undefined_replicates": 0
+          },
+          "recall": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 0.0,
+              "upper": 0.019168015247959143
+            },
+            "point_estimate": 0.00966820479015601,
+            "undefined_replicates": 0
+          }
+        },
+        "rules_minus_n3": {
+          "false_positives_per_1000": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 6.132235454648443,
+              "upper": 7.7486286772477655
+            },
+            "point_estimate": 6.943604801796356,
+            "undefined_replicates": 0
+          },
+          "precision": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": -0.3904034284731446,
+              "upper": -0.3086590802644815
+            },
+            "point_estimate": -0.34971726837755546,
+            "undefined_replicates": 0
+          },
+          "recall": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": -0.193700865991877,
+              "upper": -0.15969467437026275
+            },
+            "point_estimate": -0.17666446934739616,
+            "undefined_replicates": 0
+          }
+        }
+      },
+      "reviews": 2299
+    },
+    "0.05": {
+      "candidates": {
+        "a0": {
+          "false_positives_per_1000": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 35.14182665966953,
+              "upper": 37.62403193016632
+            },
+            "point_estimate": 36.40210726314881,
+            "undefined_replicates": 0
+          },
+          "precision": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 0.24544249510361174,
+              "upper": 0.2952525333826285
+            },
+            "point_estimate": 0.2698770136843929,
+            "undefined_replicates": 0
+          },
+          "recall": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 0.31630583563521214,
+              "upper": 0.37034712076941806
+            },
+            "point_estimate": 0.34234234234234234,
+            "undefined_replicates": 0
+          }
+        },
+        "amount_rule": {
+          "false_positives_per_1000": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 46.59815636544414,
+              "upper": 47.40754528989956
+            },
+            "point_estimate": 47.01614992659124,
+            "undefined_replicates": 0
+          },
+          "precision": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 0.049126362404321514,
+              "upper": 0.06530936386981248
+            },
+            "point_estimate": 0.056989433570067555,
+            "undefined_replicates": 0
+          },
+          "recall": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 0.06411056809096204,
+              "upper": 0.080849771010332
+            },
+            "point_estimate": 0.07229180399912107,
+            "undefined_replicates": 0
+          }
+        },
+        "n3": {
+          "false_positives_per_1000": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 34.3545711633834,
+              "upper": 37.051462369248085
+            },
+            "point_estimate": 35.76301925900337,
+            "undefined_replicates": 0
+          },
+          "precision": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 0.2566761985910149,
+              "upper": 0.311030428769018
+            },
+            "point_estimate": 0.28269530573358737,
+            "undefined_replicates": 0
+          },
+          "recall": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 0.332893324273213,
+              "upper": 0.3841902023528177
+            },
+            "point_estimate": 0.35860250494396834,
+            "undefined_replicates": 0
+          }
+        },
+        "rules": {
+          "false_positives_per_1000": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 45.94345655207663,
+              "upper": 47.072713199134256
+            },
+            "point_estimate": 46.532515761292,
+            "undefined_replicates": 0
+          },
+          "precision": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 0.05605510753798786,
+              "upper": 0.07840782080033584
+            },
+            "point_estimate": 0.06668976268837692,
+            "undefined_replicates": 0
+          },
+          "recall": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 0.07211842988573212,
+              "upper": 0.09712284694096734
+            },
+            "point_estimate": 0.08459679191386509,
+            "undefined_replicates": 0
+          }
+        }
+      },
+      "chance_found": 226.9,
+      "found": {
+        "a0": 1558,
+        "amount_rule": 329,
+        "n3": 1632,
+        "rules": 385
+      },
+      "paired_differences": {
+        "rules_minus_a0": {
+          "false_positives_per_1000": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 8.99380559239367,
+              "upper": 11.360574151392441
+            },
+            "point_estimate": 10.13040849814319,
+            "undefined_replicates": 0
+          },
+          "precision": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": -0.22785244818472666,
+              "upper": -0.18039225815838178
+            },
+            "point_estimate": -0.20318725099601595,
+            "undefined_replicates": 0
+          },
+          "recall": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": -0.28808517213159734,
+              "upper": -0.2297627895804934
+            },
+            "point_estimate": -0.25774555042847724,
+            "undefined_replicates": 0
+          }
+        },
+        "rules_minus_amount_rule": {
+          "false_positives_per_1000": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": -0.9903404542432142,
+              "upper": 0.06461606659121076
+            },
+            "point_estimate": -0.4836341652992431,
+            "undefined_replicates": 0
+          },
+          "precision": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": -0.001295635181218812,
+              "upper": 0.019865748476592372
+            },
+            "point_estimate": 0.00970032911830937,
+            "undefined_replicates": 0
+          },
+          "recall": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": -0.0016379443331519616,
+              "upper": 0.02535753183563759
+            },
+            "point_estimate": 0.01230498791474402,
+            "undefined_replicates": 0
+          }
+        },
+        "rules_minus_n3": {
+          "false_positives_per_1000": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": 9.580734157150124,
+              "upper": 12.00854558798801
+            },
+            "point_estimate": 10.769496502288625,
+            "undefined_replicates": 0
+          },
+          "precision": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": -0.240800764374892,
+              "upper": -0.19217115106787944
+            },
+            "point_estimate": -0.21600554304521044,
+            "undefined_replicates": 0
+          },
+          "recall": {
+            "defined_replicates": 2000,
+            "interval": {
+              "lower": -0.3022604953363364,
+              "upper": -0.24833763743899945
+            },
+            "point_estimate": -0.27400571303010324,
+            "undefined_replicates": 0
+          }
+        }
+      },
+      "reviews": 5773
+    }
+  },
+  "days": [
+    102,
+    140
+  ],
+  "definitions": "behaviour-rules-v1",
+  "distinct_point_totals": [
+    0,
+    10,
+    20,
+    30,
+    40,
+    50
+  ],
+  "fraud_rate": 0.0393039122549443,
+  "groups": {
+    "card_unseen_in_training": {
+      "a0": {
+        "found": 2,
+        "reviews": 3
+      },
+      "amount_rule": {
+        "found": 51,
+        "reviews": 905
+      },
+      "frauds": 77,
+      "n3": {
+        "found": 8,
+        "reviews": 24
+      },
+      "payments": 1532,
+      "rules": {
+        "found": 0,
+        "reviews": 0
+      }
+    },
+    "card_with_earlier_fraud_0_days": {
+      "a0": {
+        "found": 529,
+        "reviews": 1112
+      },
+      "amount_rule": {
+        "found": 10,
+        "reviews": 159
+      },
+      "frauds": 4280,
+      "n3": {
+        "found": 571,
+        "reviews": 1071
+      },
+      "payments": 85403,
+      "rules": {
+        "found": 69,
+        "reviews": 1046
+      }
+    },
+    "card_with_earlier_fraud_28_days": {
+      "a0": {
+        "found": 517,
+        "reviews": 1099
+      },
+      "amount_rule": {
+        "found": 10,
+        "reviews": 152
+      },
+      "frauds": 3880,
+      "n3": {
+        "found": 551,
+        "reviews": 1045
+      },
+      "payments": 81816,
+      "rules": {
+        "found": 67,
+        "reviews": 1012
+      }
+    },
+    "first_observed_positive": {
+      "a0": {
+        "found": 13,
+        "reviews": 31
+      },
+      "amount_rule": {
+        "found": 55,
+        "reviews": 984
+      },
+      "frauds": 271,
+      "n3": {
+        "found": 28,
+        "reviews": 72
+      },
+      "payments": 30387,
+      "rules": {
+        "found": 0,
+        "reviews": 97
+      }
+    },
+    "product_C": {
+      "a0": {
+        "found": 301,
+        "reviews": 735
+      },
+      "amount_rule": {
+        "found": 19,
+        "reviews": 180
+      },
+      "frauds": 1951,
+      "n3": {
+        "found": 242,
+        "reviews": 555
+      },
+      "payments": 15074,
+      "rules": {
+        "found": 14,
+        "reviews": 129
+      }
+    },
+    "region_missing": {
+      "a0": {
+        "found": 298,
+        "reviews": 706
+      },
+      "amount_rule": {
+        "found": 18,
+        "reviews": 177
+      },
+      "frauds": 1920,
+      "n3": {
+        "found": 242,
+        "reviews": 551
+      },
+      "payments": 14586,
+      "rules": {
+        "found": 14,
+        "reviews": 115
+      }
+    }
+  },
+  "inputs_sha256": {
+    "payments/payments.csv": "4f461f4420f81a56684e6b91cc4ce9d99b5cb8be7d9a4a62827c16af4a7d2e6f",
+    "score-a0-1/scores.f8": "7d4dff598861bdc644e6c59ef83f6915486bb0b318bf1a87e8e5640dbabcbf2a",
+    "score-n3-1/scores.f8": "0646389179b993b707c16d054a2f8b0f424139904ecf9135f4b14fdd956069c2"
+  },
+  "limits": "Development evidence only, never a final-test result. Historical proxy results do not establish real merchant effectiveness.",
+  "payments": 115790,
+  "sentence": "The testable part of our rules was measured on real labels. The rest was not.",
+  "shows_signal": true,
+  "success_wording": "The testable rules show signal if, at the 1% budget, the lower end of their precision interval is above the fraud rate of these days.",
+  "tested": {
+    "BR-2": "payments of the same card1 group within 24 hours",
+    "BR-3": "amount against the card1 group's earlier payments",
+    "BR-5": "a new addr1 or payer email domain for the card1 group, a weak stand-in for a country change"
+  },
+  "untestable": {
+    "BR-1": "no failed attempts in the historical data",
+    "BR-4": "no dispute history apart from the labels themselves",
+    "BR-6": "no order totals in the historical data"
+  }
+}

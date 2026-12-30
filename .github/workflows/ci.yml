@@ -1,0 +1,144 @@
+name: CI
+
+# Uses only committed code and synthetic test data. It has no dataset, model, provider
+# credential or final-test access, and needs no repository secrets.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17.11-alpine
+        env:
+          POSTGRES_USER: reviewbound_ci
+          POSTGRES_PASSWORD: throwaway-ci-only
+          POSTGRES_DB: postgres
+        ports: ["127.0.0.1:5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U reviewbound_ci -d postgres"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14.7"
+          cache: pip
+      - name: Documents (requirement IDs, links, frozen files, no private files)
+        run: python scripts/check_docs.py
+      - run: python -m pip install -r requirements.txt
+      - run: python -m pip check
+      - name: Backend tests (only tests that name a missing private file may skip)
+        env:
+          REVIEWBOUND_CI_POSTGRES_URL: postgresql://reviewbound_ci:throwaway-ci-only@127.0.0.1:5432/postgres
+        run: python scripts/run_tests.py --public
+
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.19.0"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Browser tests with synthetic API responses
+        env:
+          REVIEWBOUND_BROWSER_CHANNEL: chromium
+        run: |
+          npx vite --port 4173 --strictPort &
+          for attempt in $(seq 1 60); do
+            curl --silent --fail --output /dev/null http://127.0.0.1:4173/ && break
+            sleep 1
+          done
+          npx playwright test policy_lab test_mode shell start_page workspace debrief research
+
+  # Step 1 part C: the whole demo journey in a real browser on the real API. The app is started
+  # by the one documented command, here against CI's throwaway PostgreSQL instead of Docker.
+  demo-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17.11-alpine
+        env:
+          POSTGRES_USER: reviewbound_ci
+          POSTGRES_PASSWORD: throwaway-ci-only
+          POSTGRES_DB: postgres
+        ports: ["127.0.0.1:5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U reviewbound_ci -d postgres"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      REVIEWBOUND_LOCAL_POSTGRES_URL: postgresql://reviewbound_ci:throwaway-ci-only@127.0.0.1:5432/postgres
+      # The browser test starts about ten demos from one address in a few minutes.
+      REVIEWBOUND_DEMO_MAX_STARTS_PER_ADDRESS_PER_MINUTE: "60"
+      REVIEWBOUND_DEMO_MAX_STARTS_PER_ADDRESS_PER_HOUR: "200"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14.7"
+          cache: pip
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.19.0"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: python -m pip install -r requirements.txt
+      - name: Browser for the tests
+        working-directory: web
+        run: npm ci && npx playwright install --with-deps chromium
+      - name: Start ReviewBound with the one documented command
+        run: |
+          python scripts/local_app.py demo > demo-app.log 2>&1 &
+          for attempt in $(seq 1 90); do
+            grep --quiet "ReviewBound demo is ready" demo-app.log && break
+            sleep 2
+          done
+          cat demo-app.log
+          grep --quiet "ReviewBound demo is ready" demo-app.log
+      - name: Demo journey in the browser (1440x900, 390x844, 320 px, 200% zoom, keyboard)
+        working-directory: web
+        env:
+          REVIEWBOUND_BROWSER_CHANNEL: chromium
+          REVIEWBOUND_DEMO_SCREENSHOTS: ${{ github.workspace }}/demo-screens
+        run: npx playwright test demo_entry demo_journey
+      - name: Keep the screenshots (invented data only)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: demo-screens
+          path: demo-screens
+          if-no-files-found: warn
+          retention-days: 14
+      - name: App log
+        if: failure()
+        run: cat demo-app.log

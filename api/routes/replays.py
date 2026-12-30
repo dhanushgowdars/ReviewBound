@@ -4,11 +4,16 @@ from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query, Request
 
+from api.debrief_schemas import DebriefResponse
 from api.schemas import (
     AdvanceRequest, CompleteReplayRequest, CompleteReplayResponse, EventPage,
     MissedCasePage, PageLimit, PageOffset, ReplayReference, ReplayResponse,
+    RunSummaryResponse,
 )
 from api.services.case_queries import PlaybackConflict, ReplayNotFound
+from api.services.debrief import (
+    DebriefNotFound, DebriefNotReady, DebriefService, DebriefUnreconciled,
+)
 from api.services.period_completion import (
     CompletionConflict, CompletionNotFound, PeriodCompletionService,
 )
@@ -40,12 +45,22 @@ def reference_replay(body: ReplayReference, request: Request):
         raise HTTPException(500, "request failed") from None
 
 
+@router.get("/replays/{replay_id}/summary", response_model=RunSummaryResponse)
+def run_summary(replay_id: UUID, request: Request):
+    try:
+        return _service(request).run_summary(replay_id)
+    except ReplayNotFound:
+        raise HTTPException(404, "replay not found") from None
+    except Exception:
+        raise HTTPException(500, "request failed") from None
+
+
 @router.get("/replays/{replay_id}/events", response_model=EventPage)
 def replay_events(
     replay_id: UUID,
     request: Request,
-    limit: PageLimit = Query(50),
-    offset: PageOffset = Query(0),
+    limit: PageLimit = 50,
+    offset: PageOffset = 0,
 ):
     try:
         page = _service(request).list_events(replay_id, limit, offset)
@@ -89,7 +104,7 @@ def complete_replay(replay_id: UUID, body: CompleteReplayRequest, request: Reque
 @router.get("/replays/{replay_id}/missed-cases", response_model=MissedCasePage)
 def missed_cases(
     replay_id: UUID, request: Request,
-    limit: PageLimit = Query(100), offset: PageOffset = Query(0),
+    limit: PageLimit = 100, offset: PageOffset = 0,
 ):
     try:
         return _completion(request).missed_cases(replay_id, limit, offset)
@@ -97,5 +112,23 @@ def missed_cases(
         raise HTTPException(404, "replay not found") from None
     except CompletionConflict:
         raise HTTPException(409, "completed-period review is unavailable") from None
+    except Exception:
+        raise HTTPException(500, "request failed") from None
+
+
+@router.get("/replays/{replay_id}/debrief", response_model=DebriefResponse)
+def debrief(replay_id: UUID, request: Request):
+    """T4 and FA-29: found, unnecessary and missed, with examples and the four budgets.
+    Only after completion; before it, nothing is read beyond the run's state. A read that does
+    not reconcile with the run's declared and saved counts is refused, never served."""
+    queries = _service(request)
+    try:
+        return DebriefService(queries.dsn, query_observer=queries.query_observer).debrief(replay_id)
+    except DebriefNotFound:
+        raise HTTPException(404, "replay not found") from None
+    except DebriefNotReady:
+        raise HTTPException(409, "the debrief opens only after the run is completed") from None
+    except DebriefUnreconciled:
+        raise HTTPException(503, "debrief unavailable") from None
     except Exception:
         raise HTTPException(500, "request failed") from None

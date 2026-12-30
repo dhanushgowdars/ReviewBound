@@ -1,0 +1,977 @@
+{
+ "session": {
+  "evidence_source": "synthetic",
+  "context": "Synthetic demo: invented payments",
+  "status": "active",
+  "expires_at": "2026-12-27T09:28:17.843790Z",
+  "can_start_again": false,
+  "current_run": {
+   "evidence_source": "synthetic",
+   "context": "Synthetic demo: invented payments",
+   "replay_id": "3ad0ea43-3670-5332-a998-3a5f49dfde5f",
+   "run_number": 1,
+   "state": "in_review",
+   "active_budget": "0.01",
+   "payments": 200,
+   "released_cases": 2,
+   "decisions_recorded": 0,
+   "outcomes_revealed": 0,
+   "cases": [
+    {
+     "recommendation_id": "da3dd621-0550-5bee-a420-d0a7d4edbc29",
+     "daily_rank": 1,
+     "decision": null,
+     "reveal": null
+    },
+    {
+     "recommendation_id": "92689fe0-31a1-5070-9210-5cff9ab28a8d",
+     "daily_rank": 2,
+     "decision": null,
+     "reveal": null
+    }
+   ],
+   "completion": null
+  },
+  "earlier_runs": []
+ },
+ "cases": {
+  "replay_id": "3ad0ea43-3670-5332-a998-3a5f49dfde5f",
+  "evidence_source": "synthetic",
+  "playback_cursor": 200,
+  "total": 2,
+  "limit": 50,
+  "offset": 0,
+  "items": [
+   {
+    "replay_id": "3ad0ea43-3670-5332-a998-3a5f49dfde5f",
+    "recommendation_id": "da3dd621-0550-5bee-a420-d0a7d4edbc29",
+    "transaction_id": 9000100148,
+    "event_ordinal": 148,
+    "transaction_dt": 10437128,
+    "relative_day": 120,
+    "permitted_facts": {
+     "TransactionAmt": 24999.0,
+     "ProductCD": "Electronics",
+     "card1": "DEMO-CARD-138",
+     "card2": null,
+     "card3": null,
+     "card4": null,
+     "card5": null,
+     "card6": "credit",
+     "addr1": "DEMO-REGION-9",
+     "addr2": null,
+     "P_emaildomain": "inbox.example",
+     "R_emaildomain": "quickmail.example"
+    },
+    "missing_fields": [],
+    "risk_score": 104.0,
+    "risk_score_interpretation": "Demo points total",
+    "daily_rank": 1,
+    "daily_capacity": 2,
+    "selection_reason": "Relative day 120: rank 1 within 2 slots from 200 transactions at capacity 0.01; descending score, then ascending TransactionDT and numeric TransactionID",
+    "explanation_version": "pending-p3-t5",
+    "attached_explanation_version": "demo-points-explanation-v1",
+    "explanation": {
+     "explanation_version": "demo-points-explanation-v1",
+     "base_value": 40.0,
+     "raw_margin": 104.0,
+     "reconciliation_error": 0.0,
+     "groups": [
+      {
+       "group": "amount_vs_usual",
+       "display_name": "Times this card's usual amount",
+       "contribution": 35.0,
+       "actual_value": 11.7,
+       "missing": false
+      },
+      {
+       "group": "amount_size",
+       "display_name": "Payment amount",
+       "contribution": 10.0,
+       "actual_value": 24999.0,
+       "missing": false
+      },
+      {
+       "group": "card_history",
+       "display_name": "Earlier payments on this card",
+       "contribution": -15.0,
+       "actual_value": 26,
+       "missing": false
+      },
+      {
+       "group": "recent_payments",
+       "display_name": "Payments on this card in the last hour",
+       "contribution": 16.0,
+       "actual_value": 3,
+       "missing": false
+      },
+      {
+       "group": "region",
+       "display_name": "Billing region for this card",
+       "contribution": 12.0,
+       "actual_value": "first time",
+       "missing": false
+      },
+      {
+       "group": "email_match",
+       "display_name": "Payer and receiver email providers",
+       "contribution": 6.0,
+       "actual_value": "different",
+       "missing": false
+      },
+      {
+       "group": "time_of_day",
+       "display_name": "Time of day",
+       "contribution": 0.0,
+       "actual_value": "19:12",
+       "missing": false
+      }
+     ],
+     "top_positive": [
+      {
+       "group": "amount_vs_usual",
+       "display_name": "Times this card's usual amount",
+       "contribution": 35.0,
+       "actual_value": 11.7,
+       "missing": false
+      },
+      {
+       "group": "recent_payments",
+       "display_name": "Payments on this card in the last hour",
+       "contribution": 16.0,
+       "actual_value": 3,
+       "missing": false
+      },
+      {
+       "group": "region",
+       "display_name": "Billing region for this card",
+       "contribution": 12.0,
+       "actual_value": "first time",
+       "missing": false
+      },
+      {
+       "group": "amount_size",
+       "display_name": "Payment amount",
+       "contribution": 10.0,
+       "actual_value": 24999.0,
+       "missing": false
+      },
+      {
+       "group": "email_match",
+       "display_name": "Payer and receiver email providers",
+       "contribution": 6.0,
+       "actual_value": "different",
+       "missing": false
+      }
+     ],
+     "top_negative": [
+      {
+       "group": "card_history",
+       "display_name": "Earlier payments on this card",
+       "contribution": -15.0,
+       "actual_value": 26,
+       "missing": false
+      }
+     ],
+     "interpretation": "Synthetic demo. A published points formula, not a trained model. The base points plus every listed part equal the score exactly.",
+     "content_digest": "b199bd542f7c304c7f5d7bcf97c82e15eccf1f9b4ae6776c38be1283c62403d5"
+    },
+    "provenance": {
+     "source_hash": "5d3addd8b1440fe78ee0dcc84a4084e8d033f85ed98dfa6188ea94da9adbcc30",
+     "feature_version": "demo-inputs-v1",
+     "feature_hash": "219b37b28a460354d19e50c499049b033c649900a108143086c4107d23a7a22e",
+     "preprocessor_version": "demo-no-preprocessing-v1",
+     "preprocessor_hash": "219b37b28a460354d19e50c499049b033c649900a108143086c4107d23a7a22e",
+     "model_version": "demo-points-v1",
+     "model_hash": "219b37b28a460354d19e50c499049b033c649900a108143086c4107d23a7a22e",
+     "policy_version": "daily-top-share-v1",
+     "policy_hash": "7d97ca89e5c34a1a1e2f5bea80b59932c1f14e8a1ddc5fb147d77fa4e33855fa"
+    },
+    "evidence_source": "synthetic",
+    "context": "Synthetic demo: invented payments",
+    "decision_saved": false,
+    "outcome_revealed": false
+   },
+   {
+    "replay_id": "3ad0ea43-3670-5332-a998-3a5f49dfde5f",
+    "recommendation_id": "92689fe0-31a1-5070-9210-5cff9ab28a8d",
+    "transaction_id": 9000100012,
+    "event_ordinal": 12,
+    "transaction_dt": 10374451,
+    "relative_day": 120,
+    "permitted_facts": {
+     "TransactionAmt": 68500.0,
+     "ProductCD": "Travel",
+     "card1": "DEMO-CARD-112",
+     "card2": null,
+     "card3": null,
+     "card4": null,
+     "card5": null,
+     "card6": "credit",
+     "addr1": "DEMO-REGION-1",
+     "addr2": null,
+     "P_emaildomain": "post.example",
+     "R_emaildomain": "officepost.example"
+    },
+    "missing_fields": [],
+    "risk_score": 92.0,
+    "risk_score_interpretation": "Demo points total",
+    "daily_rank": 2,
+    "daily_capacity": 2,
+    "selection_reason": "Relative day 120: rank 2 within 2 slots from 200 transactions at capacity 0.01; descending score, then ascending TransactionDT and numeric TransactionID",
+    "explanation_version": "pending-p3-t5",
+    "attached_explanation_version": "demo-points-explanation-v1",
+    "explanation": {
+     "explanation_version": "demo-points-explanation-v1",
+     "base_value": 40.0,
+     "raw_margin": 92.0,
+     "reconciliation_error": 0.0,
+     "groups": [
+      {
+       "group": "amount_vs_usual",
+       "display_name": "Times this card's usual amount",
+       "contribution": 25.0,
+       "actual_value": 5.0,
+       "missing": false
+      },
+      {
+       "group": "amount_size",
+       "display_name": "Payment amount",
+       "contribution": 15.0,
+       "actual_value": 68500.0,
+       "missing": false
+      },
+      {
+       "group": "card_history",
+       "display_name": "Earlier payments on this card",
+       "contribution": -5.0,
+       "actual_value": 10,
+       "missing": false
+      },
+      {
+       "group": "recent_payments",
+       "display_name": "Payments on this card in the last hour",
+       "contribution": 9.0,
+       "actual_value": 2,
+       "missing": false
+      },
+      {
+       "group": "region",
+       "display_name": "Billing region for this card",
+       "contribution": -6.0,
+       "actual_value": "used before",
+       "missing": false
+      },
+      {
+       "group": "email_match",
+       "display_name": "Payer and receiver email providers",
+       "contribution": 6.0,
+       "actual_value": "different",
+       "missing": false
+      },
+      {
+       "group": "time_of_day",
+       "display_name": "Time of day",
+       "contribution": 8.0,
+       "actual_value": "01:47",
+       "missing": false
+      }
+     ],
+     "top_positive": [
+      {
+       "group": "amount_vs_usual",
+       "display_name": "Times this card's usual amount",
+       "contribution": 25.0,
+       "actual_value": 5.0,
+       "missing": false
+      },
+      {
+       "group": "amount_size",
+       "display_name": "Payment amount",
+       "contribution": 15.0,
+       "actual_value": 68500.0,
+       "missing": false
+      },
+      {
+       "group": "recent_payments",
+       "display_name": "Payments on this card in the last hour",
+       "contribution": 9.0,
+       "actual_value": 2,
+       "missing": false
+      },
+      {
+       "group": "time_of_day",
+       "display_name": "Time of day",
+       "contribution": 8.0,
+       "actual_value": "01:47",
+       "missing": false
+      },
+      {
+       "group": "email_match",
+       "display_name": "Payer and receiver email providers",
+       "contribution": 6.0,
+       "actual_value": "different",
+       "missing": false
+      }
+     ],
+     "top_negative": [
+      {
+       "group": "region",
+       "display_name": "Billing region for this card",
+       "contribution": -6.0,
+       "actual_value": "used before",
+       "missing": false
+      },
+      {
+       "group": "card_history",
+       "display_name": "Earlier payments on this card",
+       "contribution": -5.0,
+       "actual_value": 10,
+       "missing": false
+      }
+     ],
+     "interpretation": "Synthetic demo. A published points formula, not a trained model. The base points plus every listed part equal the score exactly.",
+     "content_digest": "c4577077f1795e549b82bfb14f3fcb6e0bebcdc2d5a1fc23d2b23d68d1a9f05a"
+    },
+    "provenance": {
+     "source_hash": "5d3addd8b1440fe78ee0dcc84a4084e8d033f85ed98dfa6188ea94da9adbcc30",
+     "feature_version": "demo-inputs-v1",
+     "feature_hash": "219b37b28a460354d19e50c499049b033c649900a108143086c4107d23a7a22e",
+     "preprocessor_version": "demo-no-preprocessing-v1",
+     "preprocessor_hash": "219b37b28a460354d19e50c499049b033c649900a108143086c4107d23a7a22e",
+     "model_version": "demo-points-v1",
+     "model_hash": "219b37b28a460354d19e50c499049b033c649900a108143086c4107d23a7a22e",
+     "policy_version": "daily-top-share-v1",
+     "policy_hash": "7d97ca89e5c34a1a1e2f5bea80b59932c1f14e8a1ddc5fb147d77fa4e33855fa"
+    },
+    "evidence_source": "synthetic",
+    "context": "Synthetic demo: invented payments",
+    "decision_saved": false,
+    "outcome_revealed": false
+   }
+  ]
+ },
+ "case": {
+  "replay_id": "3ad0ea43-3670-5332-a998-3a5f49dfde5f",
+  "recommendation_id": "da3dd621-0550-5bee-a420-d0a7d4edbc29",
+  "transaction_id": 9000100148,
+  "event_ordinal": 148,
+  "transaction_dt": 10437128,
+  "relative_day": 120,
+  "permitted_facts": {
+   "TransactionAmt": 24999.0,
+   "ProductCD": "Electronics",
+   "card1": "DEMO-CARD-138",
+   "card2": null,
+   "card3": null,
+   "card4": null,
+   "card5": null,
+   "card6": "credit",
+   "addr1": "DEMO-REGION-9",
+   "addr2": null,
+   "P_emaildomain": "inbox.example",
+   "R_emaildomain": "quickmail.example"
+  },
+  "missing_fields": [],
+  "risk_score": 104.0,
+  "risk_score_interpretation": "Demo points total",
+  "daily_rank": 1,
+  "daily_capacity": 2,
+  "selection_reason": "Relative day 120: rank 1 within 2 slots from 200 transactions at capacity 0.01; descending score, then ascending TransactionDT and numeric TransactionID",
+  "explanation_version": "pending-p3-t5",
+  "attached_explanation_version": "demo-points-explanation-v1",
+  "explanation": {
+   "explanation_version": "demo-points-explanation-v1",
+   "base_value": 40.0,
+   "raw_margin": 104.0,
+   "reconciliation_error": 0.0,
+   "groups": [
+    {
+     "group": "amount_vs_usual",
+     "display_name": "Times this card's usual amount",
+     "contribution": 35.0,
+     "actual_value": 11.7,
+     "missing": false
+    },
+    {
+     "group": "amount_size",
+     "display_name": "Payment amount",
+     "contribution": 10.0,
+     "actual_value": 24999.0,
+     "missing": false
+    },
+    {
+     "group": "card_history",
+     "display_name": "Earlier payments on this card",
+     "contribution": -15.0,
+     "actual_value": 26,
+     "missing": false
+    },
+    {
+     "group": "recent_payments",
+     "display_name": "Payments on this card in the last hour",
+     "contribution": 16.0,
+     "actual_value": 3,
+     "missing": false
+    },
+    {
+     "group": "region",
+     "display_name": "Billing region for this card",
+     "contribution": 12.0,
+     "actual_value": "first time",
+     "missing": false
+    },
+    {
+     "group": "email_match",
+     "display_name": "Payer and receiver email providers",
+     "contribution": 6.0,
+     "actual_value": "different",
+     "missing": false
+    },
+    {
+     "group": "time_of_day",
+     "display_name": "Time of day",
+     "contribution": 0.0,
+     "actual_value": "19:12",
+     "missing": false
+    }
+   ],
+   "top_positive": [
+    {
+     "group": "amount_vs_usual",
+     "display_name": "Times this card's usual amount",
+     "contribution": 35.0,
+     "actual_value": 11.7,
+     "missing": false
+    },
+    {
+     "group": "recent_payments",
+     "display_name": "Payments on this card in the last hour",
+     "contribution": 16.0,
+     "actual_value": 3,
+     "missing": false
+    },
+    {
+     "group": "region",
+     "display_name": "Billing region for this card",
+     "contribution": 12.0,
+     "actual_value": "first time",
+     "missing": false
+    },
+    {
+     "group": "amount_size",
+     "display_name": "Payment amount",
+     "contribution": 10.0,
+     "actual_value": 24999.0,
+     "missing": false
+    },
+    {
+     "group": "email_match",
+     "display_name": "Payer and receiver email providers",
+     "contribution": 6.0,
+     "actual_value": "different",
+     "missing": false
+    }
+   ],
+   "top_negative": [
+    {
+     "group": "card_history",
+     "display_name": "Earlier payments on this card",
+     "contribution": -15.0,
+     "actual_value": 26,
+     "missing": false
+    }
+   ],
+   "interpretation": "Synthetic demo. A published points formula, not a trained model. The base points plus every listed part equal the score exactly.",
+   "content_digest": "b199bd542f7c304c7f5d7bcf97c82e15eccf1f9b4ae6776c38be1283c62403d5"
+  },
+  "provenance": {
+   "source_hash": "5d3addd8b1440fe78ee0dcc84a4084e8d033f85ed98dfa6188ea94da9adbcc30",
+   "feature_version": "demo-inputs-v1",
+   "feature_hash": "219b37b28a460354d19e50c499049b033c649900a108143086c4107d23a7a22e",
+   "preprocessor_version": "demo-no-preprocessing-v1",
+   "preprocessor_hash": "219b37b28a460354d19e50c499049b033c649900a108143086c4107d23a7a22e",
+   "model_version": "demo-points-v1",
+   "model_hash": "219b37b28a460354d19e50c499049b033c649900a108143086c4107d23a7a22e",
+   "policy_version": "daily-top-share-v1",
+   "policy_hash": "7d97ca89e5c34a1a1e2f5bea80b59932c1f14e8a1ddc5fb147d77fa4e33855fa"
+  },
+  "evidence_source": "synthetic",
+  "context": "Synthetic demo: invented payments",
+  "decision_saved": false,
+  "outcome_revealed": false
+ },
+ "decision": {
+  "replay_id": "3ad0ea43-3670-5332-a998-3a5f49dfde5f",
+  "recommendation_id": "da3dd621-0550-5bee-a420-d0a7d4edbc29",
+  "decision_id": "3c4475f5-8a56-4df3-9eae-ebc70eb0973b",
+  "action": "investigate",
+  "reason": "Checked the evidence.",
+  "decided_at": "2026-12-27T08:28:18.178079Z",
+  "audit_event_id": 3,
+  "audit_recorded_at": "2026-12-27T08:28:18.179177Z"
+ },
+ "reveal": {
+  "replay_id": "3ad0ea43-3670-5332-a998-3a5f49dfde5f",
+  "recommendation_id": "da3dd621-0550-5bee-a420-d0a7d4edbc29",
+  "reveal_id": "6e846e87-781a-4559-b605-b4789c250db4",
+  "decision_id": "3c4475f5-8a56-4df3-9eae-ebc70eb0973b",
+  "revealed_at": "2026-12-27T08:28:18.241125Z",
+  "audit_event_id": 4,
+  "audit_recorded_at": "2026-12-27T08:28:18.242176Z",
+  "evidence_source": "synthetic",
+  "outcome_basis": "invented_for_demo",
+  "synthetic_outcome": 1
+ },
+ "case2": {
+  "replay_id": "3ad0ea43-3670-5332-a998-3a5f49dfde5f",
+  "recommendation_id": "92689fe0-31a1-5070-9210-5cff9ab28a8d",
+  "transaction_id": 9000100012,
+  "event_ordinal": 12,
+  "transaction_dt": 10374451,
+  "relative_day": 120,
+  "permitted_facts": {
+   "TransactionAmt": 68500.0,
+   "ProductCD": "Travel",
+   "card1": "DEMO-CARD-112",
+   "card2": null,
+   "card3": null,
+   "card4": null,
+   "card5": null,
+   "card6": "credit",
+   "addr1": "DEMO-REGION-1",
+   "addr2": null,
+   "P_emaildomain": "post.example",
+   "R_emaildomain": "officepost.example"
+  },
+  "missing_fields": [],
+  "risk_score": 92.0,
+  "risk_score_interpretation": "Demo points total",
+  "daily_rank": 2,
+  "daily_capacity": 2,
+  "selection_reason": "Relative day 120: rank 2 within 2 slots from 200 transactions at capacity 0.01; descending score, then ascending TransactionDT and numeric TransactionID",
+  "explanation_version": "pending-p3-t5",
+  "attached_explanation_version": "demo-points-explanation-v1",
+  "explanation": {
+   "explanation_version": "demo-points-explanation-v1",
+   "base_value": 40.0,
+   "raw_margin": 92.0,
+   "reconciliation_error": 0.0,
+   "groups": [
+    {
+     "group": "amount_vs_usual",
+     "display_name": "Times this card's usual amount",
+     "contribution": 25.0,
+     "actual_value": 5.0,
+     "missing": false
+    },
+    {
+     "group": "amount_size",
+     "display_name": "Payment amount",
+     "contribution": 15.0,
+     "actual_value": 68500.0,
+     "missing": false
+    },
+    {
+     "group": "card_history",
+     "display_name": "Earlier payments on this card",
+     "contribution": -5.0,
+     "actual_value": 10,
+     "missing": false
+    },
+    {
+     "group": "recent_payments",
+     "display_name": "Payments on this card in the last hour",
+     "contribution": 9.0,
+     "actual_value": 2,
+     "missing": false
+    },
+    {
+     "group": "region",
+     "display_name": "Billing region for this card",
+     "contribution": -6.0,
+     "actual_value": "used before",
+     "missing": false
+    },
+    {
+     "group": "email_match",
+     "display_name": "Payer and receiver email providers",
+     "contribution": 6.0,
+     "actual_value": "different",
+     "missing": false
+    },
+    {
+     "group": "time_of_day",
+     "display_name": "Time of day",
+     "contribution": 8.0,
+     "actual_value": "01:47",
+     "missing": false
+    }
+   ],
+   "top_positive": [
+    {
+     "group": "amount_vs_usual",
+     "display_name": "Times this card's usual amount",
+     "contribution": 25.0,
+     "actual_value": 5.0,
+     "missing": false
+    },
+    {
+     "group": "amount_size",
+     "display_name": "Payment amount",
+     "contribution": 15.0,
+     "actual_value": 68500.0,
+     "missing": false
+    },
+    {
+     "group": "recent_payments",
+     "display_name": "Payments on this card in the last hour",
+     "contribution": 9.0,
+     "actual_value": 2,
+     "missing": false
+    },
+    {
+     "group": "time_of_day",
+     "display_name": "Time of day",
+     "contribution": 8.0,
+     "actual_value": "01:47",
+     "missing": false
+    },
+    {
+     "group": "email_match",
+     "display_name": "Payer and receiver email providers",
+     "contribution": 6.0,
+     "actual_value": "different",
+     "missing": false
+    }
+   ],
+   "top_negative": [
+    {
+     "group": "region",
+     "display_name": "Billing region for this card",
+     "contribution": -6.0,
+     "actual_value": "used before",
+     "missing": false
+    },
+    {
+     "group": "card_history",
+     "display_name": "Earlier payments on this card",
+     "contribution": -5.0,
+     "actual_value": 10,
+     "missing": false
+    }
+   ],
+   "interpretation": "Synthetic demo. A published points formula, not a trained model. The base points plus every listed part equal the score exactly.",
+   "content_digest": "c4577077f1795e549b82bfb14f3fcb6e0bebcdc2d5a1fc23d2b23d68d1a9f05a"
+  },
+  "provenance": {
+   "source_hash": "5d3addd8b1440fe78ee0dcc84a4084e8d033f85ed98dfa6188ea94da9adbcc30",
+   "feature_version": "demo-inputs-v1",
+   "feature_hash": "219b37b28a460354d19e50c499049b033c649900a108143086c4107d23a7a22e",
+   "preprocessor_version": "demo-no-preprocessing-v1",
+   "preprocessor_hash": "219b37b28a460354d19e50c499049b033c649900a108143086c4107d23a7a22e",
+   "model_version": "demo-points-v1",
+   "model_hash": "219b37b28a460354d19e50c499049b033c649900a108143086c4107d23a7a22e",
+   "policy_version": "daily-top-share-v1",
+   "policy_hash": "7d97ca89e5c34a1a1e2f5bea80b59932c1f14e8a1ddc5fb147d77fa4e33855fa"
+  },
+  "evidence_source": "synthetic",
+  "context": "Synthetic demo: invented payments",
+  "decision_saved": false,
+  "outcome_revealed": false
+ },
+ "investigation": {
+  "replay_id": "3ad0ea43-3670-5332-a998-3a5f49dfde5f",
+  "recommendation_id": "da3dd621-0550-5bee-a420-d0a7d4edbc29",
+  "transaction_id": 9000100148,
+  "evidence_source": "synthetic",
+  "context": "Synthetic demo: invented payments",
+  "risk_score": 104.0,
+  "risk_score_interpretation": "Demo points total",
+  "explanation_version": "demo-points-explanation-v1",
+  "explanation_digest": "b199bd542f7c304c7f5d7bcf97c82e15eccf1f9b4ae6776c38be1283c62403d5",
+  "facts": [
+   {
+    "field": "TransactionAmt",
+    "label": "Amount",
+    "value": 24999.0,
+    "status": "present"
+   },
+   {
+    "field": "ProductCD",
+    "label": "What was bought",
+    "value": "Electronics",
+    "status": "present"
+   },
+   {
+    "field": "card1",
+    "label": "Card",
+    "value": "DEMO-CARD-138",
+    "status": "present"
+   },
+   {
+    "field": "card2",
+    "label": "Card detail 2",
+    "value": null,
+    "status": "not_recorded"
+   },
+   {
+    "field": "card3",
+    "label": "Card detail 3",
+    "value": null,
+    "status": "not_recorded"
+   },
+   {
+    "field": "card4",
+    "label": "Card network",
+    "value": null,
+    "status": "not_recorded"
+   },
+   {
+    "field": "card5",
+    "label": "Card detail 5",
+    "value": null,
+    "status": "not_recorded"
+   },
+   {
+    "field": "card6",
+    "label": "Card type",
+    "value": "credit",
+    "status": "present"
+   },
+   {
+    "field": "addr1",
+    "label": "Billing region",
+    "value": "DEMO-REGION-9",
+    "status": "present"
+   },
+   {
+    "field": "addr2",
+    "label": "Billing country",
+    "value": null,
+    "status": "not_recorded"
+   },
+   {
+    "field": "P_emaildomain",
+    "label": "Payer email provider",
+    "value": "inbox.example",
+    "status": "present"
+   },
+   {
+    "field": "R_emaildomain",
+    "label": "Receiver email provider",
+    "value": "quickmail.example",
+    "status": "present"
+   }
+  ],
+  "missing_count": 0,
+  "reasons": [
+   {
+    "group": "amount_vs_usual",
+    "display_name": "Times this card's usual amount",
+    "direction": "raised",
+    "contribution": 35.0,
+    "actual_value": 11.7,
+    "missing": false,
+    "sentence": "Times this card's usual amount: 11.7. That added 35 points."
+   },
+   {
+    "group": "recent_payments",
+    "display_name": "Payments on this card in the last hour",
+    "direction": "raised",
+    "contribution": 16.0,
+    "actual_value": 3,
+    "missing": false,
+    "sentence": "Payments on this card in the last hour: 3. That added 16 points."
+   },
+   {
+    "group": "region",
+    "display_name": "Billing region for this card",
+    "direction": "raised",
+    "contribution": 12.0,
+    "actual_value": "first time",
+    "missing": false,
+    "sentence": "Billing region for this card: first time. That added 12 points."
+   },
+   {
+    "group": "card_history",
+    "display_name": "Earlier payments on this card",
+    "direction": "lowered",
+    "contribution": -15.0,
+    "actual_value": 26,
+    "missing": false,
+    "sentence": "Earlier payments on this card: 26. That took away 15 points."
+   }
+  ],
+  "behaviour": [
+   {
+    "key": "amount_vs_usual",
+    "label": "Times this card's usual amount",
+    "value": 11.7,
+    "missing": false,
+    "source": "formula_part",
+    "inputs": []
+   },
+   {
+    "key": "card_history",
+    "label": "Earlier payments on this card",
+    "value": 26,
+    "missing": false,
+    "source": "formula_part",
+    "inputs": []
+   },
+   {
+    "key": "recent_payments",
+    "label": "Payments on this card in the last hour",
+    "value": 3,
+    "missing": false,
+    "source": "formula_part",
+    "inputs": []
+   },
+   {
+    "key": "region",
+    "label": "Billing region for this card",
+    "value": "first time",
+    "missing": false,
+    "source": "formula_part",
+    "inputs": []
+   }
+  ],
+  "checks": [
+   {
+    "check": "missing_count",
+    "passed": true,
+    "detail": "0 saved as missing; 0 shown as missing"
+   },
+   {
+    "check": "explanation_belongs_to_case",
+    "passed": true,
+    "detail": "Saved for this recommendation and score, with the same model and inputs"
+   },
+   {
+    "check": "explanation_digest",
+    "passed": true,
+    "detail": "Matches its saved digest"
+   },
+   {
+    "check": "contributions_add_up",
+    "passed": true,
+    "detail": "Base plus every part differs from the total by 0"
+   },
+   {
+    "check": "top_reasons_are_saved_parts",
+    "passed": true,
+    "detail": "6 top reasons, all among 7 saved parts"
+   },
+   {
+    "check": "score_matches_explanation",
+    "passed": true,
+    "detail": "Shown score and the explanation's total differ by 0"
+   },
+   {
+    "check": "facts_match_explanation",
+    "passed": true,
+    "detail": "1 facts compared with the explanation's inputs"
+   }
+  ],
+  "consistent": true,
+  "brief": {
+   "brief_version": "evidence-brief-v1",
+   "sentences": [
+    {
+     "kind": "why_here",
+     "text": "The points formula gave this payment 104 points, rank 1 of 2 reviews for its day.",
+     "refs": [
+      "risk_score",
+      "daily_rank",
+      "daily_capacity"
+     ]
+    },
+    {
+     "kind": "raised",
+     "text": "Times this card's usual amount: 11.7. That added 35 points.",
+     "refs": [
+      "amount_vs_usual"
+     ]
+    },
+    {
+     "kind": "raised",
+     "text": "Payments on this card in the last hour: 3. That added 16 points.",
+     "refs": [
+      "recent_payments"
+     ]
+    },
+    {
+     "kind": "lowered",
+     "text": "Earlier payments on this card: 26. That took away 15 points.",
+     "refs": [
+      "card_history"
+     ]
+    },
+    {
+     "kind": "missing",
+     "text": "No permitted fact is missing.",
+     "refs": []
+    },
+    {
+     "kind": "check",
+     "text": "Check whether the amount fits this card's earlier payments.",
+     "refs": [
+      "amount_vs_usual"
+     ]
+    },
+    {
+     "kind": "check",
+     "text": "Check the other payments on this card in the last hour.",
+     "refs": [
+      "recent_payments"
+     ]
+    },
+    {
+     "kind": "boundary",
+     "text": "The score only orders the review list. It does not say what happened.",
+     "refs": []
+    }
+   ],
+   "digest": "7a6ace05cb9ebc2d9de6afdcabe2ef300cdee9541e7311440812ad0920333b64"
+  },
+  "card_history": {
+   "scope": "Earlier payments on this card among the 200 invented payments of this run. The points formula's count also includes the invented earlier history, so it can be larger.",
+   "available": true,
+   "reason": null,
+   "total_earlier": 3,
+   "items": [
+    {
+     "transaction_id": 9000100145,
+     "relative_day": 120,
+     "transaction_dt": 10436269,
+     "amount": 249.0,
+     "product": "Dining",
+     "region": null,
+     "payer_email": "inbox.example"
+    },
+    {
+     "transaction_id": 9000100139,
+     "relative_day": 120,
+     "transaction_dt": 10435442,
+     "amount": 99.0,
+     "product": "Bills",
+     "region": "DEMO-REGION-3",
+     "payer_email": "inbox.example"
+    },
+    {
+     "transaction_id": 9000100133,
+     "relative_day": 120,
+     "transaction_dt": 10434676,
+     "amount": 149.0,
+     "product": "Bills",
+     "region": null,
+     "payer_email": "inbox.example"
+    }
+   ]
+  },
+  "case_history": [],
+  "decision_saved": false,
+  "outcome_revealed": false
+ }
+}

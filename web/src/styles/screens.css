@@ -1,0 +1,134 @@
+/* The screens as they stand, on the shared system. Parts 5.1 to 5.5 replace these blocks one by one. */
+
+/* Start or open a review from a page that has none open */
+.notice .operator-section { width: 100%; }
+.demo-entry { display: grid; gap: 12px; justify-items: start; }
+.demo-status { color: var(--text-2); }
+.demo-start { min-height: 50px; padding-inline: 28px; font-size: 16px; }
+.operator-section { margin-top: 18px; border-top: 1px solid var(--line-2); }
+.operator-section .workspace-state, .notice > .workspace-state { padding: 8px 0; }
+.operator-form, .run-form { display: grid; gap: 6px; justify-items: start; }
+:is(.operator-form, .run-form) > div { display: flex; gap: 8px; width: 100%; }
+:is(.operator-form, .run-form) > div button { white-space: nowrap; }
+.run-form { flex: 0 1 380px; font-size: 13px; }
+
+
+/* Policy Lab */
+.policy-lab { display: grid; gap: 16px; }
+.policy-lab > section { padding: 26px 28px; }
+.policy-lab h2 + p, .policy-lab .eyebrow + :is(h2, h3) { margin-top: 3px; }
+#policy-panel-capacity, .methodology-panel, .scenario-panel { display: grid; gap: 22px; }
+#policy-panel-capacity > section + section { padding-top: 24px; border-top: 1px solid var(--line); }
+.measured-panel, .capacity-analysis-panel, .marginal-panel { display: grid; gap: 16px; min-width: 0; }
+.policy-section-heading, .chart-heading, .scenario-section-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 10px 20px; }
+.policy-section-heading > span:not(.assumption-badge) { font-size: 13px; color: var(--text-2); }
+.policy-summary-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 26px 52px; }
+.policy-summary-subtitle { color: var(--text-2); }
+.policy-summary-bars { display: grid; gap: 14px; margin: 16px 0; }
+.policy-summary-bars > div { display: grid; grid-template-columns: 1fr auto; gap: 5px 12px; align-items: end; }
+.policy-summary-bars strong { font-size: 21px; letter-spacing: -.02em; line-height: 1.1; }
+.policy-summary-bars i { grid-column: 1; height: 15px; background: var(--ink-4); border-radius: 0 4px 4px 0; }
+.policy-summary-bars > div:last-child i { background: #76829f; }
+.frozen-headline { font-size: var(--lead); font-weight: 560; }
+.policy-capacity-card { display: grid; align-content: start; gap: 6px; padding-left: 28px; border-left: 1px solid var(--line); }
+.policy-capacity-card h2 { font-size: 42px; letter-spacing: -.045em; line-height: 1; }
+.policy-capacity-card dl { margin: 8px 0; }
+.policy-capacity-card dl > div { display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--line); }
+.policy-capacity-card dd { font-weight: 620; }
+.replay-boundary { margin-top: 24px; padding: 14px 16px; border-radius: var(--radius); background: var(--mist-2); color: var(--text-2); display: grid; gap: 3px; }
+.slot-check { color: var(--down); font-weight: 560; }
+.slot-check.mismatch, .undefined-value { color: var(--up); }
+.ranker-comparison { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 24px 44px; padding: 8px 0; }
+.policy-ranker-card { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.review-count { font-size: 21px; letter-spacing: -.02em; }
+.difference-panel, .capacity-values-panel, .comparison-chart { display: grid; gap: 10px; min-width: 0; }
+.difference-panel dd > * { display: block; }
+.capacity-analysis-intro p:not(.eyebrow), .chart-description, .methodology-intro { color: var(--text-2); max-width: 82ch; }
+.chart-viewport { overflow-x: auto; }
+.policy-chart { display: block; width: 100%; max-width: 720px; height: auto; }
+.policy-chart text { font-size: 12.5px; fill: var(--text-3); }
+.chart-grid { stroke: var(--line); }
+.chart-series { stroke-width: 2.25; fill: none; }
+.chart-model { stroke: var(--ink-4); fill: var(--ink-4); }
+.chart-rule { stroke: #76829f; fill: #76829f; }
+.chart-rule .chart-series { stroke-dasharray: 6 5; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 13px; color: var(--text-2); }
+.chart-legend span::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 7px; vertical-align: -1px; background: #76829f; }
+.chart-legend .legend-model::before { border-radius: 50%; background: var(--ink-4); }
+.illustrative-note { padding: 11px 14px; border-radius: var(--radius); background: var(--mist-2); color: var(--text-2); }
+.scenario-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px 20px; align-items: end; }
+.scenario-form label { display: grid; gap: 5px; font-size: 13px; }
+.scenario-selection span { display: block; font-size: var(--small); color: var(--text-3); }
+.scenario-empty p, .scenario-loading { color: var(--text-2); }
+.scenario-result { display: grid; gap: 22px; }
+.scenario-status { display: grid; gap: 6px; padding: 18px 20px; border-radius: var(--radius); background: var(--mist-2); }
+.scenario-status > strong { font-size: 28px; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.scenario-status em { font-style: normal; font-size: var(--body); font-weight: 420; letter-spacing: 0; color: var(--text-2); }
+.scenario-status.incomplete { background: var(--up-soft); }
+.scenario-result-kicker { font-size: var(--small); color: var(--text-2); }
+/* The label belongs above its title, not across from it. */
+.break-even .scenario-section-head { display: block; }
+.break-even-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 0 28px; margin-top: 8px; }
+.break-even-grid article { padding: 11px 0; border-top: 1.5px solid var(--text); }
+.break-even-grid :is(strong, span) { display: block; }
+.break-even-grid :is(span, p) { font-size: 13px; color: var(--text-2); }
+.formula-line { margin: 8px 0; }
+.methodology-boundaries, .hash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 18px 40px; }
+.methodology-boundaries p { overflow-wrap: anywhere; color: var(--text-2); }
+.release-details-content { display: grid; gap: 18px; padding: 6px 0; }
+.cohort-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 0 40px; }
+.ranker-provenance { display: flex; flex-wrap: wrap; gap: 14px 40px; }
+.ranker-provenance :is(strong, span) { display: block; overflow-wrap: anywhere; }
+.bootstrap-card p, .limitations { color: var(--text-2); }
+.limitations { display: grid; gap: 9px; }
+.limitations li { padding-left: 14px; box-shadow: inset 3px 0 0 var(--line-2); margin-bottom: 6px; }
+
+/* Test Mode */
+.test-mode-workspace { display: grid; gap: 16px; }
+.test-mode-heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; padding: 12px 0 4px; }
+.test-mode-heading p:not(.eyebrow) { margin-top: 6px; font-size: var(--lead); color: var(--text-2); }
+.evidence-overview { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; }
+.evidence-state-card, .evidence-count-card { padding: 16px 20px; }
+.evidence-overview span, .evidence-overview small { display: block; font-size: var(--small); color: var(--text-3); }
+.evidence-overview strong { font-size: 23px; letter-spacing: -.025em; overflow-wrap: anywhere; }
+.test-mode-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .85fr) minmax(0, 1.2fr); gap: 16px; align-items: start; }
+.evidence-list, .evidence-timeline, .evidence-detail { padding: 18px 20px; display: grid; gap: 10px; }
+.evidence-row { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; text-align: left; background: var(--mist-2); border-color: transparent; border-radius: var(--radius); }
+.evidence-row small { grid-column: 1 / -1; }
+.evidence-row.selected { background: var(--sheet); border-color: var(--ink-4); box-shadow: inset 4px 0 0 var(--up-fill); }
+.state-badge { font-size: var(--small); color: var(--text-2); }
+.state-badge.verified_applied { color: var(--down); }
+.state-badge:is(.unresolved, .failed) { color: var(--up); }
+.evidence-timeline li { position: relative; padding: 0 0 14px 20px; box-shadow: inset 2px 0 0 var(--line-2); }
+.evidence-timeline li::before { content: ""; position: absolute; left: -4px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--ink-3); }
+.evidence-timeline ol { padding-left: 4px; }
+.evidence-timeline li :is(strong, span) { display: block; }
+.evidence-timeline :is(span, p) { font-size: 13px; color: var(--text-2); }
+.receipt-status-highlight { padding: 12px 14px; border-radius: var(--radius); background: var(--mist-2); }
+.receipt-status-highlight.verified_applied { background: var(--down-soft); }
+.receipt-status-highlight :is(span, strong, small) { display: block; }
+.receipt-status-highlight span { font-size: var(--small); color: var(--text-2); }
+.receipt-status-highlight small { color: var(--text-2); }
+.evidence-notes { padding: 6px 20px; }
+.human-notes, .human-notes form { display: grid; gap: 9px; justify-items: start; padding-bottom: 12px; }
+.human-notes article { width: 100%; padding: 9px 0; border-top: 1px solid var(--line); }
+.evidence-boundary { color: var(--text-2); font-size: 13px; }
+
+@media (max-width: 1080px) {
+  .test-mode-grid, .policy-summary-layout { grid-template-columns: minmax(0, 1fr); }
+  .policy-capacity-card { padding: 20px 0 0; border: 0; border-top: 1px solid var(--line); }
+}
+@media (max-width: 800px) {
+  .policy-lab > section { padding: 20px 18px; }
+}
+@media (max-width: 480px) {
+  /* All four tabs in view: nothing hides past the edge. */
+  .policy-tabs { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 420px) {
+  .counts > div { padding-right: 13px; margin-right: 13px; }
+  .counts dd { font-size: 18px; }
+  .counts small { display: block; }
+  :is(.operator-form, .run-form) > div { flex-wrap: wrap; }
+  :is(.methodology-stats, .ceiling-strip) { grid-template-columns: 1fr 1fr; }
+}

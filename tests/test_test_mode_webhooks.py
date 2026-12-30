@@ -7,9 +7,13 @@ import json
 import os
 import unittest
 from concurrent.futures import ThreadPoolExecutor
-from threading import Event
-from time import monotonic
+from functools import partial
+from threading import Event, Lock
+from time import monotonic, sleep
 from types import SimpleNamespace
+from unittest.mock import patch
+
+import anyio
 
 from api.config import TestModeSettings
 from api.db import apply_migrations, connect
@@ -100,6 +104,109 @@ class BlockingService:
             self.release.wait(timeout=self.wait_seconds)
             self.finished.set()
         return fake_receipt(event_id)
+
+
+class ManualClockLoop(asyncio.SelectorEventLoop):
+    """An event loop whose clock moves only when the test moves it.
+
+    The route's deadline is an asyncio timer, so with this loop it cannot fire before the test
+    has seen what it is waiting for, such as storage starting in its worker thread. Real time
+    still passes, so threads, sockets and the database behave as usual.
+    """
+
+    def __init__(self):
+        self._now = monotonic()
+        super().__init__()
+
+    def time(self):
+        return self._now
+
+    def advance(self, seconds):
+        self._now += seconds
+
+
+def run_with_manual_clock(scenario):
+    """Run `scenario(loop)` on a ManualClockLoop and return its result."""
+    async def main():
+        return await scenario(asyncio.get_running_loop())
+    return asyncio.run(main(), loop_factory=ManualClockLoop)
+
+
+async def finish_within(task, seconds):
+    """Wait for `task` for at most `seconds` of real time, whatever the manual clock says.
+
+    Without this, a route that lost its deadline would leave the test waiting forever.
+    """
+    limit = monotonic() + seconds
+    while not task.done() and monotonic() < limit:
+        await asyncio.sleep(0)
+    if not task.done():
+        task.cancel()
+        # Let the cancellation finish, also bounded in real time, so no request is left behind.
+        stop = monotonic() + 1
+        while not task.done() and monotonic() < stop:
+            await asyncio.sleep(0)
+        raise AssertionError(f"no response within {seconds} s of real time after the deadline")
+    return task.result()
+
+
+def release_on_cleanup(test, release, finished, seconds=5):
+    """Free a held worker when the test ends, even after a failed assertion, and wait a bounded
+    time for it to finish, so it cannot touch the database during the next test."""
+    def free():
+        release.set()
+        finished.wait(timeout=seconds)
+    test.addCleanup(free)
+
+
+async def wait_in_thread(event, timeout):
+    """Wait for a threading.Event without blocking the event loop."""
+    return await asyncio.get_running_loop().run_in_executor(None, event.wait, timeout)
+
+
+def receipt_count(event_id):
+    with connect(DSN) as connection:
+        return connection.execute(
+            "SELECT count(*) FROM test_mode_receipts WHERE event_id = %s", (event_id,)
+        ).fetchone()[0]
+
+
+class CountingStorage:
+    """The real service, with every storage call counted. One event can be held at its start.
+
+    A held call sets `started`, waits for `release`, then runs the real storage and records
+    its outcome before setting `finished`.
+    """
+
+    def __init__(self, real, *, hold_event_id=None):
+        self.real = real
+        self.settings = real.settings
+        self.hold_event_id = hold_event_id
+        self.calls = []
+        self.deadlines = []
+        self.outcome = None
+        self.started = Event()
+        self.release = Event()
+        self.finished = Event()
+        self._lock = Lock()
+
+    def receive(self, raw, signature, event_id, *, deadline=None):
+        with self._lock:
+            self.calls.append(event_id)
+        if event_id != self.hold_event_id:
+            return self.real.receive(raw, signature, event_id, deadline=deadline)
+        self.deadlines.append(deadline)
+        self.started.set()
+        self.release.wait(timeout=10)
+        try:
+            receipt = self.real.receive(raw, signature, event_id, deadline=deadline)
+            self.outcome = "stored"
+            return receipt
+        except BaseException as error:
+            self.outcome = type(error).__name__
+            raise
+        finally:
+            self.finished.set()
 
 
 @unittest.skipUnless(DSN, "set REVIEWBOUND_P4_T2_TEST_DATABASE_URL")
@@ -238,31 +345,162 @@ class TestModeWebhookTests(unittest.TestCase):
         self.assertEqual((503, {"detail": "receipt deadline exceeded"}),
                          (body_status, body_error))
 
+        # Storage half. With a fresh worker thread per request, the deadline could fire before
+        # the worker took the job; AnyIO then never runs it, and `finished` was never set (the
+        # Linux CI failure of 25 December 2026). The manual clock holds the deadline until
+        # storage has visibly started, so this half always checks the case it is named for.
         blocked = BlockingService(
-            budget=0.05, block_event_id="evt_connection_delay", wait_seconds=0.3
+            budget=0.05, block_event_id="evt_connection_delay", wait_seconds=10
         )
+        release_on_cleanup(self, blocked.release, blocked.finished)
         self.app.state.test_mode_service = blocked
-        started = monotonic()
-        storage_status, storage_error = request(
-            self.app, "/webhooks/razorpay", raw,
-            signature=signed(raw), event_id="evt_connection_delay",
+
+        async def storage_delay(loop):
+            response = asyncio.create_task(request_async(
+                self.app, "/webhooks/razorpay", raw,
+                signature=signed(raw), event_id="evt_connection_delay",
+            ))
+            storage_began = await wait_in_thread(blocked.started, 5)
+            pending_while_storing = not response.done()
+            loop.advance(0.05)  # The request's whole budget passes while storage is blocked.
+            deadline_passed = monotonic()
+            result = await finish_within(response, 2)
+            return storage_began, pending_while_storing, monotonic() - deadline_passed, result
+
+        storage_began, pending_while_storing, answered_after, (storage_status, storage_error) = (
+            run_with_manual_clock(storage_delay)
         )
-        self.assertLess(monotonic() - started, 0.15)
+        self.assertTrue(storage_began)
+        self.assertTrue(pending_while_storing)
+        self.assertLess(answered_after, 0.15)
         self.assertEqual((503, {"detail": "receipt deadline exceeded"}),
                          (storage_status, storage_error))
+        self.assertFalse(blocked.finished.is_set())
         blocked.release.set()
         self.assertTrue(blocked.finished.wait(timeout=0.5))
 
+    def test_deadline_before_storage_begins_stores_nothing_and_redelivery_recovers(self):
+        settings = TestModeSettings(
+            evidence_source="local_fixture", account_fingerprint=FINGERPRINT,
+            webhook_secret=SECRET, ingress_budget_seconds=0.05,
+        )
+        storage = CountingStorage(TestModeService(DSN, settings))
+        self.app.state.test_mode_service = storage
+        raw = json.dumps(payload(), separators=(",", ":")).encode()
+        real_run_sync = anyio.to_thread.run_sync
+        dispatches = []
+        late_worker = asyncio.Event()
+
+        async def dispatch_held_back(function, *args, **kwargs):
+            # Stands in for a worker thread that has not taken the job when the deadline fires.
+            # The test lets the "worker" arrive only after the response, in the same event loop.
+            if isinstance(function, partial) and function.func == storage.receive:
+                dispatches.append("held")
+                try:
+                    await late_worker.wait()
+                except asyncio.CancelledError:
+                    dispatches.append("cancelled")
+                    raise
+                dispatches.append("dispatched")
+            return await real_run_sync(function, *args, **kwargs)
+
+        async def scenario():
+            started = monotonic()
+            result = await finish_within(asyncio.create_task(request_async(
+                self.app, "/webhooks/razorpay", raw,
+                signature=signed(raw), event_id="evt_before_storage",
+            )), 2)
+            elapsed = monotonic() - started
+            late_worker.set()  # Anything the route left running could now reach storage.
+            for _ in range(3):
+                await asyncio.sleep(0)
+            return elapsed, result
+
+        with patch("api.routes.webhooks.anyio.to_thread.run_sync", dispatch_held_back):
+            elapsed, (status, error) = asyncio.run(scenario())
+        self.assertLess(elapsed, 0.15)
+        self.assertEqual((503, {"detail": "receipt deadline exceeded"}), (status, error))
+        self.assertEqual(["held", "cancelled"], dispatches)
+        self.assertEqual([], storage.calls)
+        self.assertEqual(0, receipt_count("evt_before_storage"))
+
+        self.app.state.test_mode_service = TestModeService(DSN, self.settings)
+        first = request(self.app, "/webhooks/razorpay", raw,
+                        signature=signed(raw), event_id="evt_before_storage")
+        again = request(self.app, "/webhooks/razorpay", raw,
+                        signature=signed(raw), event_id="evt_before_storage")
+        self.assertEqual((201, "new"), (first[0], first[1]["duplicate_disposition"]))
+        self.assertEqual((200, "exact_duplicate"), (again[0], again[1]["duplicate_disposition"]))
+        self.assertEqual([], storage.calls)
+        self.assertEqual(1, receipt_count("evt_before_storage"))
+
+    def test_deadline_after_storage_begins_answers_once_and_redelivery_recovers(self):
+        settings = TestModeSettings(
+            evidence_source="local_fixture", account_fingerprint=FINGERPRINT,
+            webhook_secret=SECRET, ingress_budget_seconds=0.05,
+        )
+        storage = CountingStorage(TestModeService(DSN, settings), hold_event_id="evt_after_start")
+        release_on_cleanup(self, storage.release, storage.finished)
+        self.app.state.test_mode_service = storage
+        raw = json.dumps(payload(), separators=(",", ":")).encode()
+
+        async def scenario(loop):
+            response = asyncio.create_task(request_async(
+                self.app, "/webhooks/razorpay", raw,
+                signature=signed(raw), event_id="evt_after_start",
+            ))
+            began = await wait_in_thread(storage.started, 5)
+            pending = not response.done()
+            loop.advance(0.05)
+            deadline_passed = monotonic()
+            result = await finish_within(response, 2)
+            return began, pending, monotonic() - deadline_passed, result
+
+        began, pending, answered_after, (status, error) = run_with_manual_clock(scenario)
+        self.assertTrue(began)
+        self.assertTrue(pending)
+        self.assertLess(answered_after, 0.15)
+        self.assertEqual((503, {"detail": "receipt deadline exceeded"}), (status, error))
+        self.assertEqual(["evt_after_start"], storage.calls)
+        self.assertFalse(storage.finished.is_set())
+
+        # Release the abandoned worker only once the request's own deadline has passed in real
+        # time, so the service's deadline check decides the outcome, not the order of threads.
+        self.assertEqual(1, len(storage.deadlines))
+        while (left := storage.deadlines[0] - monotonic()) > 0:
+            sleep(left)
+        storage.release.set()
+        self.assertTrue(storage.finished.wait(timeout=5))
+        self.assertEqual("ReceiptDeadline", storage.outcome)
+        self.assertEqual(["evt_after_start"], storage.calls)
+        self.assertEqual(0, receipt_count("evt_after_start"))
+
+        self.app.state.test_mode_service = TestModeService(DSN, self.settings)
+        first = request(self.app, "/webhooks/razorpay", raw,
+                        signature=signed(raw), event_id="evt_after_start")
+        again = request(self.app, "/webhooks/razorpay", raw,
+                        signature=signed(raw), event_id="evt_after_start")
+        self.assertEqual((201, "new"), (first[0], first[1]["duplicate_disposition"]))
+        self.assertEqual((200, "exact_duplicate"), (again[0], again[1]["duplicate_disposition"]))
+        self.assertEqual(["evt_after_start"], storage.calls)
+        self.assertEqual(1, receipt_count("evt_after_start"))
+
     def test_lock_delay_is_bounded_and_exact_redelivery_recovers(self):
+        # TB-6: only the locked delivery runs on the short 0.2-second budget, because that is the
+        # bound under test. The first delivery and the redelivery use the default budget: on a slow
+        # runner, opening a new connection alone could take longer than 0.2 seconds, which made
+        # those two steps fail although nothing was locked.
         settings = TestModeSettings(
             evidence_source="local_fixture", account_fingerprint=FINGERPRINT,
             webhook_secret=SECRET, ingress_budget_seconds=0.2,
         )
         app = create_webhook_app(DSN, settings=settings)
+        normal = create_webhook_app(DSN, settings=TestModeSettings(
+            evidence_source="local_fixture", account_fingerprint=FINGERPRINT, webhook_secret=SECRET))
         value = payload()
         raw = json.dumps(value, separators=(",", ":")).encode()
         self.assertEqual(201, request(
-            app, "/webhooks/razorpay", raw,
+            normal, "/webhooks/razorpay", raw,
             signature=signed(raw), event_id="evt_lock_budget",
         )[0])
         holder = connect(DSN)
@@ -285,7 +523,7 @@ class TestModeWebhookTests(unittest.TestCase):
             transaction.__exit__(None, None, None)
             holder.close()
         status, receipt = request(
-            app, "/webhooks/razorpay", raw,
+            normal, "/webhooks/razorpay", raw,
             signature=signed(raw), event_id="evt_lock_budget",
         )
         self.assertEqual((200, "exact_duplicate"),
@@ -296,23 +534,38 @@ class TestModeWebhookTests(unittest.TestCase):
         committed = Event()
         release = Event()
         finished = Event()
+        release_on_cleanup(self, release, finished)
 
         class CommitThenDelay:
             settings = SimpleNamespace(ingress_budget_seconds=0.05)
             def receive(inner_self, raw, signature, event_id, *, deadline=None):
                 receipt = real_service.receive(raw, signature, event_id)
                 committed.set()
-                release.wait(timeout=0.3)
+                release.wait(timeout=10)
                 finished.set()
                 return receipt
 
         self.app.state.test_mode_service = CommitThenDelay()
         raw = json.dumps(payload(), separators=(",", ":")).encode()
-        status, error = request(
-            self.app, "/webhooks/razorpay", raw,
-            signature=signed(raw), event_id="evt_committed_late",
+
+        # The manual clock holds the 0.05 s deadline until the commit has happened, so the
+        # deadline always falls between the commit and the acknowledgement. Without it, the
+        # deadline could fire before the worker thread took the job, and nothing was committed.
+        async def commit_then_deadline(loop):
+            response = asyncio.create_task(request_async(
+                self.app, "/webhooks/razorpay", raw,
+                signature=signed(raw), event_id="evt_committed_late",
+            ))
+            was_committed = await wait_in_thread(committed, 5)
+            pending_after_commit = not response.done()
+            loop.advance(0.05)
+            return was_committed, pending_after_commit, await finish_within(response, 2)
+
+        was_committed, pending_after_commit, (status, error) = (
+            run_with_manual_clock(commit_then_deadline)
         )
-        self.assertTrue(committed.wait(timeout=0.2))
+        self.assertTrue(was_committed)
+        self.assertTrue(pending_after_commit)
         self.assertEqual((503, {"detail": "receipt deadline exceeded"}),
                          (status, error))
         release.set()
