@@ -1,12 +1,14 @@
 # Phase 1 results — reproducible evidence core
 
+> **Research record.** Results are reported as measured at the dates given. Summary: [ML research summary](ML_RESEARCH_SUMMARY.md).
+
 **Gate run:** 26 November 2026 on clean detached checkout `f5c18a1b3a59ce4834f4fbe5c5a8ea1d08317713`.
 
 **Evidence boundary:** retrospective IEEE-CIS dataset-label validation only. Final-test labels were not accessed. Logistic outputs are uncalibrated **risk scores**, not fraud probabilities. No model or operating capacity is selected here.
 
 ## Reproduction setup
 
-The gate used the owner-permitted ignored `data/raw/train_transaction.csv` through a local directory junction. The checkout, virtual environment, generated models and reports all remained below ignored paths. From the repository root in PowerShell:
+The gate used the locally held, Git-ignored `data/raw/train_transaction.csv` through a directory junction. The checkout, virtual environment, generated models and reports all remained below ignored paths. From the repository root in PowerShell:
 
 ```powershell
 git worktree add --detach data/processed/p1-t6-clean f5c18a1
@@ -20,7 +22,7 @@ uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 .venv\Scripts\python.exe -m pipeline.evaluate_validation --mode full
 ```
 
-The environment was CPython 3.14.7 with the exact pins `cloudpickle==3.1.3`, `joblib==1.6.0`, `narwhals==2.29.0`, `numpy==2.5.5`, `scikit-learn==1.9.1`, `scipy==1.18.1`, and `threadpoolctl==3.8.0`. The first offline install attempt correctly failed because `cloudpickle` was absent from the local cache; the normal pinned install then resolved and installed exactly these seven packages. The roadmap names Python 3.12 as the selected stack, so Python 3.14.7 compatibility is evidence from this machine, not a change to that selection.
+The environment was CPython 3.14.7 with the exact pins `cloudpickle==3.1.3`, `joblib==1.6.0`, `narwhals==2.29.0`, `numpy==2.5.5`, `scikit-learn==1.9.1`, `scipy==1.18.1`, and `threadpoolctl==3.8.0`. An initial offline installation failed because `cloudpickle` was absent from the local cache; the normal pinned installation then resolved and installed exactly these seven packages. The roadmap names Python 3.12 as the selected stack, so this run is evidence of compatibility with Python 3.14.7 on one machine, not a change to that selection.
 
 ## Cohort and fixed training procedure
 
@@ -28,7 +30,7 @@ The environment was CPython 3.14.7 with the exact pins `cloudpickle==3.1.3`, `jo
 - Preprocessing and models fit on exactly 354,324 training rows: 342,336 label 0 and 11,988 label 1.
 - Validation used only the 115,790 D-007-eligible rows on complete relative days 102–140: 4,551 label 1, 111,239 label 0, prevalence `0.0393039122549443`.
 - The prevalence-only constant-score Brier reference is `0.03775911473639994`. It is shown only as a validation reference; it is not a deployable fitted model.
-- All 472,432 train-plus-validation rows were streamed in chronological complete timestamp groups. The 2,318 ineligible validation-boundary rows could update unlabeled history but their labels were not loaded.
+- All 472,432 train-plus-validation rows were streamed in chronological complete timestamp groups. The 2,318 ineligible validation-boundary rows could update unlabelled history but their labels were not loaded.
 - All candidates used sparse L2 logistic regression with `liblinear`, seed `20261126`, tolerance `0.0001`, 1,000 maximum iterations and balanced class weights. The predefined grid remained `C = [0.1, 1.0, 10.0]`.
 - Every ranker used the same after-close allocator at daily shares 0.5%, 1%, 2% and 5%, producing respectively 562, 1,143, 2,299 and 5,773 reviews.
 
@@ -70,13 +72,13 @@ Average precision is score-wide on the eligible validation cohort. Brier is repo
 
 ## Coefficient audit
 
-The existing local aggregate audit found no excluded-field name matches in any candidate. The largest positive association for every candidate was the one-hot indicator for masked `card1=12473`, with coefficients `4.087027690104108`, `7.022342549060104` and `10.254239568425369` for `C=0.1`, `C=1` and `C=10`. The largest negative association was masked `card1=15651` at `C=0.1` (`-1.9613774634774597`) and masked `card1=5465` at `C=1` and `C=10` (`-4.026247322048821` and `-6.970687734371005`).
+The existing local aggregate audit found no excluded-field name matches in any candidate. The largest positive association for every candidate was the one-hot indicator for one masked `card1` value, with coefficients `4.087027690104108`, `7.022342549060104` and `10.254239568425369` for `C=0.1`, `C=1` and `C=10`. The largest negative association was another masked `card1` value at `C=0.1` (`-1.9613774634774597`) and a third masked `card1` value at `C=1` and `C=10` (`-4.026247322048821` and `-6.970687734371005`).
 
-These are dataset-specific associations with high-cardinality masked attributes, not verified cards, accounts, people or causal effects. Their dominance and increasing magnitude as regularization weakens are review concerns: they may reflect sparse proxy memorization and may be unstable outside this retrospective period. Phase 2 should compare a stronger baseline and examine stability/ablation evidence before retaining such signals. No transaction row or row-level prediction was exported for this audit.
+These are dataset-specific associations with high-cardinality masked attributes, not verified cards, accounts, people or causal effects. Their dominance and increasing magnitude as regularisation weakens are points of concern: they may reflect sparse proxy memorisation and may be unstable outside this retrospective period. Phase 2 should compare a stronger baseline and examine stability/ablation evidence before retaining such signals. No transaction row or row-level prediction was exported for this audit.
 
 ## Integration and reproducibility evidence
 
-The synthetic CSV integration test calls the real `stream_run_data` path with explicit fixture split and complete-day cohort contracts; production source-hash and count constants are not weakened. It spies on the actual `read_permitted_label` calls and verifies three training-label accesses, three eligible-validation accesses, two ineligible-validation checks whose loaders are not invoked, and zero final-test accesses. It also verifies that excluded boundary rows update unlabeled history, both rows in a timestamp tie receive the same prior-history snapshot, and history continues across the train/validation boundary.
+The synthetic CSV integration test calls the real `stream_run_data` path with explicit fixture split and complete-day cohort contracts; production source-hash and count constants are not weakened. It spies on the actual `read_permitted_label` calls and verifies three training-label accesses, three eligible-validation accesses, two ineligible-validation checks whose loaders are not invoked, and zero final-test accesses. It also verifies that excluded boundary rows update unlabelled history, both rows in a timestamp tie receive the same prior-history snapshot, and history continues across the train/validation boundary.
 
 The clean full report's five ranker blocks, 20 capacity blocks, aggregate values and 20 selected-ID SHA-256 values matched the existing P1-T5 run exactly. Cohort counts and prevalence also matched exactly. Runtime, timestamps, memory observations and the newly added prevalence-only Brier reference were excluded from that equality check. The clean checkout was still clean after tests and evaluation because its environment, local raw-data junction and artifacts were ignored.
 
@@ -86,9 +88,9 @@ The clean-checkout full suite ran 46 tests in 0.598 seconds and passed. The full
 
 ## Gate assessment and limitations
 
-The written P1-T6 gate is met: a clean checkout with a separate pinned environment and permitted local data reproduced the Phase 1 validation comparison; timeline, split, preprocessing, allocation, metrics and integration tests pass; model artifacts reload reproducibly; final-test labels remain unopened; and no raw data or generated artifact is tracked. Owner review is still required before any PR, merge or phase tag, so none is created by this task.
+The written P1-T6 gate is met: a clean checkout with a separate pinned environment and permitted local data reproduced the Phase 1 validation comparison; timeline, split, preprocessing, allocation, metrics and integration tests pass; model artifacts reload reproducibly; final-test labels remain unopened; and no raw data or generated artifact is tracked. At this date the project owner's review was still required before any pull request, merge or phase tag.
 
-Limitations remain explicit:
+Observed limitations:
 
 - This is a retrospective dataset-label benchmark, not prospective deployment evidence or a verified delayed-label simulation.
 - The much lower prevalence-only Brier reference shows that the uncalibrated logistic outputs must remain risk scores; P1-T6 does not recalibrate them.

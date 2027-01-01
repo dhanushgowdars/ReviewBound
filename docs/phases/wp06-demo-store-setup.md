@@ -1,11 +1,14 @@
 # Step 1, second part: reproducible setup
 
-**Status: merged** in pull request 23, and run on the owner's Windows laptop, 27 December 2026. **Authority:** D-010, D-028, [release plan 11.10](../V1_RELEASE_PLAN.md#1110-correction-of-27-december-2026-d-028). Invented data only. No keys. No model.
+> **Historical implementation record.** It documents the work as it was planned and carried out at the dates given. For the released system see the [documentation index](../README.md).
+
+
+**Status: merged** in pull request 23, and run on the project owner's Windows computer, 27 December 2026. **Authority:** D-010, D-028, [release plan 11.10](../V1_RELEASE_PLAN.md#1110-correction-of-27-december-2026-d-028). Invented data only. No keys. No model.
 
 | | |
 |---|---|
 | **Task ID** | WP-6 |
-| **Branch, owner** | `duet/s1-setup`, Claude Duet |
+| **Branch, owner** | `duet/s1-setup`, the cloud AI agent |
 | **Starts from** | Private `main` after S1 parts B and C are merged |
 | **Step** | 1 of D-028 |
 | **Rows** | FA-47, FA-04 |
@@ -44,15 +47,15 @@ python scripts/run_tests.py --public
 
 and the website checks in `web/`. The CI browser job passes through the one command.
 
-## 6. Hand-back
+## 6. Completion records
 
-`docs/REQUIREMENTS.md`: FA-47 to "Merged. Laptop check open" until the owner has run the command once on a clean copy. Edit it and `docs/PROGRESS.md` last.
+`docs/REQUIREMENTS.md`: FA-47 to "Merged. Laptop check open" until the owner has run the command once on a clean copy.
 
 ---
 
-## Record: this file as approved under D-027
+## Superseded specification (D-027)
 
-**Not current.** Kept unchanged so that frozen work can be reopened without being written again. Where it disagrees with the text above, the text above is the task.
+**Superseded by the text above.** The original scope and acceptance criteria are retained so that deferred work can be reopened without being specified again. Names and wording were edited for publication; where the two texts differ, the text above applies.
 
 **Package 6: demo store, seed scenarios and one-command setup**
 
@@ -61,7 +64,7 @@ and the website checks in `web/`. The CI browser job passes through the one comm
 | | |
 |---|---|
 | **Task ID** | WP-6 |
-| **Branch, owner** | `duet/s8-demo-store`, Claude Duet |
+| **Branch, owner** | `duet/s8-demo-store`, the cloud AI agent |
 | **Starts from** | Private `main` after the freeze is recorded |
 | **Stage** | 8 |
 | **Rows** | FA-46, FA-47, TB-1, TB-2, TB-3, TB-4, FA-04 |
@@ -95,6 +98,6 @@ python scripts/run_tests.py --public
 
 And, in CI, a job that builds the containers, runs the one command, and reads the seeded queue through the API.
 
-### 5. Hand-back
+### 5. Completion records
 
-`docs/REQUIREMENTS.md`: FA-46 and FA-47 merged, TB-1 to TB-4 fixed. Edit it and `docs/PROGRESS.md` last.
+`docs/REQUIREMENTS.md`: FA-46 and FA-47 merged, TB-1 to TB-4 fixed.

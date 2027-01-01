@@ -1,24 +1,27 @@
-# Steps 3 and 4: what the investigation and the debrief need from the API
+# Steps 3 and 4: API support for investigation and debrief
+
+> **Historical implementation record.** It documents the work as it was planned and carried out at the dates given. For the released system see the [documentation index](../README.md).
+
 
 **Status: merged.** Part A in pull request 25 (`79a8572`), part B in pull request 27 (`ac8c5e7`), hardening in pull request 29 (`06b7336`). **Authority:** D-009, D-010, D-028, [release plan 11.10](../V1_RELEASE_PLAN.md#1110-correction-of-27-december-2026-d-028). Invented data in CI. **No model provider is called:** the evidence brief is fixed sentences made by code.
 
 | | |
 |---|---|
 | **Task ID** | WP-4, in two parts |
-| **Branches, owner** | Part A: `duet/s3-investigation`. Part B: `duet/s4-debrief-evidence`, after part A is merged. Claude Duet |
+| **Branches, owner** | Part A: `duet/s3-investigation`. Part B: `duet/s4-debrief-evidence`, after part A is merged. The cloud AI agent |
 | **Starts from** | Private `main` after step 2 is merged |
 | **Steps** | 3 and 4 of D-028 |
 | **Rows** | Part A: T3a, T3b, FA-14, FA-28, F9. Part B: T4, T5, FA-01, FA-19, FA-27, FA-29 |
-| **Migration** | None expected. If one is needed, stop and ask |
+| **Migration** | None expected. If one is needed, a task amendment is required |
 | **Needs first** | Step 2 |
 
-Both parts finish what the screens of step 5 need, and prove it with API tests and saved examples. They build no screen. Where the application already does an item, name the test that shows it and add nothing.
+Both parts complete the API support for the screens of step 5 and verify it with API tests and saved examples. They build no screen. Where the application already does an item, name the test that shows it and add nothing.
 
 ## 1. Part A, step 3: explanations, investigation, evidence brief, blind decision, reveal
 
 | # | Item | Done when |
 |---|---|---|
-| 1 | **Reasons a person can read (T3a, FA-14),** from `core/explanations.py` | A case answer carries the strongest reasons as fixed sentences with their actual values, the missing fields, and why the case made the queue. A test shows that every number and name in a sentence exists in the saved explanation. No sentence says safe, guilty, or a chance of fraud |
+| 1 | **Readable reasons (T3a, FA-14),** from `core/explanations.py` | A case answer carries the strongest reasons as fixed sentences with their actual values, the missing fields, and why the case made the queue. A test shows that every number and name in a sentence exists in the saved explanation. No sentence says safe, guilty, or a chance of fraud |
 | 2 | **The evidence brief of a case (FA-14, F14)** | One short brief for each case, put together by code from item 1: what the ranker saw, what is missing, what to check. The same input gives the same brief. It works for both sources. For the synthetic source it names the points formula, never the model |
 | 3 | **Blind decision and reveal (FA-28, F9)** | For both sources: no route returns an outcome before a decision is saved; a decision needs a reason; it keeps the model and policy versions of the recommendation. A reviewer's decision never changes the dataset label |
 | 4 | **The next undecided case (T3b)** | One answer gives the next undecided case across pages, in queue order, and says so when none is left |
@@ -32,7 +35,7 @@ Both parts finish what the screens of step 5 need, and prove it with API tests a
 | 2 | **Policy Lab (T5, FA-27)** | The data for one chart and one calculator, from the committed D-009 release. Its fixed values are unchanged. Nothing is exposed that D-009 does not allow |
 | 3 | **Review economics (FA-19)** | The calculation in `core/review_economics.py`, as built: a break-even range from the reader's own cost assumptions. It is labelled as assumptions and claims no savings |
 | 4 | **Research evidence (FA-01)** | One answer built only from committed result files: the held-out table with both failures and the limits set in advance; the development results, labelled development; the bridge result with its fixed sentence; the model's limits. A test compares every figure with its file. A0 is named the historical research baseline. N3 is named evaluated and not adopted |
-| 5 | **The lab contract freeze** | Every lab answer has a typed schema, a test and a saved example. The owner then records the freeze in `docs/PROGRESS.md` |
+| 5 | **The lab contract freeze** | Every lab answer has a typed schema, a test and a saved example. The project owner then records the freeze in `docs/PROGRESS.md` |
 
 ## 3. Allowed files
 
@@ -49,15 +52,15 @@ python scripts/check_docs.py
 python scripts/run_tests.py --public
 ```
 
-## 6. Hand-back
+## 6. Completion records
 
-`docs/REQUIREMENTS.md`: T3a, T3b, T4 and T5 to "Merged. Screen in step 5". The freeze is the owner's line in `docs/PROGRESS.md`. Edit both last.
+`docs/REQUIREMENTS.md`: T3a, T3b, T4 and T5 to "Merged. Screen in step 5". The freeze is the owner's line in `docs/PROGRESS.md`.
 
 ---
 
-## Record: this file as approved under D-027
+## Superseded specification (D-027)
 
-**Not current.** Kept unchanged so that frozen work can be reopened without being written again. Where it disagrees with the text above, the text above is the task.
+**Superseded by the text above.** The original scope and acceptance criteria are retained so that deferred work can be reopened without being specified again. Names and wording were edited for publication; where the two texts differ, the text above applies.
 
 **Package 4: case brief service and text evidence**
 
@@ -66,7 +69,7 @@ python scripts/run_tests.py --public
 | | |
 |---|---|
 | **Task ID** | WP-4 |
-| **Branch, owner** | `duet/s6-case-brief`, Claude Duet |
+| **Branch, owner** | `duet/s6-case-brief`, the cloud AI agent |
 | **Starts from** | Private `main` after package 1 is merged |
 | **Stage** | 6 |
 | **Rows** | FA-42, FA-43, TB-8, FA-23 |
@@ -100,6 +103,6 @@ python scripts/run_tests.py --public
 
 Tests cover the template in each failure case, one brief for each case version, the masking, the instruction-in-a-note case, and the provider gate.
 
-### 5. Hand-back
+### 5. Completion records
 
-`docs/REQUIREMENTS.md`: TB-8 fixed; FA-42 and FA-43 merged; FA-23 still Conditional. Edit it and `docs/PROGRESS.md` last.
+`docs/REQUIREMENTS.md`: TB-8 fixed; FA-42 and FA-43 merged; FA-23 still Conditional.

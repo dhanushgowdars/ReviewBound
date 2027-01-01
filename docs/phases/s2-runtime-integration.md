@@ -1,7 +1,10 @@
 # Stage 1: A0 and N3 runtime (S2)
 
-**Status:** complete and ready. **This is the next implementation task.** It starts after the S0 pull request is merged and the owner says go.
-**Owner:** Claude Duet writes the code. The real-file checks run on the owner's computer: [checklist](s2-n3-local-checks.md).
+> **Historical implementation record.** It documents the work as it was planned and carried out at the dates given. For the released system see the [documentation index](../README.md).
+
+
+**Status when written:** specification complete. Work starts after the S0 pull request is merged and the project owner approves it.
+**Implementation:** The cloud AI agent writes the code. The real-file checks run on the project owner's computer: [checklist](s2-n3-local-checks.md).
 **Authority:** D-012, D-014, D-016, D-019, D-022, D-023. **Covers:** B1.3, FA-03, FA-08, and the script for LC-1. **Size:** 1.5 to 2.5 agent hours.
 
 ## 1. Goal
@@ -10,16 +13,16 @@ The product can load either A0 or N3 through one small, strict loader. It refuse
 
 **N3 is still not active.** No route, screen or replay may use it after this task.
 
-## 2. What exists
+## 2. Existing components
 
 | Part | State |
 |---|---|
 | `api/model_runtime.py`, `FrozenModelRuntime` | A0. Checks its files and code, then loads. Used by `pipeline/prepare_replay.py` |
 | `core/n3_features.py` | N3's 38 inputs, one second at a time or as a batch |
 | `core/n3_package.py` | `verify_package(folder, approved_n3())` checks every byte, then encodes and scores |
-| `scripts/n3_package.py` | The owner's commands for the real files |
+| `scripts/n3_package.py` | The commands for the real files |
 
-So the loader is mostly joining. **Do not write a second check, hash list or feature calculator.**
+The loader therefore mainly connects existing components. **No second check, hash list or feature calculator is added.**
 
 ## 3. Two pull requests
 
@@ -59,9 +62,9 @@ Branch `duet/s2-model-loader`, from `main` after part 1 is merged.
 | `docs/phases/s2-n3-local-checks.md`, only commands and expected lines | `api/model_runtime.py`, `pipeline/`, `experiments/` |
 | `docs/REQUIREMENTS.md`, `PROGRESS.md`, release plan status | Contracts, `DECISIONS.md`, frozen evidence, `api/routes/`, `api/schemas.py`, `web/`, migrations, `requirements.txt` |
 
-If one of the protected files must change, **stop and ask.** Several are checked by hash.
+A change to a protected file requires a task amendment. Several are checked by hash.
 
-## 5. Not in this task
+## 5. Out of scope
 
 - Activating N3, a switch, or any route, replay, reason or screen for it (B1.4, B1.5, B1.7: stage 7).
 - The final-test command or rehearsal (stage 2).
@@ -92,33 +95,8 @@ python scripts/run_tests.py --public
 
 1. Sections 3 and 6 hold, and CI passes on each final commit.
 2. `git diff` shows no protected file.
-3. Each pull request has the handoff note, with the exact laptop commands and expected lines.
+3. Each pull request has the handoff note, with the exact local commands and expected lines.
 4. The owner has approved and merged both. Status is then **Merged**.
-5. LC-1 to LC-5 pass on the owner's computer. Only then is stage 1 **Verified**, and stage 2 may start.
+5. LC-1 to LC-5 pass on the project owner's computer. Only then is stage 1 **Verified**, and stage 2 may start.
 
-**If a laptop check fails:** stop stage 2. Report which column or digest differs. Do not change a hash, a contract or a test to make it pass.
-
-## 8. Text to paste into Duet
-
-```text
-Task: stage 1, S2, part 1 only: the N3 parity script.
-Work in dhanushgowdars/ReviewBound-dev.
-
-1. Fetch main. Report its full commit and its latest CI result. Stop if CI is not green,
-   if docs/phases/s2-runtime-integration.md is not on main (S0 is then not merged),
-   or if the active-work table in docs/PROGRESS.md shows S2 already started.
-2. Read AGENTS.md, docs/DUET_HANDOVER.md section 7, docs/phases/s2-runtime-integration.md
-   and docs/phases/s2-n3-local-checks.md in full.
-3. Create duet/s2-parity-script from that commit. In the active-work table, close the S0 row
-   and fill in the S2 row. In docs/REQUIREMENTS.md, set S0 to Done.
-4. Do part 1 as section 3 describes, failing tests first. Change no protected file.
-5. Commit as the repository owner, as in the commits already on main. No tool credits.
-6. Push the branch by name, open a pull request with the handoff note, and wait for CI.
-7. Report the commit, pull request, tests, changed files and the laptop commands. Then stop.
-
-Do not merge. Do not start part 2 or any other step. No dataset, private file, training,
-final-period data, N3 activation, Razorpay call, LLM call, secret or deployment.
-If a rule and this task disagree, stop and ask.
-```
-
-**For part 2,** after part 1 is merged, use the same text with "part 2 only: the loader and compatibility check", the branch `duet/s2-model-loader`, and without closing the S0 row.
+**If a local check fails:** stop stage 2. Report which column or digest differs. Do not change a hash, a contract or a test to make it pass.

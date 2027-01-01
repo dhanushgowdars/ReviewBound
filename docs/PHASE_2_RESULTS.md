@@ -1,12 +1,16 @@
 # Phase 2 reproducibility and gate report
 
+> **Research record.** Results are reported as measured at the dates given. Summary: [ML research summary](ML_RESEARCH_SUMMARY.md).
+
 **Status (27 November 2026): Phase 2 technical gate passed; owner review and the phase pull request remain pending. Final-test labels remain unopened.**
+
+**Later held-out evaluation.** The held-out evaluation took place after this report. In it, neither evaluated model met both acceptance criteria. See the [ML research summary](ML_RESEARCH_SUMMARY.md).
 
 ## Scope and evidence boundary
 
 Phase 2 compared four fixed shallow trees, a prespecified 16-configuration CPU LightGBM search, four feature variants across three earlier rolling windows plus P-006 validation, and paired day-bootstrap uncertainty against three logistic and four tree references. The selected output remains an uncalibrated **risk score** for the IEEE-CIS dataset fraud label. Nothing here is a production guarantee, prospective label-delay simulation, verified identity model, financial-savings measurement, or final-test result.
 
-Owner decision D-008 was made **after development-validation results were inspected**. It freezes the retrospective demonstration at `floor(0.01 * daily transaction count)`, with no hard 30-review cap. The conservative validation guardrails are precision interval lower bound `>= 0.40` and false-positives-per-1,000 interval upper bound `<= 6`. The eventual final-test report must apply those exact criteria and publish pass or failure without changing them after label access. Capacities 0.5%, 2% and 5% remain policy-lab comparisons.
+Project owner decision D-008 was made **after development-validation results were inspected**. It freezes the retrospective demonstration at `floor(0.01 * daily transaction count)`, with no hard 30-review cap. The conservative validation guardrails are precision interval lower bound `>= 0.40` and false-positives-per-1,000 interval upper bound `<= 6`. The eventual final-test report must apply those exact criteria and publish pass or failure without changing them after label access. Capacities 0.5%, 2% and 5% remain policy-lab comparisons.
 
 ## Clean-checkout reproduction
 
@@ -43,9 +47,9 @@ git check-ignore -v -- data/raw/train_transaction.csv data/raw/train_identity.cs
 git ls-files -- data/raw data/processed artifacts .venv
 ```
 
-Every individual command completed in under 30 minutes. Environment creation and installation took 10.5 seconds, the 74-test suite took 0.845 seconds, and independent P2-T4 reconstruction took 82.027605 seconds. No timeout, checkpoint recovery, restart, or unrelated process termination was needed. The isolated environment contained exactly the eight `requirements.txt` pins.
+Every individual command completed in under 30 minutes. Environment creation and installation took 10.5 seconds, the 74-test suite took 0.845 seconds, and independent P2-T4 reconstruction took 82.027605 seconds. No timeout, checkpoint recovery or restart occurred. The isolated environment contained exactly the eight `requirements.txt` pins.
 
-The initial sandboxed `uv venv` attempt could not read the user-level uv cache; the approved cache-access retry succeeded without changing requirements. Two report-only table-formatting attempts later failed because PowerShell stripped quotes from a Python `-c` f-string. That extraction approach was stopped, the quoting cause was identified, and native `ConvertFrom-Json` was used; no pipeline command, test, evidence file, or model was rerun because of those formatting failures.
+**Technical issues resolved.** The initial sandboxed `uv venv` attempt could not read the user-level uv cache; a retry with cache access succeeded without changing requirements. Two attempts to format report tables failed because PowerShell stripped quotes from a Python `-c` f-string, and native `ConvertFrom-Json` was used instead. No pipeline command, test, evidence file or model was rerun because of those formatting failures.
 
 ## Exact agreement
 
@@ -122,7 +126,7 @@ The selected configuration was refit once on all 354,324 training rows at exactl
 | 2% | 2,299 | 869 | 1,430 | 3,682 | 109,809 | .377990 | .190947 | 12.349944 | .377990 |
 | 5% | 5,773 | 1,558 | 4,215 | 2,993 | 107,024 | .269877 | .342342 | 36.402107 | .349562 |
 
-The cohort has 4,551 positive and 111,239 negative labels (3.930391% prevalence). The prevalence-only Brier reference is `0.03775911473639994`; raw LightGBM Brier is `0.03331202661047502`. A lower Brier than prevalence alone does not establish reliable probabilities. No calibrator was fitted, and the outputs must remain labeled risk scores.
+The cohort has 4,551 positive and 111,239 negative labels (3.930391% prevalence). The prevalence-only Brier reference is `0.03775911473639994`; raw LightGBM Brier is `0.03331202661047502`. A lower Brier than prevalence alone does not establish reliable probabilities. No calibrator was fitted, and the outputs must remain labelled risk scores.
 
 Recorded P2-T2 resource time was 12.795150 seconds streaming, 63.711627 seconds search, 11.592714 seconds full refit, and 9.768211 seconds evaluation. Available physical memory at the recorded stages ranged from approximately 3.42 to 3.48 GB.
 
@@ -177,7 +181,7 @@ Every 1% paired LightGBM-minus-reference recall interval is above zero:
 | Tree 4/100 | [.024458, .051241] |
 | Tree 4/500 | [.036435, .062380] |
 
-The complete 32 absolute intervals and all paired intervals at 0.5%, 1%, 2% and 5% remain in [PHASE_2_SELECTION.md](PHASE_2_SELECTION.md). The unfavorable 5% comparison with logistic C=1 crosses zero for recall, precision and FP/1,000, so greater complexity is not claimed to dominate at every capacity.
+The complete 32 absolute intervals and all paired intervals at 0.5%, 1%, 2% and 5% remain in [PHASE_2_SELECTION.md](PHASE_2_SELECTION.md). The 5% comparison with logistic C=1 is unfavourable: it crosses zero for recall, precision and FP/1,000, so greater complexity is not claimed to dominate at every capacity.
 
 LightGBM improved total TP against every reference at every capacity, but not every day: at 1% it deteriorated on 2-7 of 39 days depending on reference, with a worst LightGBM-minus-logistic day of `-7` TP. Error summaries also show product W receives only 165 of 1,143 reviews while containing 1,979 positives, product C receives 735 reviews and 434 false positives, low-amount rows have the largest amount-group FP/1,000, and card-only-history rows have much higher FP/1,000 than rows with both card and proxy history. These are descriptive masked-data associations, not causes.
 
@@ -192,11 +196,11 @@ The fail-closed selection tests verify missing-assumption rejection, conservativ
 - Policy: `daily-top-share-v1`, `floor(0.01 * daily volume)` after a complete day closes; rank descending risk score, then ascending `TransactionDT`, then numeric `TransactionID`.
 - Guardrails: precision interval lower bound `>= .40`; FP/1,000 interval upper bound `<= 6`.
 
-## What this model can and cannot claim
+## Supported claims and evaluation boundaries
 
-The model can claim a reproducible relative advantage over the preserved logistic and shallow-tree references at the same 1% daily review share on the complete-day development-validation cohort. It can claim that the same frozen artifacts, scores, queues, metrics, bootstrap intervals and selection verdict were independently reconstructed from a clean checkout with exact agreement.
+**Supported.** The model has a reproducible relative advantage over the preserved logistic and shallow-tree references at the same 1% daily review share on the complete-day development-validation cohort. The same frozen artifacts, scores, queues, metrics, bootstrap intervals and selection verdict were independently reconstructed from a clean checkout with exact agreement.
 
-It cannot claim calibrated fraud probabilities, causal signals, verified customer/card identities, prospective performance, historical label availability, production behavior, universal daily improvement, observed financial savings, or final-test performance. The IEEE-CIS data is masked, not Indian merchant production data, and its amounts are dataset USD. The identity-missing gap, masked-card dependence, rolling absolute variation and daily deteriorations are material limitations that must remain visible.
+**Not supported.** This evidence does not establish calibrated fraud probabilities, causal signals, verified customer/card identities, prospective performance, historical label availability, production behaviour, universal daily improvement, observed financial savings, or final-test performance. The IEEE-CIS data is masked, not Indian merchant production data, and its amounts are dataset USD. The identity-missing gap, masked-card dependence, rolling absolute variation and daily deteriorations are material limitations.
 
 ## Phase 2 gate assessment
 
@@ -211,4 +215,4 @@ The technical gate passes:
 - tests, provenance, blueprint checksum and ignored-data/artifact controls pass; and
 - final-test labels remain closed.
 
-No gate item is unmet. Owner review and the single Phase 2 pull request remain pending; this task does not open, merge, or tag them.
+No gate item is unmet. At this date the project owner's review and the single Phase 2 pull request were still pending.

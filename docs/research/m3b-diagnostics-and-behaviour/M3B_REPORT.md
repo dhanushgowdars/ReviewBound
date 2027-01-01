@@ -1,45 +1,50 @@
-# M3b report: where the gain comes from, and late labels
+# M3b report: source of the gain and effect of late labels
 
-**23 December 2026.** Branch `v1/m3b-diagnostics-and-behaviour`, local only.
+> **Research record.** Results are reported as measured at the dates given. Summary: [ML research summary](../../ML_RESEARCH_SUMMARY.md).
 
-| Question | Answer |
+**Date:** 23 December 2026. **Branch:** `v1/m3b-diagnostics-and-behaviour`.
+
+**Objective.** Explain A2's gain over A0 before any promotion, and test whether it survives when recent fraud labels are missing.
+
+**Method.** Diagnostics on saved scores, without training, followed by a fixed list of training runs. The protocol for each part was committed before that part ran.
+
+| Topic | Finding |
 |---|---|
-| Is A2's +113 real? | It holds on these days, and with fraud labels 28 days late (+71). |
-| Where does it come from? | **Cards that already had a known fraud.** A2 is worse than A0 at finding a card's first fraud: 12 against 31. |
-| What is the biggest risk? | **Late labels, for every model.** Without the last 28 fitting days, A0 falls from 1,002 to 535 and A2 from 1,115 to 606. |
-| Do behaviour inputs help? | Not with full labels (−15 against A2). **With late labels, yes: +75.** |
+| Stability of A2's +113 | It holds on these days, and with fraud labels 28 days late (+71). |
+| Source of the gain | **Cards that already had a known fraud.** A2 is worse than A0 at finding a card's first fraud: 12 against 31. |
+| Principal risk | **Late labels, for every model.** Without the last 28 fitting days, A0 falls from 1,002 to 535 and A2 from 1,115 to 606. |
+| Effect of behaviour inputs | No gain with full labels (−15 against A2). **A gain with late labels: +75.** |
+| Decision | **No model is promoted.** These days were already used in Phase 2 and M3a, so all of this is development evidence. |
 
-These days were already used in Phase 2 and M3a, so all of this is development evidence. **No model is promoted.**
+**Follow-up:** [M3b-2](../m3b2-family-attribution/M3B2_REPORT.md) tests each behaviour family and clarifies Rule R, first fraud and the promotion rules. N3 also meets five of the six rules.
 
-**Update:** [M3b-2](../m3b2-family-attribution/M3B2_REPORT.md) tests each behaviour family and clarifies Rule R, first fraud and the promotion rules. N3 also meets five of the six rules.
-
-| Read next | For |
+| Document | Content |
 |---|---|
 | [PROTOCOL.md](PROTOCOL.md) | What was fixed before each part, and what was added later |
 | [diagnostics.md](diagnostics.md) | Part 1 tables: no training |
 | [results.md](results.md) | Part 2 tables: 51 fits |
-| [REVIEWER_ADVICE.md](REVIEWER_ADVICE.md) | The outside review, point by point |
+| [REVIEWER_ADVICE.md](REVIEWER_ADVICE.md) | Review points of unrecorded origin, each with its check and conclusion |
 
-## 1. Status before this work
+## 1. Scope
 
-**No M3b work existed.** The owner's message mentions an earlier M3b-1 and M3b-2 brief. It is not in the repository or this session, so only the work defined in the message itself was run.
+This was the first M3b work. An earlier outline of M3b-1 and M3b-2 was not in the project records, so only the work defined in the protocol was run.
 
-**Not run for that reason:** the four behaviour families one at a time. All 23 inputs together were run, because the message asks for them.
+**Outside the scope for that reason:** the four behaviour families one at a time. All 23 behaviour inputs were tested together.
 
-## 2. The 94% figure
+## 2. Concentration on recently defrauded cards: the 94% figure
 
-**It is correct:** 1,738 of A2's 1,848 reviews went to a `card1` with a fraud 1 to 28 days before, inside the fitting days. **It sounds more alarming than it is:**
+**The figure is confirmed:** 1,738 of A2's 1,848 reviews went to a `card1` with a fraud 1 to 28 days before, inside the fitting days. **The base rates give it context:**
 
-| Share on such cards | |
+| Group | Share on such cards |
 |---|---:|
 | All scored payments | 54% |
 | All frauds | 75% |
 | A0's reviews | 91% |
 | A2's reviews | 94% |
 
-**The model had those labels.** They come from the fitting rows, so A2 learned from them. The 1-to-28-day grouping was only added afterwards, to describe the result. No input column contains a label.
+**The model was trained on those labels.** They come from the fitting rows, so A2 learned from them. The 1-to-28-day grouping was added only afterwards, to describe the result. No input column contains a label.
 
-## 3. Where the +113 comes from
+## 3. Source of the +113 gain
 
 "Known fraud" means an earlier fraud on the same `card1` whose label is assumed to have arrived. The dataset has no real report dates.
 
@@ -60,7 +65,7 @@ These days were already used in Phase 2 and M3a, so all of this is development e
 | S0 | 58,310 | 477 | 19 / 45 | 4 / 7 |
 | S1 | 126,655 | 6,783 | 971 / 1,788 | 1,103 / 1,830 |
 
-## 4. First discovery and repeats
+## 4. First discoveries and repeat detections
 
 | Count | All frauds | A0 | A2 |
 |---|---:|---:|---:|
@@ -71,11 +76,11 @@ These days were already used in Phase 2 and M3a, so all of this is development e
 | Later finds on those proxies | 6,389 | 849 | 942 |
 | Share from the top 10 proxies | 19% | 50% | 41% |
 
-**A2 covers more cards and is less concentrated than A0,** but it finds fewer first frauds. Both setups are mainly repeat-detection tools. `card1` is a masked proxy, not a verified card or person.
+**A2 covers more cards and is less concentrated than A0,** but it finds fewer first frauds. Both setups mainly detect repeat fraud on card proxies that already had one. `card1` is a masked proxy, not a verified card or person.
 
-## 5. Could a simple rule do the same?
+## 5. Comparison with simple known-risk rules
 
-R puts cards with a known fraud first, most recent first, then uses A0. R2 is our addition: the same cards first, but in A0's order.
+Rule R puts cards with a known fraud first, most recent first, then uses A0. R2 was added for this study: the same cards first, but in A0's order.
 
 | Assumed delay | R found | R2 found | A2 | A2 minus R (95%) | A2 minus R2 (95%) |
 |---|---:|---:|---:|---|---|
@@ -84,9 +89,9 @@ R puts cards with a known fraud first, most recent first, then uses A0. R2 is ou
 | 14 days | 138 | 979 | 1,115 | +977 (+888 to +1,066) | +136 (+73 to +199) |
 | 28 days | 142 | 971 | 1,115 | +973 (+869 to +1,080) | +144 (+79 to +207) |
 
-- **R beats A2 only if labels arrive instantly.** Half of its picks came within about 2 minutes of the last fraud. With a 1-hour delay it finds 270.
-- **At 7 days or more, R is a weak opponent,** so beating it proves little. R2 is the fairer test.
-- **A2 beats R2 at every delay.** So A2 does more than spot known cards: it ranks the payments on them better.
+- **R beats A2 only if labels arrive instantly.** With no delay, half of its picks came within about 2 minutes of the last fraud. With a 1-hour delay it finds 270.
+- **At 7 days or more, R is a weak comparator,** so beating it is little evidence. R2 is the fairer test.
+- **A2 beats R2 at every delay.** So A2 does more than identify known cards: it also ranks the payments on them better.
 - The table keeps A2's normal training while only the rules get delayed labels. Section 7 delays the models too.
 
 **With known-risk payments removed and the rest ranked again, A2 has no clear advantage:**
@@ -102,7 +107,7 @@ Each day kept its full slot count. No day was underfilled.
 
 ## 6. Cards never seen while fitting
 
-**How it works, tested on LightGBM 4.6.0 and the saved models:**
+**Handling of unseen values, tested on LightGBM 4.6.0 and the saved models:**
 
 | Case | What happens |
 |---|---|
@@ -111,9 +116,9 @@ Each day kept its full slot count. No day was underfilled.
 | Missing card | Gets code 0, a separate code. LightGBM can learn from it if it occurs. |
 | Unseen, very rare, or empty (NaN) | **All score the same.** LightGBM drops about half the `card1` codes, and treats unseen ones like those. |
 
-The dropped codes had 1.6% to 2.6% fraud in the fitting rows. Unseen cards later had 4.5% to 5.6%. **So A2 treats new cards as safer than they are.**
+The dropped codes had 1.6% to 2.6% fraud in the fitting rows. Unseen cards later had 4.5% to 5.6%. **A2 therefore treats new cards as safer than they are.**
 
-**Why 19 became 8:**
+**Possible causes of the fall from 19 to 8:**
 
 | Possible cause | Evidence |
 |---|---|
@@ -122,7 +127,7 @@ The dropped codes had 1.6% to 2.6% fraud in the fitting rows. Unseen cards later
 | Unknown-code handling | Likely part of it. Without raw `card1`, the count is 14. |
 | Seen cards scoring higher | Consistent. The typical unseen fraud fell from the top 20% of its day to the top 29%. Frauds on seen cards did not move. |
 
-With 19 and 8 cases, this explanation is likely, not proven.
+With only 19 and 8 cases, this explanation is likely but not proven.
 
 ## 7. Late labels
 
@@ -141,7 +146,7 @@ With 19 and 8 cases, this explanation is likely, not proven.
 - **The published numbers assume labels arrive at once.** That applies to the released model too.
 - **Fitting rows at gap 28:** 47,430, 139,708 and 201,183, with 1,313, 3,601 and 6,066 frauds. W1 keeps only 12 days.
 - Removed rows were never treated as non-fraud.
-- **This is harsher than real life in one way:** some recent frauds would already be known.
+- **The test is stricter than real operation in one respect:** some recent frauds would already be known.
 
 ## 8. Raw card1 and behaviour inputs
 
@@ -163,12 +168,12 @@ With 19 and 8 cases, this explanation is likely, not proven.
 | Beats A2 at gap 28? | No | **Yes** | **Yes**, but the interval includes zero |
 | Finds more first frauds than A2? | Yes | Yes, by 3 | **Yes** |
 
-- **Removing raw `card1` costs little,** because `card2` takes over: it goes from 5% to 30% of the model's gain. So N3 is not free of card identity either.
+- **Removing raw `card1` costs little,** because `card2` takes over: it goes from 5% to 30% of the model's gain. N3 therefore still depends on card codes.
 - **Removing the card value and removing card history are different.** N1 finds 1,078 and N4 finds 1,043.
 - **N3 finds the most first frauds, 39.** It spent 103 reviews on them, against A0's 60 for 31.
 - **At a 5% budget, N2 and N3 lead:** 2,925 and 2,927, against 2,815 for A2.
 
-## 9. Is the result fragile?
+## 9. Robustness of the result
 
 **Block bootstrap, A2 minus A0**
 
@@ -181,7 +186,7 @@ With 19 and 8 cases, this explanation is likely, not proven.
 
 **The narrower 14-day result is not stronger evidence.** Each 20-day window has only 7 possible 14-day blocks, so the resamples are nearly the same.
 
-**A few card proxies matter a lot**
+**Dependence on a few card proxies**
 
 | Top proxies by net gain | Their part | Gain left after subtracting | Removed and ranked again (95%) |
 |---:|---:|---:|---|
@@ -207,27 +212,27 @@ All against A0, treated the same way.
 
 **Neither is promoted.** Rule 4 and M4 remain. N2 was one of several setups compared on the same days.
 
-## 11. Weaknesses that remain
+## 11. Observed limitations
 
 - First frauds: the best setup finds 39 of 588 at this budget.
-- Late labels remove almost half of every model's results.
+- Late labels remove 38% (N2) to 47% (A0) of each model's results.
 - One seed, and three windows that have now been used many times.
 - Product C: A2 finds 455 frauds against A0's 559, with 299 fewer reviews.
-- Which behaviour family helps is unknown, because they ran together.
+- The contribution of each behaviour family is unknown, because they were tested together.
 - Any new model needs new reason codes and replay work (B1).
 
-## 12. Tests and repeatability
+## 12. Verification and reproducibility
 
 | Check | Result |
 |---|---|
 | Backend tests, Windows | **337 of 337**, none skipped |
-| Linux container | **Not run.** Docker Desktop would not start. |
-| Website tests and GitHub CI | Not run. Nothing there changed, and nothing was pushed. |
+| Linux container | **Not run.** Docker Desktop did not start. |
+| Website tests and GitHub CI | Not run. The website was unchanged, and the branch had not been pushed. |
 | Training | 51 of 51 fits, 13.9 minutes, highest memory 832 MB. Code commit `e926e4a`. |
 | Released files | All 14 unchanged |
 | Rule R at 7 days | Counted twice with separate code: 171 both times |
 
-The database tests normally use PostgreSQL 17 in Docker. This time they used a temporary PostgreSQL 18 server, which was removed afterwards.
+The database tests normally use PostgreSQL 17 in Docker. For this run they used a temporary PostgreSQL 18 server, which was removed afterwards.
 
 ```powershell
 .venv\Scripts\python.exe docs/research/m3b-diagnostics-and-behaviour/diagnose.py
@@ -251,4 +256,4 @@ The database tests normally use PostgreSQL 17 in Docker. This time they used a t
 | 2 | Remove one behaviour family at a time from N2, at gap 28 | 15, about 5 minutes |
 | 3 | CatBoost, only if one candidate survives | Later |
 
-**The owner should first choose which case decides:** labels at once, or 28 days late. We suggest **late labels decide, and full labels must not get worse than A0.** Choosing before the seed runs keeps it fair.
+**The project owner should first choose which case decides:** labels at once, or 28 days late. The recommendation is that **late labels decide, and full labels must not get worse than A0.** Fixing this before the seed runs keeps the comparison fair.

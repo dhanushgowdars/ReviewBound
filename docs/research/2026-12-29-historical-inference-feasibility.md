@@ -1,10 +1,12 @@
-# Can the product score historical payments itself? A read-only assessment
+# Feasibility of scoring historical payments in the product
 
-**29 December 2026.** Asked for by the owner. Only code and documents at `d761a09` were read. Nothing was run, opened or built: no model file, no dataset, no protected label. It proposes; it decides nothing.
+> **Historical implementation record.** It documents the work as it was planned and carried out at the dates given. For the released system see the [documentation index](../README.md).
 
-## Short answer
+**29 December 2026.** Read-only assessment, requested by the project owner. Only code and documents at `d761a09` were read. Nothing was run, opened or built: no model file, no dataset, no protected label. It makes proposals and records no decision.
 
-Yes, on the private set-up. Most of it is already built and proven. For the public product it is not recommended. For the frontend, the honest and cheap step is to say clearly that A0 scored these payments offline, and with which version.
+## Summary
+
+Scoring historical payments is feasible on the private set-up, where most of it is already built and verified. It is not recommended for the public product. For the frontend, the accurate and low-cost step is to state that A0 scored these payments offline, and with which version.
 
 ## How a historical score is made today
 
@@ -12,11 +14,11 @@ Yes, on the private set-up. Most of it is already built and proven. For the publ
 2. `core/features.py` builds 16 inputs in time order: 12 fields of the payment and 4 history values of its masked groups.
 3. The checked loader (`api/model_loader.py`, `core/model_catalog.py`) loads exactly A0, or refuses.
 4. The scores, the daily 1% list and the explanations are saved in PostgreSQL.
-5. The web API reads saved scores only. It never opens a model file. That was a design choice of phase 3, and tests hold it.
+5. The web API reads saved scores only. It never opens a model file. That was a design choice of phase 3, and tests enforce it.
 
 So a historical case shows a real model result. It was computed before the run was opened, not at the click.
 
-## What limits it
+## Constraints
 
 | Limit | Meaning |
 |---|---|
@@ -37,6 +39,6 @@ So a historical case shows a real model result. It was computed before the run w
 
 **Time already measured:** a short replay is prepared in about 21 seconds, a full one in about 74 to 84 seconds, and 62 explanations in about 20 seconds ([PROGRESS](../PROGRESS.md)).
 
-## Not checked
+## Not assessed
 
 Memory and time of one single score in the API process, and whether the saved explanation inputs alone give the same score again.

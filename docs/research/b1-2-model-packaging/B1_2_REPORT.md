@@ -1,6 +1,10 @@
 # B1.2: the N3 model and category codes as a versioned, checked package
 
-25 December 2026. Branch `duet/b1-2-model-packaging`, from `main` at `dfeeb27` (the B1.1 merge), pull request 3. Done in a Claude Duet cloud task. **Conditionally accepted by the owner, then closed after the checks in section 12.** **N3 is not active. A0 is unchanged and stays the live model. No private file was read, and nothing was trained.**
+> **Historical implementation record.** It documents the work as it was planned and carried out at the dates given. For the released system see the [documentation index](../../README.md).
+
+25 December 2026. Branch `duet/b1-2-model-packaging`, from `main` at `dfeeb27` (the B1.1 merge), pull request 3. Done by the cloud AI agent. **Conditionally accepted by the project owner, then closed after the checks in section 12.** **N3 is not active. A0 is unchanged and stays the current model. No private file was read, and nothing was trained.**
+
+**Later status:** the local checks listed below as pending passed later, as recorded in the [progress record](../../PROGRESS.md).
 
 Governed by [feature contract 2](../../FEATURE_CONTRACT_V2.md) (D-014) and the [approved N3 files](../m4-model-selection/N3_AMENDMENTS.md#2-the-exact-model) (D-012). Neither was changed.
 
@@ -113,7 +117,7 @@ The tests compute every expected hash from these files at run time; none is hard
 
 **These are synthetic results.** Synthetic M4B-compatible parity means: for models made by M4B's own code on invented payments, packaging and loading change no byte and no score. **Real N3 score parity** means the approved files reproduce M4B's saved digest `008a3a8f…` on the 115,790 real payments. That is the owner's local check, not done (section 8).
 
-## 7. Tests, and proof they can fail
+## 7. Tests and test sensitivity
 
 36 tests in `tests/test_n3_package.py` (31 reviewed, 5 added at closure):
 
@@ -139,7 +143,7 @@ The tests compute every expected hash from these files at run time; none is hard
 
 ## 8. Local procedure for the owner's real files
 
-Run on the owner's computer only. **Not run in the cloud**, where the private files do not exist and must not be used. Nothing here needs the network.
+Run only on the computer that holds the private files. **Not run in the cloud**, where the private files do not exist and must not be used. Nothing here needs the network.
 
 ### 8.1 Prerequisites
 
@@ -188,7 +192,7 @@ Every value is checked by the code itself, against constants and the committed, 
 3. Step 4 reports no skip and no failure. It now includes `test_the_real_n3_files_package_and_verify_as_the_approved_model`, so the 21 private skips of a public run all run here.
 4. Any `REFUSED` or `FAIL` stops the procedure. Report the line; do not edit files or hashes, and do not retry another way.
 
-**Notes.** Step 3 builds the same table M4B's score stage built. Like M4B, it hashes the training labels file to confirm the training folder is the frozen one, but never parses a label. It fits nothing, opens no final-test day and writes nothing. **Until steps 1 to 3 pass, nobody may say the real N3 files give the same scores.**
+**Notes.** Step 3 builds the same table M4B's score stage built. Like M4B, it hashes the training labels file to confirm the training folder is the frozen one, but never parses a label. It fits nothing, opens no final-test day and writes nothing. **Until steps 1 to 3 pass, equality with the real N3 scores is not established.**
 
 ## 9. What stays the same
 
@@ -236,4 +240,4 @@ The owner conditionally accepted B1.2 and asked for ten checks before merging. F
 | **9. CI** | Backend, frontend and browser tests green at `84c17c4`. The closure commit's CI and the post-merge CI are reported with the merge |
 | **10. Records** | Progress, handover, release plan and roadmap updated. P-027, P-028, P-030, B1.5's history requirement and the separate activation approval are unchanged |
 
-**Small limits, not defects.** `VerifiedPackage` is a plain Python object, so code could build one by hand without verification; B1.3 must obtain it only from `verify_package`. A verified package lives in memory: a file changed on disk later is caught only when the folder is checked again, so B1.3 should verify at every load. On Windows, Python cannot open a file with "do not follow links", so a link swapped in at that instant would be read, but its bytes would still have to match the approved hash.
+**Residual limits.** `VerifiedPackage` is a plain Python object, so code could build one by hand without verification; B1.3 must obtain it only from `verify_package`. A verified package lives in memory: a file changed on disk later is caught only when the folder is checked again, so B1.3 should verify at every load. On Windows, Python cannot open a file with "do not follow links", so a link swapped in at that instant would be read, but its bytes would still have to match the approved hash.

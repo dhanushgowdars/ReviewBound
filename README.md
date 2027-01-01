@@ -2,76 +2,179 @@
 
 # ReviewBound
 
-**Your team can check two of today's 200 payments. Which two?** ReviewBound ranks a day of payments, fills only the reviews a team can afford, shows the evidence, asks a person to decide before the outcome is known, and then reports every fraud it missed.
+**Fraud review prioritisation for teams with limited review capacity.** ReviewBound selects the payments that deserve a limited number of daily reviews, presents the evidence behind each selection, and records the analyst's decision before the outcome can be seen.
 
-Built for the Razorpay AI Buildathon, Track 02, AI Risk Manager.
-
-![A payment under review: what raised and lowered its score, and the decision panel with the outcome still sealed](docs/screenshots/review-before-decision.webp)
-
-<sub>Synthetic demo. Every payment on the review screens is invented and ranked by a published points formula, not by the trained model.</sub>
-
-[Results](#held-out-results) · [How it works](#how-it-works) · [Run it](#run-it) · [ML research](docs/ML_RESEARCH_SUMMARY.md) · [Architecture](docs/ARCHITECTURE.md) · [Engineering journey](docs/ENGINEERING_JOURNEY.md) · [Track 02 coverage](docs/TRACK_02_COVERAGE.md)
-
-## The problem
-
-A merchant has far more payments than people to check them. Checking the wrong ones wastes time and annoys good customers. Missing the right ones costs money. So the useful question is not "how accurate is the model?" but **"how much fraud does the team find in the reviews it can afford?"**
-
-Everything here is measured at one fixed capacity: 1% of each day's payments, the same number of reviews for every method.
-
-## Held-out results
-
-Forty later days, never used to train or choose a model. The limits were written down first, the test ran once on 26 December 2026, and it is closed for good.
-
-112,780 payments, 3,823 with a fraud label, **1,106 reviews for each method:**
-
-| Method | Frauds found | Precision (95% interval) | Recall | False positives per 1,000 payments (95% interval) |
-|---|---:|---|---:|---|
-| **N3,** trained candidate | **404** | 36.5% (32.2 to 40.5) | 10.6% | 6.22 (5.84 to 6.64) |
-| **A0,** trained baseline | 381 | 34.5% (30.6 to 38.4) | 10.0% | 6.43 (6.03 to 6.80) |
-| Amount rule, no training | 45 | 4.1% (2.8 to 5.3) | 1.2% | 9.41 (9.28 to 9.53) |
-
-| Limit set before the test | Result for N3 | Met |
+| Mode | Payments | Ranking |
 |---|---|---|
-| Precision: lower end of the interval at least 40% | 32.2% | **No** |
-| False positives per 1,000: upper end at most 6 | 6.64 | **No** |
+| **Historical investigations** | Past payments from the IEEE-CIS research dataset, prepared privately | A trained LightGBM model, scored offline |
+| **Public practice demo** | 200 synthetic payments, available to everyone | A published points formula, not the trained model |
 
-**What this says.** In the same reviews, the trained models find eight to nine times as much labelled fraud as the simple rule. Even so, N3 failed both limits, so it was **not adopted**. A0 would have failed them too. It stays only as the research baseline, and no model here is approved for live payments. The test does not show N3 to be better than A0.
+Both modes use the same review workflow.
 
-[Full report with both failures](docs/results/final-test/S5_REPORT.md) · [Earlier development results, kept apart](docs/MODEL_COMPARISON.md)
+Built for the Razorpay AI Buildathon, Track 02: AI Risk Manager.
 
-## How it works
+![Investigation workspace: score analysis, evidence and the decision panel, with the outcome sealed](docs/screenshots/review-before-decision.webp)
+
+<sub>The public practice demo, with synthetic payments.</sub>
+
+[Results](#measured-results) · [Workflow](#product-and-workflow) · [Installation](#installation-and-reproducibility) · [ML research](docs/ML_RESEARCH_SUMMARY.md) · [Architecture](docs/ARCHITECTURE.md) · [Engineering journey](docs/ENGINEERING_JOURNEY.md) · [Track 02 coverage](docs/TRACK_02_COVERAGE.md) · [All documents](docs/README.md)
+
+## The fraud review problem
+
+A merchant receives far more payments than its team can inspect. Each unnecessary review costs analyst time and can delay a good customer. Each missed fraud can become a loss. The operational question is therefore one of allocation: **which payments should receive the few reviews available today?**
+
+Three properties make this difficult:
+
+- **Fraud is rare.** In the research dataset, 3.5% of payments carry the fraud label, so overall accuracy says little about usefulness.
+- **Time matters.** An input calculated with later information produces results that cannot be repeated in operation.
+- **A ranking alone is not a decision.** An analyst needs reasons, missing information and a reliable record of what was decided.
+
+## The solution
+
+ReviewBound treats fraud detection as ranking under a fixed review capacity. The reference capacity is 1% of each day's payments.
+
+1. Inputs for each payment are calculated only from information available at that moment.
+2. When the day closes, the payments are ranked and one shared policy fills the available reviews. Historical days are ranked offline by the trained LightGBM model. The practice demo is ranked by its points formula.
+3. The analyst examines the evidence and records **dismiss**, **investigate** or **escalate**, with a reason.
+4. Only then does the server release the recorded outcome.
+5. A debrief reports problems found, unnecessary reviews and missed cases. The Policy Lab compares other capacities and their cost.
+
+Every method is evaluated on the same days with the same number of reviews, so the comparison measures ranking quality and not workload.
+
+## Product and workflow
 
 ```mermaid
 flowchart LR
-    A["A day of payments<br/>closes"] --> B["Rank each one<br/>using only the past"]
-    B --> C["Fill the reviews<br/>the team can afford"]
-    C --> D["A person reads the evidence<br/>and records a decision"]
-    D --> E["Only then can the<br/>outcome be revealed"]
+    A["Day of payments<br/>closes"] --> B["Rank using<br/>past information only"]
+    B --> C["Allocate the<br/>review capacity"]
+    C --> D["Analyst examines evidence<br/>and records a decision"]
+    D --> E["Outcome<br/>released"]
     E --> F["Debrief: found,<br/>unnecessary, missed"]
-    F --> G["Policy Lab: what would<br/>more reviews bring?"]
+    F --> G["Policy Lab: capacity<br/>and economics"]
 ```
 
 | | |
 |---|---|
-| ![Entry page: 200 payments flow into two review places](docs/screenshots/entry.webp) **Start.** A day of payments, and the places the team has. One click opens the demo. | ![After the decision: the recorded reason and the revealed outcome](docs/screenshots/review-after-reveal.webp) **Decide, then reveal.** The server refuses to show an outcome before a decision is saved. |
-| ![Debrief: one problem found, one unnecessary review, two missed](docs/screenshots/debrief.webp) **Debrief.** What was found, what was a wasted review, and what was missed. | ![Policy Lab: frauds found at four review capacities, with intervals](docs/screenshots/policy-lab.webp) **Policy Lab.** Four capacities, on historical development days. |
-| ![Review economics: a break-even range from the user's own numbers](docs/screenshots/review-economics.webp) **Is a review worth it?** A break-even range from your own costs, false positives included. | ![Research page: the held-out result and both failed limits](docs/screenshots/research-held-out.webp) **Research.** The held-out result, with both failures in view. |
+| ![Entry page: 200 payments flow into two review places](docs/screenshots/entry.webp) **Entry.** A day of 200 payments and a capacity of two reviews. One action starts the practice session. | ![Workspace after the decision, with the recorded reason and the released outcome](docs/screenshots/review-after-reveal.webp) **Decision and outcome.** The decision is stored first. The server then releases the outcome. |
+| ![Debrief: one problem found, one unnecessary review and two missed cases](docs/screenshots/debrief.webp) **Debrief.** Problems found, unnecessary reviews and missed cases, with the audit record. | ![Policy Lab: labelled frauds found at four review capacities, with intervals](docs/screenshots/policy-lab.webp) **Policy Lab.** Four capacities compared on historical development data, with intervals. |
+| ![Review economics: a break-even range from the user's own numbers](docs/screenshots/review-economics.webp) **Review economics.** A break-even range from the merchant's own cost assumptions. | ![Research page: the held-out evaluation and the acceptance criteria](docs/screenshots/research-held-out.webp) **Research evidence.** The held-out evaluation, read from hash-checked result files. |
 
-ReviewBound never blocks a payment, moves money or calls a person a fraudster. It is a defence-only review tool.
+## Key capabilities
 
-## Measured, tested, assumed
+| Capability | Implementation |
+|---|---|
+| **Capacity-bounded prioritisation** | One deterministic allocator serves the model, the rules and the baselines |
+| **Point-in-time inputs** | One chronological feature engine for training and replay. Payments in the same second never see each other |
+| **Historical investigations** | Prepared replays hold A0's saved scores and reasons for past payments, and are examined in time order |
+| **Explainable selection** | Inputs that raised and lowered the score, their values and missing fields, covered by twelve consistency checks. Historical cases show model explanations where these were saved with the replay |
+| **Decision before outcome** | Enforced by the server. Outcomes are stored separately and are absent from ordinary responses |
+| **Durable records** | Decisions, reveals and audit events are protected by database triggers. Repeated requests never create a second decision |
+| **Missed-case analysis** | Completed periods list labelled frauds that never entered the queue |
+| **Review economics** | Break-even analysis that includes the cost of false positives |
+| **Razorpay Test Mode events** | A separate receiver verifies signatures, removes duplicates and handles events that arrive out of order |
 
-| Kind | What | Where it comes from |
+## Machine learning approach
+
+| Stage | Work |
+|---|---|
+| **Dataset** | 590,540 payments from the public IEEE-CIS dataset, separated by time: 60% training, 20% development, 20% held out |
+| **Feature engineering** | A0 uses 16 inputs. N3 uses 38, including 23 about recent velocity, amount, change, sharing and time |
+| **Leakage prevention** | No labels and no later or same-second payments in any input. An independent calculator matched 165,600 values, and all 17 planted errors were detected |
+| **Baselines** | An amount rule, three logistic regressions and four decision trees, then 16 LightGBM configurations |
+| **Experimentation** | 377 documented training runs in controlled experiments on encodings, feature families, recent-history sensitivity and random seeds |
+| **Model selection** | The order between setups was fixed before the five-seed results. It placed N3 first as the single candidate |
+| **Held-out evaluation** | Protocol, limits and model hashes approved first. Hashes of the private score files were committed before the labels were opened once |
+
+**A0** is the trained LightGBM baseline. **N3** is the trained candidate from the later research. The [ML research summary](docs/ML_RESEARCH_SUMMARY.md) explains the data, method, every experiment phase and the results.
+
+## Measured results
+
+**Held-out evaluation:** 40 later days, 112,780 payments, 3,823 labelled frauds and **1,106 reviews for each method**. These days were never used to train or choose a model. The evaluation ran once, on 26 December 2026.
+
+| Method | Labelled frauds found | Precision (95% interval) | Recall | False positives per 1,000 payments (95% interval) |
+|---|---:|---|---:|---|
+| **N3,** trained candidate | **404** | 36.5% (32.2 to 40.5) | 10.6% | 6.22 (5.84 to 6.64) |
+| **A0,** trained baseline | 381 | 34.4% (30.6 to 38.4) | 10.0% | 6.43 (6.03 to 6.80) |
+| Amount rule | 45 | 4.1% (2.8 to 5.3) | 1.2% | 9.41 (9.28 to 9.53) |
+
+With equal review effort, the trained models found eight to nine times as many labelled frauds as the amount rule. The reviews cover 1% of payments while 3.4% carry the label, so a perfect ranking would reach 28.9% recall at this capacity.
+
+**Acceptance decision.** Two criteria for adopting N3 were fixed before the evaluation:
+
+| Criterion | N3 | Met |
 |---|---|---|
-| **Measured** | Frauds found, precision, recall and false positives of the trained models | A public, anonymised card dataset (IEEE-CIS). Not Razorpay data, and not a real merchant |
-| **Tested** | The review workflow, the sealed outcome, safe retries, permanent records | Automatic tests on a real database and in a browser, with invented payments |
-| **Assumed** | Every money figure | The numbers you type in. Never a measured saving |
+| Precision: lower end of the interval at least 40% | 32.2% | No |
+| False positives per 1,000 payments: upper end at most 6 | 6.64 | No |
 
-The synthetic demo shows how the product works. It says nothing about accuracy. Razorpay Test Mode events are handled in a separate part and never enter these results.
+N3 was therefore evaluated but not adopted, and A0 remains the research baseline. A0 would not have met the criteria either. Neither model is approved for live payment scoring. The intervals do not establish a difference between N3 and A0.
 
-## Run it
+Full analysis: [held-out evaluation report](docs/results/final-test/S5_REPORT.md). Development results, reported separately: [model comparison](docs/MODEL_COMPARISON.md).
 
-You need Python 3.14, Node.js 24 and Docker. No dataset, model, key or account.
+## System architecture
+
+```mermaid
+flowchart LR
+    subgraph Offline["Offline research, private data"]
+        D["Dataset"] --> F["Point-in-time<br/>inputs"] --> M["Models and<br/>evaluation"]
+    end
+    subgraph Product["Application"]
+        P[("PostgreSQL")] <--> API["FastAPI"] <--> W["React website"]
+    end
+    M -- "saved scores and reasons" --> P
+    M -- "published totals" --> API
+    S["200 synthetic payments<br/>and a points formula"] --> P
+    R["Razorpay Test Mode"] --> H["Separate receiver"] --> P
+```
+
+Training and scoring run offline. The application reads saved scores and reasons and does not run a model while serving a request. Historical, synthetic and Test Mode data stay separate in storage and in the interface. [Architecture, data flow and guarantees](docs/ARCHITECTURE.md).
+
+## Explainability and analyst decisions
+
+- **Score analysis.** Contributions are grouped into readable reasons that raise or lower the ranking. Historical cases show them where explanations were saved with the replay. They describe associations in the model, not causes of fraud.
+- **Evidence and gaps.** Each case shows the values used, the card group's history and the fields that are missing.
+- **Accountable decisions.** A written reason is required. The decision and its audit event are saved in one transaction.
+- **Recovery.** If a response is lost, the client asks the server what was saved. The same request key returns the original decision.
+- **Human authority.** ReviewBound recommends reviews. It does not block payments, move money or contact customers.
+
+## Review economics
+
+The calculator estimates when a review pays for itself, including the cost of false positives:
+
+```text
+break-even fraud share = (review cost + cost to a good order) / (avoided loss + cost to a good order)
+avoided loss           = loss per fraud × share recognised × share still stoppable
+```
+
+Inputs may be ranges, and the result is then a range. All amounts are assumptions supplied by the user. The output is a hypothetical estimate, not a measured saving.
+
+## Engineering and verification
+
+| Area | Evidence |
+|---|---|
+| **Automated tests** | 954 backend tests in 86 modules and 115 website unit tests |
+| **Browser tests** | 19 run against the real demo with its API and database. 91 run the interface against prepared API responses |
+| **Continuous integration** | [CI](.github/workflows/ci.yml) runs the backend suite on PostgreSQL, the website suite, and the complete demo in a browser, without datasets, models or secrets |
+| **Reproducible inference** | The product code reproduced A0's 115,790 saved development scores |
+| **Evidence integrity** | Published result files are compared with their recorded hashes before the API serves them |
+| **Fault testing** | Deliberate removal and alteration of reasons, records and result files led to stronger integrity checks |
+| **Research traceability** | The 377 documented runs are indexed by phase, file and hash. Trained model files are private and are not distributed |
+
+Latest recorded results, 30 December 2026: 927 of 954 backend tests passed and 27 were skipped by name (23 need a private file, 4 need Windows). All 115 website tests passed, as did the 19 demo and 91 prepared-response browser tests.
+
+The [engineering journey](docs/ENGINEERING_JOURNEY.md) describes each phase, the main technical challenges and how they were resolved.
+
+## Technology
+
+| Layer | Technology |
+|---|---|
+| Machine learning | Python 3.14, LightGBM 4.6, scikit-learn 1.9, NumPy, SciPy |
+| Backend | FastAPI, Pydantic, Psycopg, PostgreSQL |
+| Frontend | React 19, TypeScript, Vite, Motion |
+| Verification | unittest, Vitest, Playwright, GitHub Actions |
+
+## Installation and reproducibility
+
+**Requirements:** Python 3.14, Node.js 24 and Docker. The demo needs no dataset, model, key or account.
 
 ```powershell
 python -m venv .venv
@@ -79,96 +182,46 @@ python -m venv .venv
 .venv\Scripts\python.exe scripts/local_app.py demo
 ```
 
-Open <http://127.0.0.1:4173> and press **Start reviewing**. Press Ctrl+C to stop. On macOS or Linux, use `.venv/bin/python`.
+Open <http://127.0.0.1:4173> and select **Start reviewing**. Press Ctrl+C in the terminal to stop. On macOS or Linux, use `.venv/bin/python`.
 
-The command starts PostgreSQL in Docker, creates the demo database with 200 invented payments, installs the website's packages, and starts everything. Running it again changes nothing. Without Docker, set `REVIEWBOUND_LOCAL_POSTGRES_URL` to a PostgreSQL you already run. More: [the demo](docs/SYNTHETIC_DEMO.md), [reproducibility](docs/REPRODUCIBILITY.md).
+The command starts PostgreSQL in Docker, creates a demo database with 200 synthetic payments, installs the website packages and starts the application. It is safe to repeat. To use an existing PostgreSQL server instead of Docker, set `REVIEWBOUND_LOCAL_POSTGRES_URL`.
 
-**The historical replay** with the trained model needs files built from the competition dataset. Its rules do not allow sharing them, so it runs only on a computer that has them. [How to rebuild the inputs](docs/REPRODUCIBILITY.md#replay-history-with-the-trained-model).
-
-## The machine learning
-
-| Step | What was done |
+| Check | Command |
 |---|---|
-| **Data** | 590,540 payments in time order: 60% to train, 20% to develop, 20% held out |
-| **Inputs** | Only what was known at that second. Later payments, same-second payments and labels never enter |
-| **First models** | An amount rule, three logistic regressions, four shallow trees, then LightGBM (A0). LightGBM had to beat all seven simpler trained models at the same number of reviews |
-| **Better inputs** | 23 recent-behaviour inputs, then 377 training runs over encodings, input families and random seeds |
-| **One candidate** | N3, picked by a rule agreed before the five-seed results, then frozen |
-| **One test** | Scores frozen in Git first, labels opened once, failure published |
+| Backend tests | `.venv\Scripts\python.exe scripts/run_tests.py --public` (run `scripts/local_app.py setup` once before it) |
+| Website tests | `npm test --prefix web` |
+| Browser tests on the demo | `npx playwright test demo_entry demo_journey` in `web/`, with the demo running ([settings](docs/REPRODUCIBILITY.md#browser-tests-on-the-demo)) |
 
-Read the [ML research summary](docs/ML_RESEARCH_SUMMARY.md) for data preparation, every experiment and the limits.
+The historical replay with the trained model needs files derived from the competition dataset, which may not be redistributed. The [reproducibility guide](docs/REPRODUCIBILITY.md) covers the demo, the evidence checks and rebuilding from your own copy of the dataset.
 
-## Architecture
+## Scope and evaluation
 
-```mermaid
-flowchart LR
-    subgraph Offline["Offline, private data"]
-        D["Dataset"] --> F["Point-in-time<br/>inputs"] --> M["Models and<br/>evaluation"]
-    end
-    subgraph Product
-        P[("PostgreSQL")] <--> API["FastAPI"] <--> W["React website"]
-    end
-    M -- "saved scores and reasons" --> P
-    M -- "published totals only" --> API
-    S["200 invented payments<br/>and a points formula"] --> P
-    R["Razorpay Test Mode"] --> H["Separate receiver"] --> P
-```
-
-Python 3.14, FastAPI, PostgreSQL, LightGBM, React 19, TypeScript. [Diagrams, data boundaries and guarantees](docs/ARCHITECTURE.md).
-
-## What broke, and what we did
-
-- **The candidate failed its final test.** We published both failures, kept the model out of the product and closed the test for good.
-- **A cleanup followed folder links and deleted the trained models.** They were rebuilt. The main model came back identical, byte for byte.
-- **A library we considered could leak labels.** Tests with planted errors showed that CatBoost's time setting lets payments in the same second influence each other. It was never trained on our data.
-- **An edited result file was accepted by the API.** Now every published result is checked against its recorded hash before it is shown.
-
-[The full engineering journey](docs/ENGINEERING_JOURNEY.md) has each phase, what failed, and the reports, code and tests behind it.
-
-## Tests
-
-| Command | Covers |
+| Area | Boundary |
 |---|---|
-| `.venv\Scripts\python.exe scripts/run_tests.py --public` | Backend, on throwaway databases. Run `scripts/local_app.py setup` once before it. Tests that need a private file say so and skip |
-| `npm test --prefix web` | Website |
-| `npx playwright test demo_entry demo_journey` in `web/`, with the demo running | The whole journey in Microsoft Edge, on the real API. [Settings for this test](docs/REPRODUCIBILITY.md#browser-tests-on-the-demo) |
+| **Model status** | Research models, ranked offline on historical data. Neither met both held-out criteria, and neither is approved for live merchant payments |
+| **Data** | One public, anonymised card dataset of about six months. Scores are rankings, not fraud probabilities |
+| **Detection coverage** | The models mainly recognise repeated fraud on card groups seen before |
+| **Practice demo and economics** | The demo uses synthetic data and a points formula. Economic results are hypothetical estimates |
 
-[CI](.github/workflows/ci.yml) runs all of them on each change, with no dataset, model or secret. On 30 December 2026, no test failed: 927 of 954 backend tests passed and 27 were skipped by name (23 need a private file, 4 need Windows); 115 website tests and 110 browser tests passed (19 on the real demo, 91 with prepared answers).
+Details: [evaluation boundaries](docs/ML_RESEARCH_SUMMARY.md#7-evaluation-boundaries) and [components outside the released workflow](docs/ARCHITECTURE.md#8-components-outside-the-released-workflow).
 
-## How this was built
+## Project direction and AI-assisted development
 
-Dhanush R S set the direction, made every product and release decision, and accepted the result. AI assistants did much of the work: they planned, wrote code, tests and documents, and reviewed each other's changes under written rules. The plan began as a merge of drafts by Claude and ChatGPT ([blueprint](docs/blueprint.md)); most of the later work was done with Claude Code.
+Dhanush R S defined the direction, made the product and release decisions, and accepted the results. AI assistants contributed substantially to planning, code, tests, documentation and review, under written rules. The initial plan combined drafts by Claude and ChatGPT ([planning summary](docs/PLANNING_SUMMARY.md)), and most later implementation used Claude Code. Accepted decisions are recorded in the [decision log](docs/DECISIONS.md).
 
-Decisions that shaped it, each on [record](docs/DECISIONS.md):
+## Documentation
 
-- A review capacity of 1% and two acceptance limits, before the final test (D-008).
-- One candidate, one held-out run, and publishing a failure (D-012, D-019).
-- Keeping the trained ranking engine at the centre, and freezing merchant features (D-028).
-- Deferring the new Test Mode preview and freezing the scope (D-030).
-
-## Limits
-
-- **No live use.** Neither model met its limits. Nothing here scores a live, merchant or Test Mode payment.
-- **One public dataset, about six months, anonymised.** The label also covers payments linked to a reported one. It is not Razorpay data or a confirmed merchant loss.
-- **Known cards, mostly.** The models find repeated fraud on card groups already seen. On development days, N3 found 28 of 271 first frauds on a card group.
-- **Scores rank payments.** They are not probabilities.
-- **A review that finds no label is counted as unnecessary.** That does not prove it was a mistake.
-- **The merchant desk behind the scenes is unfinished** and has no screen. One suspected fault is open: a released order appears to stay in its queue (TB-7, read in the code, not yet reproduced).
-- **Test Mode receipts from Razorpay are gone.** The screen was last checked with events signed locally.
-
-## Documents
-
-| Read | For |
+| Document | Contents |
 |---|---|
-| [ML research summary](docs/ML_RESEARCH_SUMMARY.md) | Data, inputs, experiments, results, limits |
-| [Engineering journey and evidence index](docs/ENGINEERING_JOURNEY.md) | Each phase with its proof, and what broke |
-| [Architecture](docs/ARCHITECTURE.md) | System, workflow, data boundaries |
-| [Track 02 coverage](docs/TRACK_02_COVERAGE.md) | Each requirement and where it is met |
-| [Reproducibility](docs/REPRODUCIBILITY.md) | What you can check, with and without the data |
-| [Decisions](docs/DECISIONS.md), [requirements](docs/REQUIREMENTS.md), [progress](docs/PROGRESS.md) | The full working record |
+| [ML research summary](docs/ML_RESEARCH_SUMMARY.md) | Dataset, features, experiments, model selection and held-out evaluation |
+| [Architecture](docs/ARCHITECTURE.md) | Components, data flow, guarantees, recovery and security boundaries |
+| [Track 02 coverage](docs/TRACK_02_COVERAGE.md) | Requirements mapped to implementation and evidence |
+| [Engineering journey](docs/ENGINEERING_JOURNEY.md) | Development phases, technical challenges and evidence |
+| [Reproducibility](docs/REPRODUCIBILITY.md) | Setup, verification and rebuilding |
+| [Documentation index](docs/README.md) | Every document, by purpose |
 
-**Commit codes and pull request numbers** in the documents that date from after 3 December 2026 belong to the private working repository. The public copy holds the finished files, not that history. They stay as labels; nothing here needs them to run or to be checked.
+Commit codes and pull request numbers dated after 3 December 2026 refer to the private development repository. They are kept as labels. The files, tests and reports they describe are included here.
 
 ## Licence
 
-[MIT](LICENSE) for ReviewBound's own code and documents. Other parts keep their own licences ([notices](THIRD_PARTY_NOTICES.md)). The IEEE-CIS dataset is not included and has its own rules.
+ReviewBound's code and documents are available under the [MIT licence](LICENSE). Third-party components keep their own licences ([notices](THIRD_PARTY_NOTICES.md)). The IEEE-CIS dataset is not included and has its own terms.

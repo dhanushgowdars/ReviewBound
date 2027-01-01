@@ -1,18 +1,24 @@
-# M3b-2 report: which behaviour inputs help
+# M3b-2 report: attribution of the behaviour input families
 
-**23 December 2026.** Branch `v1/m3b2-family-attribution`, local only. 87 fits, none failed.
+> **Research record.** Results are reported as measured at the dates given. Summary: [ML research summary](../../ML_RESEARCH_SUMMARY.md).
 
-| Question | Answer |
+**Date:** 23 December 2026. **Branch:** `v1/m3b2-family-attribution`. 87 fits, none failed.
+
+**Objective.** Determine which behaviour input families contribute to the results, and how much depends on the numbered card codes.
+
+**Method.** Each family was added to A2 alone and removed from the full set (N2) alone. Combinations were selected by a rule committed beforehand, and two further setups drop the card codes. Every setup was fitted with full and with late labels.
+
+| Topic | Finding |
 |---|---|
-| Does any one family help with full labels? | **Not clearly.** The best, sharing, adds 13 frauds, and the interval includes zero. |
-| Do families help with late labels? | **Only together.** One at a time they add −12 to +16. All five add 75. |
-| Is N2's +75 solid? | **Not yet.** Every version with one family removed loses 33 to 78 of it. Five seeds must settle this. |
-| What happens without the card codes? | **A trade-off.** Without raw `card1` and `card2` (P1), late-label and first-fraud results are the best of all. Full-label results are too weak to promote. |
-| Who goes to the five-seed check? | A0, A2, N2, N3, plus **L5** and **B4** by the written rule. |
+| One family with full labels | **No clear gain.** The best, sharing, adds 13 frauds, and the interval includes zero. |
+| Families with late labels | **A gain only in combination.** One at a time they add −12 to +16. All five add 75. |
+| Reliability of N2's +75 | **Not yet established.** Every version with one family removed loses 33 to 78 of it. The five-seed check is needed to settle this. |
+| Removing the card codes | **A trade-off.** Without raw `card1` and `card2` (P1), the late-label result is the best of all and the first-fraud result is one of the two best. Full-label results are too weak to promote. |
+| Decision | **No model is promoted.** A0, A2, N2 and N3 go to the five-seed check, plus **L5** and **B4** by the written rule. |
 
-These days have been used many times. All of this is exploratory, and **no model is promoted**.
+These days have been used many times, so all of this is exploratory. **Follow-up:** the [M3c-1 report](../m3c1-seed-stability/M3C1_REPORT.md) covers the five-seed check.
 
-| Read next | For |
+| Document | Content |
 |---|---|
 | [PROTOCOL.md](PROTOCOL.md) | The plan, committed before training |
 | [clarifications.md](clarifications.md) | Rule R, first fraud and promotion numbers |
@@ -20,11 +26,11 @@ These days have been used many times. All of this is exploratory, and **no model
 
 **Names.** *Full labels*: fitted on all fitting days. *Late labels*: the last 28 fitting days removed. This is a stress test, not a copy of real reporting delays.
 
-## 1. M3b findings, clarified
+## 1. Clarification of the M3b findings
 
 ### Rule R
 
-**R fell from 1,276 to 171 because its order only works within minutes of a fraud.** The code is right: the most recent known fraud comes first, then the earlier payment, then the smaller ID.
+**R fell from 1,276 to 171 because its order only works within minutes of a fraud.** The implementation was checked and is correct: the most recent known fraud comes first, then the earlier payment, then the smaller ID.
 
 | Time since the card's last fraud | Fraud share |
 |---|---:|
@@ -43,8 +49,8 @@ With a 7-day delay, R cannot see those first minutes.
 | 14 days | 120,644 | 1,848 | **0** | 138 (7.5%) | 154 | 58% |
 | 28 days | 114,262 | 1,848 | **0** | 142 (7.7%) | 145 | 61% |
 
-- **A0 never filled a slot.** Every day had at least 1,146 more known-risk payments than slots. So R was really a pure recency rule, and its A0 part never acted.
-- **R2**, which uses A0's order, was written into the M3b protocol before R was run. It was our addition, and M3a's results were already known, so it is supplementary, not independent evidence.
+- **A0 never filled a slot.** Every day had at least 1,146 more known-risk payments than slots. In practice R was a pure recency rule, and its A0 part never acted.
+- **R2**, which uses A0's order, was written into the M3b protocol before R was run. It was added by this project when M3a's results were already known, so it is supplementary, not independent evidence.
 
 ### First fraud
 
@@ -72,9 +78,9 @@ All against A0, treated the same way.
 | 5. Gain with late labels | +71 | +146 | +112 |
 | 6. Average precision, at most −0.01 | +0.028 | +0.040 | +0.036 |
 
-**Why N2 passes rule 3 but "failed in W1".** They are different questions. Rule 3 compares with **A0**, where N2 loses 0.89 points in W1. The M3b question compared with **A2**, where it loses 3.72. The rules did not change. **N3 also meets five of six,** which the M3b report did not say.
+**N2 passes rule 3 but "failed in W1" in the M3b report.** These are different comparisons. Rule 3 compares with **A0**, where N2 loses 0.89 points in W1. The M3b question compared with **A2**, where it loses 3.72. The rules did not change. **N3 also meets five of six,** which the original M3b report did not state.
 
-## 2. One family at a time
+## 2. One family added at a time
 
 Added to A2. Frauds found in 1,848 reviews.
 
@@ -89,11 +95,11 @@ Added to A2. Frauds found in 1,848 reviews.
 | **B5** time | 1,119 | +4 (−28 to +37) | 594 | −12 (−42 to +16) | 11 |
 | **B6 = N2** all | 1,100 | −15 (−53 to +25) | **681** | **+75 (+33 to +118)** | 15 |
 
-**No single family is a proven gain.** B4's lead over A0 comes almost entirely from native categories: +113 of +126.
+**No single family shows a proven gain.** B4's lead over A0 comes almost entirely from native categories: +113 of +126.
 
-## 3. One family removed
+## 3. One family removed at a time
 
-Removed from N2. A minus means N2 needed that family.
+Removed from N2. A negative difference means that N2 benefited from that family.
 
 | Setup | Full labels | vs N2 (95%) | Late labels | vs N2 (95%) | First frauds |
 |---|---:|---|---:|---|---:|
@@ -104,28 +110,28 @@ Removed from N2. A minus means N2 needed that family.
 | **L4** no sharing | 1,119 | +19 (−14 to +50) | 631 | **−50 (−78 to −23)** | 15 |
 | **L5** no time | **1,124** | +24 (−7 to +53) | 648 | −33 (−75 to +8) | **20** |
 
-## 4. What each family does
+## 4. Contribution of each family
 
-| Question | Answer |
+| Topic | Finding |
 |---|---|
-| Helps alone? | None, beyond noise |
-| Matters only with others? | Velocity, amount, change and sharing, with late labels |
-| Redundant? | With full labels, all of them: the model with raw `card1` gains nothing reliable |
-| Hurts? | Time, possibly: removing it gives +24 with full labels. With late labels, removing it costs 33. Neither is clear. |
-| Helps first frauds? | Barely. Sharing is best, at +4 when added alone. **Removing `card1` matters far more.** |
-| Helps with late labels? | Amount, velocity, sharing and change, but only in the full mix |
+| Gain when added alone | None that can be distinguished from noise |
+| Gain only with the other families | Velocity, amount, change and sharing, with late labels |
+| Redundant | With full labels, all of them: the model with raw `card1` gains nothing reliable |
+| Possible harm | Time: removing it gives +24 with full labels. With late labels, removing it costs 33. Neither is clear. |
+| Effect on first frauds | Very small. Sharing is best, at +4 when added alone. **Removing `card1` matters far more.** |
+| Effect with late labels | Amount, velocity, sharing and change contribute, but only in the full set |
 
 **Interaction.** With late labels, the five separate gains add up to 26, but together they give 75.
 
-**Warning: this pattern can also be luck.** If N2 had one lucky result, every version with something removed would look worse. Half of N2's gain (38 of 75) is in W2, where it finds 255. A2 and all 11 other close variants with raw `card1` find 201 to 225. The gain is spread over many days: without its best five it is still +44.
+**Alternative explanation: chance.** If N2's single result were favourable by chance, every version with something removed would look worse. Half of N2's gain (38 of 75) is in W2, where it finds 255. A2 and all 11 other close variants with raw `card1` find 201 to 225. The gain is spread over many days: without its best five it is still +44.
 
-The written labels are in [results.md](results.md). They call four families helpful alone with late labels, but those gains are only 4 to 16 frauds.
+The labels produced by the predefined rule are in [results.md](results.md). They describe four families as helpful alone with late labels, but those gains are only 4 to 16 frauds.
 
 ## 5. Combinations
 
-The runner picked these by the rule committed beforehand.
+The runner selected these by the rule committed beforehand.
 
-| Setup | Why | Full labels | Late labels | First frauds | Verdict |
+| Setup | Selection | Full labels | Late labels | First frauds | Conclusion |
 |---|---|---:|---:|---:|---|
 | **C1** compact | Largest totals: amount and velocity | 1,107 | 648 | 14 | L5 is as good or better on all three |
 | **C2** late labels | All five families qualified | 1,100 | 681 | 15 | Same as N2, not trained again |
@@ -147,11 +153,11 @@ The runner picked these by the rule committed beforehand.
 
 - **Card codes help when labels are fresh and can hurt when they are old.** P1 loses 90 to A2 with full labels (−152 to −27) and gains 104 with late labels (+36 to +171).
 - **P1 is not clearly better than N2 with late labels:** +29 (−39 to +96).
-- **Leaning moved from `card1` to `card2`, but then to behaviour.** `card2` takes 27% to 30% of the gain when `card1` goes. Without both, `addr1` rises only from 14% to 18%, and behaviour from 27% to 36%.
+- **Dependence moved from `card1` to `card2`, and then to behaviour.** `card2` takes 27% to 30% of the gain when `card1` goes. Without both, `addr1` rises only from 14% to 18%, and behaviour from 27% to 36%.
 - **P1 and P2 still use history built from the card codes.** They drop the values, not the link between payments.
 - **P1 fails promotion rules 1 and 2:** +23 against A0, and 56 are needed. P2 also fails rule 3.
 
-## 7. First frauds, new cards and slices
+## 7. First frauds, new cards and segments
 
 Full labels, frauds found / reviews.
 
@@ -171,11 +177,11 @@ Full labels, frauds found / reviews.
 
 "Not beaten" means no other setup is as good or better on full labels, late labels **and** first frauds.
 
-| Setup | Full | Late | First | What only it offers | Weakness |
+| Setup | Full | Late | First | Distinguishing strength | Limitation |
 |---|---:|---:|---:|---|---|
 | **A0** | 1,002 | 535 | 31 | The released reference | Weakest with late labels |
 | **A2** | 1,115 | 606 | 12 | Simplest gain: 16 inputs | Beaten by B1, B4, L4 and L5 |
-| **N2** | 1,100 | **681** | 15 | Best late-label result among setups that can still pass | May be luck |
+| **N2** | 1,100 | **681** | 15 | Best late-label result among setups that can still pass | May be due to chance |
 | **N3** | 1,075 | 647 | **39** | Best first-fraud result among setups that can still pass | Smallest margin on rule 2 |
 | **L5** (added) | 1,124 | 648 | 20 | Best balance, not beaten | 38 inputs |
 | **B4** (added) | **1,128** | 622 | 16 | Best with full labels, only 3 more inputs than A2 | Small late-label gain |
@@ -189,9 +195,9 @@ Full labels, frauds found / reviews.
 | Inputs to explain and maintain | 16 | 19 | 38 | 39 | 38 |
 | Lower end vs A0, full / late | +48 / +21 | +69 / +40 | +67 / +65 | +35 / +91 | +13 / +60 |
 
-**P1 is not on the list, because it fails rules 1 and 2.** It has the best late-label result and is worth a fresh look. We suggest adding it as a **reference that cannot be promoted**. That needs the owner's approval.
+**P1 is not on the list, because it fails rules 1 and 2.** It has the best late-label result and merits further study. The recommendation is to add it as a **reference that cannot be promoted**, which requires the project owner's approval.
 
-## 9. How certain is this?
+## 9. Statistical uncertainty
 
 | Pair | Full labels, 95% | Late labels, 95% | Late labels, 7-day blocks |
 |---|---|---|---|
@@ -201,16 +207,16 @@ Full labels, frauds found / reviews.
 | B4 against A2 | −14 to +39 | −19 to +51 | −14 to +38 |
 
 - **With full labels, no setup is clearly better than A2.**
-- 19 setups were compared on the same 60 days. The best ones probably look better than they are.
+- 19 setups were compared on the same 60 days. The results of the best ones are probably optimistic.
 - 14-day block intervals are narrow only because so few blocks fit in 20 days.
 
-**Our five hypotheses:** two held (families help more with late labels as a group, and time adds little). Three did not:
+**Outcome of the five hypotheses.** Two held: families help more with late labels as a group, and time adds little. Three were not supported:
 
-- Velocity was not the best family.
-- Sharing's help for first frauds was small.
-- Without card codes, the model moved to behaviour more than to region and email.
+- Velocity was expected to help most. It was not the best family.
+- Sharing was expected to help first frauds. Its effect was small.
+- Without the card codes, the model was expected to rely on region and email. It moved more to behaviour.
 
-## 10. Time, memory and size
+## 10. Resource use
 
 | | Result |
 |---|---|
@@ -219,7 +225,7 @@ Full labels, frauds found / reviews.
 | Models | With raw `card1`: 3.2 to 6.0 MB each. Without: 2.2 to 2.6 MB. |
 | Private files | 393 MB, outside Git |
 
-## 11. Tests
+## 11. Verification
 
 | Check | Result |
 |---|---|
@@ -238,13 +244,13 @@ Training ran from commit `d386db6`.
 .venv\Scripts\python.exe docs/research/m3b2-family-attribution/analyse.py
 ```
 
-## 12. Recommended M3c-1 work order
+## 12. Recommended next milestone: M3c-1
 
 1. **Freeze the plan first:** setups, seeds, rules and the result table layout.
 2. **Setups:** A0, A2, B4, L5, N2 and N3. P1 as a reference only, if approved.
 3. **Fits:** five seeds (20261126 to 20261130), 90% row sampling for every setup, full and late labels, three windows. **180 fits, about 1 hour. 210 with P1, about 70 minutes.**
 4. **Compare each setup with A0 on the same seed.** Rule 4: more frauds than A0 in all five seeds, with full labels.
 5. **Report every seed,** not only the average.
-6. **Choose between setups that pass all six rules** by the owner's priority: the average late-label result. First frauds and unseen cards are reported beside it.
-7. **Ask one extra question:** does N2 beat L5 and A2 with late labels in at least four of five seeds? If not, its lead was probably luck.
+6. **Choose between setups that pass all six rules** by the project owner's priority: the average late-label result. First frauds and unseen cards are reported beside it.
+7. **Test one additional question:** does N2 beat L5 and A2 with late labels in at least four of five seeds? If not, its lead was probably due to chance.
 8. **Stop and report.** No CatBoost, and no validation.

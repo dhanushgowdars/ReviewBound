@@ -1,6 +1,21 @@
-# Owner decisions
+# Project decision record
+
+> **Governing record.** It holds the decisions as the project owner accepted them at the dates given. Quoted decisions are kept word for word. For the released system see the [documentation index](README.md).
 
 Only the project owner accepts a blueprint or scope change here. An agent may propose changes in `PROPOSALS.md` but must not edit this file after initial setup.
+
+**Contents**
+
+- Decision table, D-001 to D-024, directly below
+- [D-009: development-validation analysis publication](#d-009--fixed-development-validation-analysis-publication)
+- [D-015 to D-023: direction, scoring scope, final test and workflow](#s0-decisions-d-015-to-d-023)
+- [D-024: order of work](#d-024-p-037-the-ten-stage-order)
+- [D-025: behaviour rules](#d-025-stage-4-behaviour-rules) and [D-026: live queue](#d-026-stage-5-live-queue)
+- [D-027: targeted improvements](#d-027-p-038-finish-the-roadmap-with-targeted-improvements)
+- [D-028: the trained ranking model is the centre of the product](#d-028-ml-first-reviewbound)
+- [D-029: frontend design and acceptance](#d-029-concept-d-and-the-frontend-acceptance-contract) and [D-030: frontend accepted, scope frozen](#d-030-frontend-accepted-scope-frozen-step-7-deferred)
+- [D-031: licence and public snapshot](#d-031-mit-licence-and-an-audited-public-snapshot) and [D-032: public release](#d-032-public-release-approved-development-scope-frozen)
+- [D-033: revised public documentation](#d-033-revised-public-documentation-approved)
 
 | ID | Decision | Basis |
 | --- | --- | --- |
@@ -16,7 +31,7 @@ Only the project owner accepts a blueprint or scope change here. An agent may pr
 | D-010 | Add an isolated synthetic replay type through migration 0005, with a transparent points-based scorer, a separate disposable demo database, one-click entry, independent sessions, a decision breakdown and a missed-case budget comparison. The demo must be labelled synthetic throughout. Its scorer must never be presented as LightGBM, nor its outcomes as model evidence. Historical replay behaviour, contracts, database protections and outcome restrictions stay unchanged. | Owner explicitly approved P-008 on 23 December 2026. |
 | D-011 | Accept this wording for P-010: "The historical preprocessor serialization was reproduced byte-for-byte as verified against its recorded full SHA-256 fingerprint. The identified difference is the later-added `input_fields` metadata attribute. Transformation and prediction equivalence are supported within the tested inputs, code and dependency conditions. The original physical artifact was not recovered, and compatibility across untested runtime versions is not established." D-009 and its recorded hashes stay as they are. | Owner explicitly accepted P-023 on 25 December 2026. Evidence: [M4A, section 4](research/m4-model-selection/M4A_REPORT.md#4-p-010-solved). |
 | D-012 | "I approve N3 under P-025 for production integration preparation and nomination for the subsequent final evaluation. Do not activate N3 yet. Preserve A0 as the installed fallback." Amendments to P-011, D-008, D-009, the feature contract and the evaluation contract are to be prepared. Historical decisions and acceptance thresholds stay. Activation, a new Policy Lab release and the final evaluation each need separate authorization. P-024 stays outstanding. | Owner's explicit decision, 25 December 2026. Evidence: [M4B](research/m4-model-selection/M4B_REPORT.md). Drafts, not in force: [N3_AMENDMENTS.md](research/m4-model-selection/N3_AMENDMENTS.md). |
-| D-013 | P-029 approved "for transferring audited project source code, documentation, tests and permitted aggregate research evidence to a separate private GitHub repository", `dhanushgowdars/ReviewBound-dev`. Private artifacts stay out of Git. The public repository is not changed. After every completed and verified milestone, its branch is pushed there; unreviewed work is not merged into `main` automatically. | Owner's explicit decision, 25 December 2026. Steps and safety results: DUET_HANDOVER.md. Working rule: [AGENTS.md](../AGENTS.md). |
+| D-013 | P-029 approved "for transferring audited project source code, documentation, tests and permitted aggregate research evidence to a separate private GitHub repository", `dhanushgowdars/ReviewBound-dev`. Private artifacts stay out of Git. The public repository is not changed. After every completed and verified milestone, its branch is pushed there; unreviewed work is not merged into `main` automatically. | Owner's explicit decision, 25 December 2026. Steps and safety results: DUET_HANDOVER.md. Working rule: AGENTS.md. |
 | D-014 | P-026 approved "for N3 feature contract version 2 and subsequent B1 implementation. Preserve the original A0 contracts." P-027 and P-028 remain pending. N3 activation and the final evaluation remain unauthorized. | Owner's explicit decision, 25 December 2026. Contract: [FEATURE_CONTRACT_V2.md](FEATURE_CONTRACT_V2.md). |
 | D-015 | Direction, target and roadmap S0 to S13 (P-031). [Full text](#s0-decisions-d-015-to-d-023). | Owner explicitly approved D-015 to D-023, 25 December 2026. |
 | D-016 | AI architecture and merchant scoring (P-032). [Full text](#s0-decisions-d-015-to-d-023). | Owner explicitly approved D-015 to D-023, 25 December 2026. |
@@ -73,7 +88,7 @@ The release shall not expose row or recommendation identifiers, selected members
 
 The owner acknowledges that all-but-one inference, exact aggregate amounts, adjacent-capacity differencing, and cross-ranker differencing may reveal additional information when combined with external knowledge. Removing identifiers, separating APIs or UI surfaces, and prohibiting joins do not guarantee non-inference. Decision-before-reveal continues to govern operational replay, but it does not erase the independent inference risk of this separately published analysis.
 
-The frozen model, frozen preprocessor, final-test closure, 1% production policy, ordinary outcome-free replay API, account/source isolation, Test Mode separation, and ReclaimRail isolation remain unchanged.
+The frozen model, frozen preprocessor, final-test closure, 1% production policy, ordinary outcome-free replay API, account/source isolation, Test Mode separation, and isolation of unrelated resources remain unchanged.
 
 Acceptance of this decision establishes the P4-T5 boundary only. P4-T6, P4-T7, P4-T8, and P4-T9 remain separate sequential tasks requiring their own authorization. No implementation, benchmark execution, label or dataset access, artifact generation, application or database change, or provider operation is authorized by this decision text alone.
 
@@ -83,7 +98,7 @@ The owner approved these and the S0 to S13 roadmap on 25 December 2026, with thr
 
 1. **D-019** names N3 and A0 by their approved hashes and configurations. Done in the table there.
 2. **D-023** does not allow access to sealed final-period data before the separate final-test approval. Added as its point 4.
-3. **D-022:** local work does not always need Claude Code. Duet may prepare verified scripts that the owner runs. Added to its point 2.
+3. **D-022:** local work does not always need the local AI agent (Claude Code). The cloud AI agent may prepare verified scripts that the owner runs. Added to its point 2.
 
 **None of these allows** opening the final test, activating N3, calling a model provider, making a payment action or publishing anything. Each needs its own yes later. Reasons: direction reconciliation.
 
@@ -312,7 +327,7 @@ Approved by the owner on 27 December 2026, after the corrective review of the sa
 
 **Why.** The evidence the corrective review gave, all from the repository and the official page:
 
-- The original [blueprint](blueprint.md) defines "a defense-only review-queue tool … backed by a measured fraud model", and lists refunds, authentication and multi-merchant tenancy as non-goals.
+- The original blueprint defines "a defense-only review-queue tool … backed by a measured fraud model", and lists refunds, authentication and multi-merchant tenancy as non-goals.
 - The official Track 02 text (read 27 December 2026) asks for "a working detector, verifier or auto-responder for one class of loss, with measured precision and recall on a held-out test set". It does not ask for a Razorpay integration.
 - Only the historical model can give held-out precision and recall. The merchant rules cannot.
 - The [bridge test](phases/s3-bridge-local-check.md#4-result-26-december-2026): at the same 1% budget on development days, the testable rules found 69 frauds, the amount rule 65, A0 542 and N3 599.
@@ -381,7 +396,7 @@ Decided by the owner on 30 December 2026.
 
 > Do not publish to the public repository, deploy publicly or submit to Razorpay until I separately approve the release.
 
-**Effect.** Pull requests 40 to 43 were merged in order on the same day (`3077d97`, `f27f46a`, `197ed97`, `a3b66e5`). Step 7 of D-028 is deferred, not deleted: its [task file](phases/wp01-stage8-closeout.md) stays as the record, and TB-7 stays open and is named in the README limits. Step 8 is open up to the release approval. The licence, the Git history of the public copy, hosting and the submission date are still the owner's to decide: release plan for the public copy.
+**Effect.** Pull requests 40 to 43 were merged in order on the same day (`3077d97`, `f27f46a`, `197ed97`, `a3b66e5`). Step 7 of D-028 is deferred, not deleted: its task file stays as the record, and TB-7 stays open and is named in the README limits. Step 8 is open up to the release approval. The licence, the Git history of the public copy, hosting and the submission date are still the owner's to decide: release plan for the public copy.
 
 ### D-031: MIT licence and an audited public snapshot
 
@@ -408,3 +423,35 @@ Decided by the owner on 30 December 2026.
 > Do not push to the public repository or submit to Razorpay until I explicitly approve publication.
 
 **Effect.** The public copy is one commit on top of the public `main`, built by `scripts/public_snapshot.py`. The private repository keeps its full history. The licence is in [`LICENSE`](../LICENSE), with the parts of others in [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md). Nothing is published by this decision.
+
+### D-032: Public release approved, development scope frozen
+
+Decided by the owner on 30 December 2026.
+
+> I approve the audited public release snapshot and MIT licence.
+
+> I confirm that I have the necessary rights to publish this project.
+
+> Publish the audited snapshot to the existing public ReviewBound repository without force-pushing or rewriting its existing public history.
+
+> Create an appropriate versioned GitHub release with accurate release notes.
+
+> After publication and verification, mark ReviewBound's current development scope as frozen.
+
+**The backup,** in the owner's words: "I have completed the required backup of private research artifacts, model packages, evaluation evidence, databases and other important local files." It was not checked by anyone else.
+
+**Not approved:**
+
+> Do not deploy publicly, submit the Razorpay form, retrain models, add features or redesign the application.
+
+**Effect.** Public `main` moved from `5e36dc2` to `442a37a` without force, and is tagged `v1.0.0`. The scope is frozen: a new feature, model, screen, hosting or run of any test on closed data needs a new owner decision.
+
+## D-033: revised public documentation approved
+
+Decided by the owner on 1 January 2027, after reviewing the documentation in pull request 47.
+
+1. The revised documents are published on public `main`, without force. The `v1.0.0` tag and its commit stay unchanged.
+2. The original blueprint stays unchanged in the private repository and its hash is still checked there. The public copy has a [planning summary](PLANNING_SUMMARY.md) instead.
+3. Three exact card values of the dataset are left out of the public copy. The findings and coefficients stay.
+4. The release text, repository description and topics are updated.
+5. The development scope stays frozen (D-032). Branches, tags and history are not changed.

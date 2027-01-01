@@ -1,12 +1,14 @@
 # T1 frontend audit
 
+> **Historical implementation record.** It documents the work as it was planned and carried out at the dates given. For the released system see the [documentation index](../README.md).
+
 **Date:** 23 December 2026. **Scope:** the four screens with real saved replays, before any redesign. No interface code was changed in T1.
 
-**How it was checked:** every screen was captured at 1440×900, 390×844, 320×800 and 720×450 (the layout a 1440×900 window has at 200% zoom). Images were inspected by eye. A script measured overflow, text size, contrast and control size. Keyboard order was tested at 1440×900.
+**How it was checked:** every screen was captured at 1440×900, 390×844, 320×800 and 720×450 (the layout a 1440×900 window has at 200% zoom). Images were inspected visually. A script measured overflow, text size, contrast and control size. Keyboard order was tested at 1440×900.
 
-**Images:** screens with totals only are in [`t1-2026-12-23/`](../review-screenshots/t1-2026-12-23/). Screens that show individual dataset rows stay in the ignored local folder `artifacts/t1_screenshots/`, because this repository is public. Recreate all of them with `web/scripts/capture_screens.mjs`.
+**Images:** screens with totals only are in `t1-2026-12-23/`. Screens that show individual dataset rows stay in the ignored local folder `artifacts/t1_screenshots/`, because this repository is public. Recreate all of them with `web/scripts/capture_screens.mjs`.
 
-## What already works
+## Verified behaviour
 
 - The decision, reveal, refresh, restart and completion flows work with real data.
 - Every control tested by keyboard has a visible 3px focus outline. Arrow keys and Enter open cases.
@@ -16,7 +18,7 @@
 
 ## Findings tracker
 
-This table is the single place where these findings are tracked. **Status** may change to "Verified" only after the listed check has been seen in a real browser, with the date and screenshot added. A passing unit test is not enough. As of T2a, every finding is **Open**. T2a changed no screen.
+This table is the single place where these findings are tracked. **Status** may change to "Verified" only after the listed check has been seen in a real browser, with the date and screenshot added. A passing unit test is not enough. At T2a, which changed no screen, every finding was **Open**. The Status column gives the later state.
 
 Unless a row says otherwise, "checked at all sizes" means 1440×900, 390×844, 320 px wide and 200% zoom.
 
@@ -65,14 +67,14 @@ Unless a row says otherwise, "checked at all sizes" means 1440×900, 390×844, 3
 | T5 | B3, B7 (Methodology), B8, B9 (tab), P5 (Policy Lab, Evidence), P6, P10 |
 | T7 | Final recheck of all, including B10 and P9 |
 
-## Missing features, already planned
+## Planned features not yet present
 
 - One-click demo instead of a pasted ID: T2c.
 - Outcome of each decision, and missed cases at other budgets: T4.
 - Best simple model (384) in Policy Lab: T5.
 - Next undecided case across pages: T3b.
-- Evidence has no real receipts, because their temporary database is gone. The empty message is honest but does not say what would appear there.
+- Evidence has no real receipts, because their temporary database no longer exists. The empty message is accurate but does not say what would appear there.
 
-## Not checked
+## Not covered
 
 Screen readers, other browsers than Edge, real phones, and Policy Lab scenario errors beyond the existing tests.

@@ -1,6 +1,10 @@
 # Phase 2 model and policy selection evidence
 
-**Status:** P2-T4 retains the frozen 626-iteration LightGBM risk score at the owner-approved 1% daily-share demonstration capacity, with the limitations below. Final-test labels remain unopened.
+> **Research record.** Results are reported as measured at the dates given. Summary: [ML research summary](ML_RESEARCH_SUMMARY.md).
+
+**Status at the time of selection:** P2-T4 retains the frozen 626-iteration LightGBM risk score at the owner-approved 1% daily-share demonstration capacity, with the limitations below. Final-test labels remain unopened.
+
+**Later held-out evaluation.** The held-out evaluation took place after this report. In it, neither evaluated model met both acceptance criteria. See the [ML research summary](ML_RESEARCH_SUMMARY.md).
 
 ## Scope and safeguards
 
@@ -57,7 +61,7 @@ Each cell is `point estimate [95% interval]`.
 
 ## Paired LightGBM-minus-reference intervals
 
-Positive precision/recall differences favor LightGBM; negative false-positive differences favor LightGBM. Each cell is `point [95% interval]`.
+Positive precision and recall differences favour LightGBM, as do negative false-positive differences. Each cell is `point [95% interval]`.
 
 | Capacity | Reference | Precision difference | Recall difference | FP / 1,000 difference |
 | ---: | --- | --- | --- | --- |
@@ -90,11 +94,11 @@ Positive precision/recall differences favor LightGBM; negative false-positive di
 | 5% | Tree depth 4 / leaf 100 | .063399 [.051411, .075834] | .080422 [.064050, .097780] | -3.160895 [-3.780233, -2.563147] |
 | 5% | Tree depth 4 / leaf 500 | .066343 [.052493, .080749] | .084157 [.066140, .101624] | -3.307712 [-4.026856, -2.616958] |
 
-At 0.5%, 1% and 2%, LightGBM's paired recall intervals are above zero against every preserved reference and its paired FP/1,000 intervals are below zero. At 5%, the comparison with logistic C=1 is inconclusive for recall, precision and FP/1,000 because all three intervals cross zero. This unfavorable result prevents a blanket claim that greater complexity is decisively better at every capacity.
+At 0.5%, 1% and 2%, LightGBM's paired recall intervals are above zero against every preserved reference and its paired FP/1,000 intervals are below zero. At 5%, the comparison with logistic C=1 is inconclusive for recall, precision and FP/1,000 because all three intervals cross zero. This unfavourable result rules out a general claim that greater complexity is decisively better at every capacity.
 
 ## Daily improvements and deteriorations
 
-Cells show `improved / deteriorated / tied days; total TP difference`. Aggregate gains coexist with days where LightGBM finds fewer labeled cases.
+Cells show `improved / deteriorated / tied days; total TP difference`. Aggregate gains coexist with days where LightGBM finds fewer labelled cases.
 
 | Capacity | Logistic C=0.1 | Logistic C=1 | Logistic C=10 | Tree 3/100 | Tree 3/500 | Tree 4/100 | Tree 4/500 |
 | ---: | --- | --- | --- | --- | --- | --- | --- |
@@ -120,7 +124,7 @@ Identity presence is used only to slice the already-frozen parent queue. It is n
 | 5% | Missing | 93,046 | 2,035 | 1,390 | 302 | 1,088 | 1,733 | .217266 | .148403 | 11.693141 |
 | 5% | Present | 22,744 | 2,516 | 4,383 | 1,256 | 3,127 | 1,260 | .286562 | .499205 | 137.486810 |
 
-The queue is heavily concentrated in the identity-present slice, which has much higher prevalence. This is a retrospective association and may reflect dataset collection or masked proxy structure; it does not establish identity, cause or production behavior.
+The queue is heavily concentrated in the identity-present slice, which has much higher prevalence. This is a retrospective association and may reflect dataset collection or masked proxy structure; it does not establish identity, cause or production behaviour.
 
 ## Error groups at 1% capacity
 
@@ -150,7 +154,7 @@ For the P2-T4 gate, stability is resolved only in the narrower, written sense re
 
 ## Approved capacity and selection verdict
 
-After inspecting development-validation results, the owner approved a retrospective demonstration assumption of `floor(0.01 * daily transaction count)`, not a real merchant budget and not a hard 30-review cap. The implied reviews per complete validation day remain:
+After inspecting development-validation results, the project owner approved a retrospective demonstration assumption of `floor(0.01 * daily transaction count)`, not a real merchant budget and not a hard 30-review cap. The implied reviews per complete validation day remain:
 
 | Capacity | Minimum | Median | Mean | Maximum | Total |
 | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -176,6 +180,6 @@ The P2-T4 verdict is therefore **retain the frozen LightGBM candidate for the re
 - policy: `daily-top-share-v1`, 1% daily share after the complete day closes; descending risk score, then ascending `TransactionDT`, then ascending numeric `TransactionID`; and
 - output interpretation: uncalibrated risk score, not fraud probability; no financial-savings claim.
 
-The existing complexity rule was not relaxed. Daily deterioration occurs on 2–7 days depending on the 1% reference; the worst LightGBM-minus-logistic day is `-7` TP. Identity-present recall (`.169714`) materially exceeds identity-missing recall (`.056511`). Masked-card ablations and rolling absolute variation remain concrete generalization risks, while the preserved relative advantage is the evidence for accepting them in this retrospective demonstration. The inconclusive 5% comparison with logistic C=1 remains unfavorable evidence and is not overridden by selecting 1%.
+The existing complexity rule was not relaxed. Daily deterioration occurs on 2–7 days depending on the 1% reference; the worst LightGBM-minus-logistic day is `-7` TP. Identity-present recall (`.169714`) materially exceeds identity-missing recall (`.056511`). Masked-card ablations and rolling absolute variation remain concrete generalisation risks, while the preserved relative advantage is the evidence for accepting them in this retrospective demonstration. The inconclusive 5% comparison with logistic C=1 remains unfavourable evidence and is not overridden by selecting 1%.
 
-The owner selected the capacity and thresholds after inspecting development-validation results. Consequently, the eventual final-test report must apply exactly this frozen 1% policy and require precision interval lower bound `>= .40` and false-positives-per-1,000 interval upper bound `<= 6`, publishing pass or failure without threshold changes. The 0.5%, 2% and 5% comparisons remain in the future policy lab. P2-T5 reproducibility verification is next; it does not authorize final-test label access.
+The project owner selected the capacity and thresholds after inspecting development-validation results. Consequently, the eventual final-test report must apply exactly this frozen 1% policy and require precision interval lower bound `>= .40` and false-positives-per-1,000 interval upper bound `<= 6`, publishing pass or failure without threshold changes. The 0.5%, 2% and 5% comparisons remain in the future policy lab. P2-T5 reproducibility verification is next; it does not authorize final-test label access.

@@ -1,5 +1,7 @@
 # Experimental feature reference
 
+> **Research record.** Results are reported as measured at the dates given. Summary: [ML research summary](../../ML_RESEARCH_SUMMARY.md).
+
 Part of [the M2 report](M2_REPORT.md). **These 23 inputs are experimental (P-011).** The released model does not use them. The original [feature contract](../../FEATURE_CONTRACT.md) is unchanged and still governs the product.
 
 Code: [`experiments/features.py`](../../../experiments/features.py). The tables below are written from it, and a test checks that they match.
@@ -96,7 +98,7 @@ Code: [`experiments/features.py`](../../../experiments/features.py). The tables 
 
 Each payment enters and leaves each window once, so cost does not grow with history. The all-time inputs keep a few totals and the values seen for each key.
 
-## Things to know
+## Interpretation notes
 
 - **`relative_hour` is not a clock time.** The dataset hides its start time. Hour 0 may be any real hour.
 - **`k_speed_up` is always 7 for a key whose whole week happened today.** New keys therefore look fast. Read it with `k_count_7d`.

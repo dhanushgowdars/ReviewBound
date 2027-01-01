@@ -1,5 +1,8 @@
 # Phase 3 - investigator workflow
 
+> **Historical implementation record.** It documents the work as it was planned and carried out at the dates given. For the released system see the [documentation index](../README.md).
+
+
 **Entry:** Phase 2 technical gate passed and PR #6 merged as `4fb43b259687dff21b9760abfbbbfd2f5fd8cf3e`. The frozen model, preprocessing, feature schema, P-006 validation cohort, 1% daily policy and guardrails do not change in Phase 3. Final-test labels remain closed.
 
 ## Frozen workflow and safety contract
@@ -31,7 +34,7 @@
 - **Allowed files:** new `api/migrations/0002_replay_snapshot_integrity.sql`, existing `tests/test_phase3_schema.py`, existing `docs/phases/phase-3.md`, and `docs/PROGRESS.md`.
 - **Implementation:** preserve applied migration `0001` and add one transactional corrective migration. Reject any existing transaction whose stored relative day differs from `floor(TransactionDT / 86400)` or lies outside its replay's immutable declared bounds, with a diagnostic and no rewrite/deletion. Enforce both conditions for future snapshot writes. Serialize every snapshot INSERT/UPDATE/DELETE covered by `protect_sealed_snapshot` with replay sealing by locking the parent replay row first; a writer that commits first is included in sealing reconciliation, while a writer pending behind committed sealing must fail without a partial mutation.
 - **Behavioral acceptance tests:** use separate real PostgreSQL databases for normal and destructive migration checks; prove valid day-boundary rows pass and wrong-day/out-of-period rows fail before sealing; prove migration `0002` fails atomically and preserves a pre-existing invalid row; reproduce sealer-first and writer-first races with separate connections, controlled synchronization and bounded database/thread timeouts; exercise transaction/score insertion and score mutation; verify every protected snapshot table uses the shared locking trigger; and verify ordered `0001`/`0002` history plus safe repeat. Run the complete repository suite with no database skips.
-- **Out of scope:** changing migration `0001`, dependencies, frozen artifacts/model/policy, outcome-release rules, replay intake, API/UI work, P3-T2 or any ReclaimRail resource.
+- **Out of scope:** changing migration `0001`, dependencies, frozen artifacts/model/policy, outcome-release rules, replay intake, API/UI work, P3-T2 or any unrelated resource.
 
 ## P3-T2 - frozen validation replay intake
 

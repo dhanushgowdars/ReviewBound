@@ -1,36 +1,39 @@
-# M3a report: encoding and tree count
+# M3a report: categorical encoding and tree count
 
-**23 December 2026.** Branch `v1/m3a-encoding-and-iterations`, local only.
+> **Research record.** Results are reported as measured at the dates given. Summary: [ML research summary](../../ML_RESEARCH_SUMMARY.md).
 
-**Result:** giving LightGBM the card and email fields as real categories (A2) finds **1,115 frauds in 1,848 reviews, against 1,002** for the released settings. That is 60.3% precision against 54.2%. It is better in all three windows.
+**Date:** 23 December 2026. **Branch:** `v1/m3a-encoding-and-iterations`.
 
-**Main worry:** almost all of A2's reviews go to `card1` values that had a fraud in the last 28 days. Real labels arrive late, so the gain may shrink. That test has not been run.
+| | |
+|---|---|
+| **Objective** | Measure whether, with the model inputs held fixed, the categorical encoding or the tree count changes how many frauds a fixed review capacity finds |
+| **Hypotheses** | Native categories find more frauds than one-hot columns. A fixed tree count may be too high or too low in each window. Rare card values may add noise |
+| **Method** | Three encodings, each with a fixed and a chosen tree count, compared on the same rolling windows inside the training period. The rules were committed before training |
+| **Result** | Giving LightGBM the card and email fields as native categories (A2) finds **1,115 frauds in 1,848 reviews, against 1,002** for the released settings. That is 60.3% precision against 54.2%. A2 is better in all three windows |
+| **Principal risk** | Almost all of A2's reviews go to `card1` values that had a fraud in the last 28 days. Real labels arrive late, so the gain may shrink. This report does not test that effect; the [M3b report](../m3b-diagnostics-and-behaviour/M3B_REPORT.md) does |
+| **Decision** | The predefined rule selects A2 as the base for M3b. This is development evidence, and **no model is promoted** |
 
-This is development evidence. **No model is promoted.**
-
-**Update:** the late-label test has now run. See [the M3b report](../m3b-diagnostics-and-behaviour/M3B_REPORT.md).
-
-| Read next | For |
+| Document | Content |
 |---|---|
 | [PROTOCOL.md](PROTOCOL.md) | The rules, committed before training |
 | [results.md](results.md) | Every table, written by [`analyse.py`](analyse.py) |
 
-## 1. M2 numbers checked first
+## 1. Reconciliation with the M2 column counts
 
 | Number | What it is |
 |---|---|
 | 12,967 columns | The 16 inputs, fitted on **all** 354,324 training rows (days 1–101): 10 number columns and 12,957 categories |
 | 12,238 columns | The 16 inputs **plus 23 new ones**, fitted on the largest window's 285,426 rows (days 1–80): 12,215 + 23 |
 
-**They agree.** Fewer fitting rows contain fewer card values. All setups in a window use the same rows.
+**The two counts are consistent.** Fewer fitting rows contain fewer card values. All setups in a window use the same rows.
 
 **Reviews:** 564 + 609 + 675 = 1,848. Each is `floor(1%)` of a complete day's payments, over 60 days. The 187,435 scored payments are all different.
 
-## 2. The baseline reproduces exactly
+## 2. Exact reproduction of the baseline
 
-A0 found 331, 400 and 271, as recorded in Phase 2. The match goes further than counts: **every score, every ordered queue at all four budgets, and average precision are identical.** The saved report has no daily counts, but identical queues mean identical days.
+A0 found 331, 400 and 271, as recorded in Phase 2. The agreement is exact: **every score, every ordered queue at all four budgets, and average precision are identical.** The saved report has no daily counts, but identical queues imply identical daily results.
 
-## 3. All six setups
+## 3. Results for all six setups
 
 1,848 reviews each. "Extra" compares frauds found.
 
@@ -58,32 +61,32 @@ The intervals compare several setups on the same days. They are exploratory, not
 
 A2 also leads A0 at every other budget: +83 at 0.5%, +152 at 2% and +118 at 5%.
 
-## 4. Your six questions
+## 4. Findings by research question
 
-**1. Does categorical encoding help? Yes.** Native categories add 113 with 626 trees and 120 with chosen trees. This effect also includes unfilled missing numbers and unscaled numbers. The plan cannot separate them.
+**1. Effect of categorical encoding: positive.** Native categories add 113 with 626 trees and 120 with chosen trees. The measured effect also includes leaving missing numbers unfilled and numbers unscaled. This plan cannot separate the three.
 
-**2. Does choosing the tree count help? No.** It lost 32 for one-hot and 25 for native, and gained 7 for grouped. The chosen counts jumped from 82 to 1,656, so one short stopping period is an unreliable guide.
+**2. Effect of choosing the tree count: not supported.** It lost 32 for one-hot and 25 for native, and gained 7 for grouped. The chosen counts ranged from 82 to 1,656, so a single short stopping period is an unreliable guide.
 
-**3. Does rare grouping help? Not at 1%.** A4 found 39 fewer than A2 (−79 to −2). It does have the best average precision, and at 5% it leads A2 by 55. It could suit a larger team.
+**3. Effect of grouping rare values: not supported at 1%.** A4 found 39 fewer than A2 (−79 to −2). It has the best average precision, and at 5% it leads A2 by 55, so it could suit a larger review team.
 
-**4. Is the gain stable? Mostly.** A2 wins all three windows and 39 of 60 days. Without its five best days it still leads by 68. The gain differs by window: +16, +41, +56.
+**4. Stability of the gain: mostly stable.** A2 wins all three windows and 39 of 60 days. Without its five best days it still leads by 68. The gain differs by window: +16, +41, +56.
 
-**5. Is the earlier 44–46 gain real? Yes, about the same.**
+**5. Agreement with the earlier 44–46 gain: about the same.**
 
 | Window | Early experiment | A2 | A3 |
 |---|---:|---:|---:|
 | W2 | +46 | +41 | +42 |
 | W3 | +44 | +56 | +52 |
 
-The early test used 400 trees and had a small category mistake in W2. The controlled runs do not have it.
+The early experiment used 400 trees and contained a small category error in W2. The controlled runs do not contain it.
 
-**6. What should anchor M3b? A2.** The rule fixed before training picks it. All four category setups qualified, and A2 found the most.
+**6. Base for M3b: A2.** The rule fixed before training selects it. All four category setups qualified, and A2 found the most.
 
-**Did 626 trees give A0 an unfair advantage in W3?** Little sign of it. A1 lost only 3 there. Its big loss was in W1, which had no overlap.
+**Possible advantage of 626 trees for A0 in W3.** There is little sign of one. A1 lost only 3 there. Its largest loss was in W1, which had no overlap.
 
-## 5. Why A2 finds more
+## 5. Interpretation: how A2 changes the queue
 
-**It changes much of the queue.** Only 58% of its reviews match A0's.
+**A2 changes much of the queue.** Only 58% of its reviews match A0's.
 
 | A2 against A0 | Count |
 |---|---:|
@@ -93,7 +96,7 @@ The early test used 400 trees and had a small category mistake in W2. The contro
 | **Net gain** | **+113** |
 | New false positives, and old ones removed | 363 and 476 |
 
-**It moves work from product C to product W,** and is more precise on both.
+**A2 moves reviews from product C to product W,** and is more precise on both.
 
 | Frauds found / reviews | A0 | A2 |
 |---|---:|---:|
@@ -102,7 +105,7 @@ The early test used 400 trees and had a small category mistake in W2. The contro
 | Card and email proxy with earlier payments | 315 / 479 | 496 / 708 |
 | `card1` under 100 fitting rows | 234 / 367 | 329 / 492 |
 
-**Where it does worse:**
+**Segments where A2 finds fewer frauds:**
 
 | Frauds found | A0 | A2 |
 |---|---:|---:|
@@ -116,7 +119,7 @@ Day 58 was the worst day, at −12. Most of that was product C: 4 frauds found, 
 
 ## 6. The main risk: recent labels
 
-This check was added after the results, to explain them.
+This check is descriptive. It was added after the results, to explain them.
 
 | `card1` history in the fitting days | Payments | A0 found / reviews | A2 found / reviews |
 |---|---:|---:|---:|
@@ -124,12 +127,12 @@ This check was added after the results, to explain them.
 | A fraud over 28 days ago | 21,727 | 46 / 83 | 48 / 91 |
 | No fraud | 64,961 | 47 / 78 | 13 / **19** |
 
-- **A2 spends 94% of its reviews on cards with a recent fraud,** and 1% on cards with none. A0 leans the same way, at 91%.
+- **A2 spends 94% of its reviews on cards with a recent fraud,** and 1% on cards with none. A0 shows the same concentration, at 91%.
 - One `card1` value gives 176 of A2's 1,115 frauds, and 167 of A0's.
-- LightGBM groups categories by how the fitting labels behave. No column is built from labels, but the model does learn which cards had fraud.
+- LightGBM groups categories by how the fitting labels behave. No input column is built from labels, but the model does learn which cards had fraud.
 - In real use, fraud labels often arrive weeks later. **Removing the last 28 days, promotion rule 5, is the test that matters most.**
 
-## 7. Encoding checks, every window
+## 7. Encoding checks in every window
 
 | Check | Result |
 |---|---|
@@ -137,9 +140,9 @@ This check was added after the results, to explain them.
 | LightGBM treats them as categories | Yes. The runner reads this from each fitted model and stops if it is wrong. |
 | Unseen values | Own code (A2) or "rare" (A4). For `card1`, 1.6% to 2.4% of later payments. Under 0.2% for `card2`, `addr1` and payer email. |
 | Rare limit | 100 fitting rows, fixed in M2. In A4, 30% to 38% of later payments have a rare or unseen `card1`. |
-| Used by LightGBM | About half of A2's `card1` values. It drops the rarest itself. |
+| Used by LightGBM | About half of A2's `card1` values. LightGBM drops the rarest values itself. |
 
-## 8. Promotion rules so far, A2 against A0
+## 8. Promotion rules, A2 against A0
 
 | Rule | Status |
 |---|---|
@@ -150,9 +153,9 @@ This check was added after the results, to explain them.
 | 5. Gain with late labels | **Not run** |
 | 6. Average precision holds | +.028 |
 
-**This is not a promotion.** The finalist may change, and M4 is still required.
+A2 is not promoted on this evidence. The finalist may change, and M4 is still required.
 
-## 9. Time, memory and size
+## 9. Resource use
 
 27 fits took **7.5 minutes**, one at a time on 4 threads. None failed.
 
@@ -167,40 +170,40 @@ This check was added after the results, to explain them.
 
 Private scores and models use 62 MB in `artifacts/experiments/m3a/`, outside Git. CPU time is in [results.md](results.md).
 
-## 10. Tests
+## 10. Verification
 
 | Run | Result |
 |---|---|
 | All backend tests, Windows | 322 of 322 |
 | Experiment tests, clean Linux container | 64 of 64 |
-| Website tests | Not run. Nothing there changed. |
-| GitHub CI | Not run. Nothing was pushed. |
+| Website tests | Not run. The website was unchanged. |
+| GitHub CI | Not run. The branch had not been pushed. |
 
-One new test failed at first: it freed memory faster than the sampler could see. The test now holds it for longer. The first version of the added card check was too slow and was rewritten.
+**Technical issues resolved.** One new test failed at first because it freed memory faster than the sampler could observe; the test now holds the memory for longer. The first version of the added card check was too slow and was rewritten.
 
-## 11. Limits
+## 11. Observed limitations
 
-- The same three windows compared six setups, so the best one probably looks a little better than it is.
+- The same three windows compared six setups, so the result of the best one is probably slightly optimistic.
 - These windows were also used in Phase 2.
 - Only one seed was used.
 - A2's file would need new reason codes and replay work before any use in the product (B1).
 
-## 12. Recommended M3b
+## 12. Recommended next experiments (M3b)
 
-**Start from A2, with 626 trees.** Keep reporting A0 and A1 beside it.
+**Start from A2, with 626 trees,** and continue to report A0 and A1 beside it.
 
 | Order | Test | Why |
 |---:|---|---|
-| **0** | A0 and A2 with the last 28 fitting days removed | 6 fits, about 2 minutes. If the gain disappears, A2 is the wrong base. **This moves rule 5 forward, so it needs your approval.** |
+| **0** | A0 and A2 with the last 28 fitting days removed | 6 fits, about 2 minutes. If the gain disappears, A2 is not a suitable base. **This brings rule 5 forward, so it requires the project owner's approval.** |
 | 1 | Velocity | Could catch bursts without needing a known fraud |
-| 2 | Amount | Same |
+| 2 | Amount | Same reason as velocity |
 | 3 | Change and sharing | Could help cards with no fraud history |
 | 4 | Time | Smallest expected effect |
 | 5 | All together, then remove one at a time | As planned |
 
-**Also report "cards with no known fraud" for every test.** That is where A2 is weakest.
+**Report "cards with no known fraud" for every test.** This is the group where A2 is weakest.
 
-## 13. Commands
+## 13. Reproduction commands
 
 ```powershell
 .venv\Scripts\python.exe -m experiments run --name m3a --through C --confirm-plan 8f304c1dcc1a34cfa74d0ad9ed95df8c68b3469f33f74412930488e646375a52
@@ -210,4 +213,4 @@ One new test failed at first: it freed memory faster than the sampler could see.
 .venv\Scripts\python.exe docs/research/m3a-encoding-and-iterations/analyse.py
 ```
 
-The first command only reuses finished results while the code is unchanged. Training ran from commit `41c299c`.
+The first command reuses finished results only while the code is unchanged. Training ran from commit `41c299c`.

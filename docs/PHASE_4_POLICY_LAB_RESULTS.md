@@ -1,5 +1,9 @@
 # Phase 4 Policy Lab development-validation analysis
 
+> **Historical implementation record.** It documents the work as it was planned and carried out at the dates given. For the released system see the [documentation index](README.md).
+>
+> **Later outcome.** In the subsequent held-out evaluation the same LightGBM model (A0) did not meet the D-008 acceptance limits ([held-out report](results/final-test/S5_REPORT.md)).
+
 **Task:** P4-T6
 **Decision boundary:** D-009 Choice A
 **Result kind:** development-validation analysis — never final performance
@@ -39,12 +43,14 @@ These are associated historical dataset amounts. They are not verified loss, pre
 
 Before label access, the builder verified D-009 acceptance and the exact frozen hashes for the P1 rules report, P2 LightGBM report, P2 analysis, checkpoint, manifest and configuration content, transaction and identity sources, model, preprocessor, stability report and bootstrap sample identity. Both rankers then reproduced all four frozen selected-ID digests and all confusion counts. The public schema allowlist, amount/count reconciliation, fixed bootstrap identity, canonical artifact digest, immutable existing-file behavior and same-directory atomic replace all passed.
 
+### Technical challenges and resolutions
+
 The first builder attempt stopped before publication because the LightGBM report contains an additional prevalence-reference field; the cohort check was corrected to compare every D-009 cohort field exactly. The next attempt stopped on amount total floating-point accumulation order; amount validation was corrected to exact Decimal reconciliation before public numeric serialization. A later queue gate stopped because the initial implementation called the classifier's label-returning `predict`; it was corrected to the frozen evaluator's `model.booster_.predict`, after which every queue digest and count matched. No failed attempt published an artifact.
 
 ## Limitations and preserved boundaries
 
 - Fixed aggregate counts, exact amounts and capacity/ranker differences may enable inference when combined with external knowledge. API/UI separation is not a privacy guarantee.
 - No model was fitted, tuned or calibrated. No queue was reallocated inside bootstrap draws.
-- No final-test row or label was accessed. This is not final performance.
-- No replay, active 1% policy, database, API, frontend, migration, dependency, Test Mode resource, Razorpay resource or ReclaimRail resource changed.
+- No final-test row or label was accessed.
+- No replay, active 1% policy, database, API, frontend, migration, dependency, Test Mode resource, Razorpay resource or unrelated resource changed.
 - P4-T7 was not started.

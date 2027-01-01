@@ -1,4 +1,7 @@
-# Backend readiness before the frontend (stage 9)
+# Backend readiness before the frontend (stage 9), 26 December 2026
+
+> **Historical implementation record.** It documents the work as it was planned and carried out at the dates given. For the released system see the [documentation index](README.md).
+
 
 **As of 26 December 2026,** `main` at `aa8b4b5` (pull request 18 merged, CI green), plus pull request 19 (stage 8) in review. Read with [REQUIREMENTS.md](REQUIREMENTS.md), which stays the register: this report summarises it and adds nothing new to it.
 
@@ -13,7 +16,7 @@ Checked on 26 December 2026: the heads of pull requests 11, 12, 14, 15 (as merge
 | **Done or verified** | F1 to F7, FA-01, FA-02, FA-03, FA-07, FA-08, FA-17, FA-20, FA-28, T0, T1, T6A, T6B, S0, S2, S3, S4, S5, LC-1 to LC-6, TB-5 |
 | **Backend merged, screen in stage 9** | FA-05, FA-06, FA-09, FA-10, FA-11, FA-12, FA-13, FA-15, FA-19, FA-25, FA-26, FA-30, FA-31, FA-32, and the backend parts of S8, S9 and S12 |
 | **Backend in review (pull request 19)** | Reviewer accounts and sign-in, merchant isolation and time limits, TB-6, the merchant API contract |
-| **Built, blocked by a gate** | FA-16 refund sending (LC-7 and the owner's approval); FA-23 and S10 the AI case assistant (provider approval, people to check cases, the 32 locked cases and two named reviewers) |
+| **Built, blocked by a gate** | FA-16 refund sending (LC-7 and the project owner's approval); FA-23 and S10 the AI case assistant (provider approval, people to check cases, the 32 locked cases and two named reviewers) |
 | **Backend still to build (stage 8)** | TB-1 to TB-4, the demo part of S1 |
 | **Screens only (stage 9)** | FA-04, FA-14, FA-21, FA-27, S6, the B and P findings |
 | **Needs an owner decision** | S11 and T4 (below), FA-22, S13, T7 (release approval) |
@@ -30,9 +33,9 @@ Decisions D-001 to D-024 are in force; proposals P-015, P-016, P-018 (recommende
 | **Historical lab (A0)** | [DEMO_API.md](DEMO_API.md) and the replay routes | Replays, cases, explanations, policy lab |
 | **Test Mode intake** | [RAZORPAY_TEST_MODE.md](RAZORPAY_TEST_MODE.md) | Signed webhook receipt, evidence view. Server to server, not for screens |
 
-## 4. Gates still open, stages 4 to 8
+## 4. Open gates, stages 4 to 8
 
-| Gate | Stage | Who | State |
+| Gate | Stage | Responsible | State |
 |---|---|---|---|
 | Razorpay read-only verification of BR-1 (payment attempts) | 4 | Owner, separate authorisation | Not run. BR-1 stays off for merchants |
 | LC-7, one Test Mode refund works as documented | 7 | Owner only | Not due. Refund sending stays locked |
@@ -40,19 +43,19 @@ Decisions D-001 to D-024 are in force; proposals P-015, P-016, P-018 (recommende
 | Stage 6 people: case checkers, author of the 32 locked cases, two reviewers | 6 | Owner | Not named |
 | N3 activation | 7 | Owner | N3 failed the S5 gate; stays inactive |
 | TB-6 confirmed in CI over several runs | 8 | CI | Fix in pull request 19 |
-| TB-1 and TB-2 before any hosting | 8 | Duet | To build |
+| TB-1 and TB-2 before any hosting | 8 | The cloud AI agent | To build |
 | Contract freeze before screens (release plan 11.4) | 8 to 9 | Owner | Draft ready in MERCHANT_API.md |
 
-## 5. Missing or partly built
+## 5. Incomplete backend work
 
-- **S11, the N3 lab, and T4 (debrief):** S11 is marked "required in the full release" but depends on N3 activation, and N3 failed the S5 gate. The owner needs to choose: build the lab on A0 only (the historical baseline, never called the gate winner), or defer S11 with a reason. A0's lab, replays, explanations and debrief data already exist.
+- **S11, the N3 lab, and T4 (debrief):** S11 is marked "required in the full release" but depends on N3 activation, and N3 failed the S5 gate. The owner's options are to build the lab on A0 only (the historical baseline, never called the gate winner) or to defer S11 with a reason. A0's lab, replays, explanations and debrief data already exist.
 - **Refund sending** and refund webhooks: locked by design until LC-7.
-- **AI case assistant:** everything but the call is built; no brief is shown in the product until S10 passes.
+- **AI case assistant:** everything except the provider call is built; no brief is shown in the product until S10 passes.
 - **Cost calculator's "measured on history" line:** waits for wording the owner approves, labelled as one historical period.
 - **Sign-in extras not built:** password reset, multi-factor sign-in, an account screen, and a server key for a merchant system sending orders by itself.
 - **TB-1 to TB-4:** demo limits and logging.
 
-## 6. What the frontend needs
+## 6. Frontend integration requirements
 
 1. **Sign-in first.** A sign-in screen; on any `401 sign_in_required`, return to it. The browser carries the `rb_reviewer` cookie; the screen never reads, stores or sends a token or a reviewer name.
 2. **Same origin.** Serve the screens and the API from one origin, as `/api/...` today, so the SameSite=Strict cookie is sent. Send every change as `application/json`.

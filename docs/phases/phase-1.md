@@ -1,5 +1,8 @@
 # Phase 1 — reproducible evidence core
 
+> **Historical implementation record.** It documents the work as it was planned and carried out at the dates given. For the released system see the [documentation index](../README.md).
+
+
 **Entry:** Phase 0 gate passed. All benchmark work uses permitted local data and the frozen `docs/FEATURE_CONTRACT.md` and `docs/EVALUATION_CONTRACT.md`.
 
 ## P1-T1 — temporal split manifest

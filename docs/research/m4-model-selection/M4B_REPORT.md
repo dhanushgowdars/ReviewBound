@@ -1,12 +1,16 @@
-# M4B: N3 passed its one check
+# M4B report: single confirmation of N3 on development validation
+
+> **Research record.** Results are reported as measured at the dates given. Summary: [ML research summary](../../ML_RESEARCH_SUMMARY.md).
+>
+> **Later outcome.** N3 did not meet the predefined acceptance criteria in the subsequent held-out evaluation and was not adopted ([held-out report](../../results/final-test/S5_REPORT.md)).
 
 25 December 2026. **N3 passed every rule in the [protocol](M4B_PROTOCOL.md) and may be considered by the owner. Nothing is promoted. A0 is still the released model.**
 
-**Update, same day:** the owner approved N3 for integration preparation and as the final-evaluation candidate (D-012). It is still not active. [Draft amendments](N3_AMENDMENTS.md). The M4B runner is now closed and cannot run again.
+**Update, same day:** the owner approved N3 for integration preparation and as the final-evaluation candidate (D-012). It is still not active. [Draft amendments](N3_AMENDMENTS.md). The M4B runner is closed and cannot run again.
 
 Full numbers: [m4b_result.json](m4b_result.json). Evidence frozen before labels: [m4b_frozen.json](m4b_frozen.json).
 
-## 1. Answer
+## 1. Result
 
 | 1,143 reviews, days 102 to 140 | A0 | N3 | Difference |
 |---|---:|---:|---:|
@@ -17,9 +21,9 @@ Full numbers: [m4b_result.json](m4b_result.json). Evidence frozen before labels:
 | **False positives per 1,000 payments** | 5.19 [4.72, 5.66] | **4.70** [4.21, 5.19] | −0.49 [−0.93, −0.06] |
 | **Average precision** | 0.2456 | **0.2859** | +0.0403, no interval calculated |
 
-Brackets are 95% intervals from 2,000 paired day draws. The paired precision and false-positive differences were not part of a rule. They were worked out afterwards from the published daily totals, with the same draws.
+Brackets are 95% intervals from 2,000 paired day draws. The paired precision and false-positive differences were not part of a rule. They were calculated afterwards from the published daily totals, with the same draws.
 
-**The gain is real enough to pass, but its size is uncertain.** The interval runs from about 7 to 105 extra frauds.
+**The gain is sufficient to pass, but its size is uncertain.** The interval runs from about 7 to 105 extra frauds.
 
 ## 2. The run
 
@@ -69,9 +73,9 @@ The gain is above the 35 frauds the protocol calls small.
 | Tree, depth 4, leaf 100 | 372 | +227 | +4.99 [3.43, 6.56] |
 | Tree, depth 4, leaf 500 | 322 | +277 | +6.09 [4.76, 7.54] |
 
-## 5. How steady is the gain?
+## 5. Stability of the gain
 
-None of this decided the result.
+These figures are descriptive and did not decide the result.
 
 - **By day:** N3 found more on 25 days, the same on 2 and fewer on 12.
 - **By half:** +47 on days 102 to 120, only +10 on days 121 to 140. The later half gives little evidence of a gain on its own.
@@ -84,7 +88,7 @@ None of this decided the result.
 | 2% | 869 | 966 | +97 |
 | 5% | 1,558 | 1,632 | +74 |
 
-## 6. Who gains and who loses
+## 6. Results by group
 
 Found frauds, with reviews spent in brackets. Groups overlap and have no intervals.
 
@@ -99,7 +103,7 @@ Found frauds, with reviews spent in brackets. Groups overlap and have no interva
 
 - **N3 finds 59 fewer frauds in product C** and 56 fewer where the region is missing. It spends fewer reviews there, and a larger share of them are fraud: 43.6% against 41.0% in product C.
 - **N3 still depends on card history.** 571 of its 599 frauds, 95%, are on `card1` values with an earlier fraud. For A0 it is 98%.
-- **First observed positives stay hard.** N3 finds 28 of 271.
+- **First observed positives remain difficult to find.** N3 finds 28 of 271.
 - **The lists differ a lot:** 570 of 1,143 reviews are the same. Investigators would see many different cases.
 - **Scores are not probabilities,** although they are fairly close. For example, payments scored near 0.55 were fraud 46% of the time. Brier score: 0.0325 against 0.0333, lower is better.
 
@@ -117,9 +121,9 @@ Labels of day 101 were not read, so they count as unknown in these groups.
 
 ## 8. Recommendation
 
-**Consider promoting N3,** with the final test as the real proof. It found more frauds with fewer false alarms at the same workload, it is stronger at every budget, and it beats every simpler model clearly.
+**Consider promoting N3,** with the held-out evaluation as the deciding evidence. It found more frauds with fewer false positives at the same workload, it is stronger at every budget, and it beats every simpler model clearly.
 
-**Reasons to wait or say no:** the margin over A0 is narrow, the later half adds little, product C gets worse, and N3 needs the [B1 work](M4A_REPORT.md#6-b1-work-only-if-m4b-passes-and-the-owner-promotes-n3) before the product can use it.
+**Arguments against promotion:** the margin over A0 is narrow, the later half adds little, product C gets worse, and N3 needs the [B1 work](M4A_REPORT.md#6-b1-work-only-if-m4b-passes-and-the-owner-promotes-n3) before the product can use it.
 
 **Before the product uses N3, the owner must decide:**
 
@@ -127,4 +131,4 @@ Labels of day 101 were not read, so they count as unknown in these groups.
 2. Using the 23 behaviour inputs in the product. P-011 allows them for experiments only.
 3. A new Policy Lab release. D-009 allows one, with A0's hashes.
 
-A0 stays installed as the way back.
+A0 stays installed as the fallback.

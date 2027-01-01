@@ -1,6 +1,6 @@
-# Lab refusals, by screen
+# Historical lab error responses, by screen
 
-Every refusal of the historical lab answers and the Policy Lab and research evidence answers, with its status and its exact `detail` text. The synthetic demo's refusals, with their `code`, are in [DEMO_API.md](../DEMO_API.md). Release plan 11.4 asks for the error codes and states of each screen before the lab contract freeze; this file is that list for the lab. `tests/test_lab_refusals.py` checks that every refusal in the lab routes is listed here.
+This reference lists every error response of the historical lab, Policy Lab and research evidence routes, with its status and its exact `detail` text. The synthetic demo's refusals, with their `code`, are in [DEMO_API.md](../DEMO_API.md). This list is part of the frozen lab contract (release plan 11.4). `tests/test_lab_refusals.py` checks that every refusal in the lab routes is listed here.
 
 Every answer below has the body `{"detail": "<text>"}` and no other field.
 

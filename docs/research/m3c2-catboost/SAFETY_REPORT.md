@@ -1,22 +1,26 @@
-# M3c-2A: is CatBoost safe to test here?
+# M3c-2A report: CatBoost compatibility with the time contract
 
-24 December 2026. Made-up data only. **CatBoost was not given any project data.**
+> **Research record.** Results are reported as measured at the dates given. Summary: [ML research summary](../../ML_RESEARCH_SUMMARY.md).
 
-## 1. Answer
+24 December 2026. Generated data only. **CatBoost was not given any project data.**
 
-**The first proposal (P-021) was not safe as written. A revised setup passes every test.**
+## 1. Summary
 
-| Question | Result |
+**The first proposal (P-021) did not meet the time contract as written. A revised setup passes every test.**
+
+| Topic | Result |
 |---|---|
-| Does CatBoost 1.2.10 work with our Python? | **Yes,** in its own environment |
-| Does `has_time=True` meet our time contract? | **No.** One payment's label affects the next payment in the same second |
-| Can a CPU setting fix that? | **No** |
-| Any other problem? | **Yes.** CatBoost's default "Counter" describes a fitting payment with counts that include later payments |
-| Is there a safe setup? | **Yes:** one fitting payment per second, and no Counter. It changes the protocol, so the owner must approve it |
-| Can scoring labels reach the model? | **No** path was found, and every attempt was refused |
-| Do 86 fits fit in 4 hours? | **Not safely.** 56 should |
+| CatBoost 1.2.10 with the project's Python version | **Works,** in its own environment |
+| `has_time=True` against the time contract | **Does not meet it.** One payment's label affects the next payment in the same second |
+| CPU setting that corrects this | **None** |
+| Second incompatibility | CatBoost's default "Counter" describes a fitting payment with counts that include later payments |
+| Compliant setup | **Available:** one fitting payment per second, and no Counter. It changes the protocol, so it requires the owner's approval |
+| Scoring labels reaching the model | **No** path was found, and every attempt was refused |
+| 86 fits within 4 hours | **Not with a safe margin.** 56 should fit |
 
-**Recommendation: revise, then one limited run. If the owner does not accept the change, stop.** The new plan is in [PROPOSED_PROTOCOL.md](PROPOSED_PROTOCOL.md).
+**Recommendation: revise, then one limited run. If the owner does not accept the change, stop.** The revised plan is in [PROPOSED_PROTOCOL.md](PROPOSED_PROTOCOL.md).
+
+**Decision:** the owner deferred the run. Training CatBoost on project data is not authorised.
 
 ## 2. Environment
 
@@ -60,7 +64,7 @@ tzdata==2026.6 --hash=sha256:0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e
 
 </details>
 
-## 3. Four different things called "using the past"
+## 3. Four meanings of "using the past"
 
 | | What it is | Our rule | CatBoost |
 |---|---|---|---|
@@ -88,7 +92,7 @@ tzdata==2026.6 --hash=sha256:0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e
 | **One payment per second** | **0.693** | **Yes** |
 | **One payment per second, category pairs** | **0.688** | **Yes,** within the limit of 0.01 fixed beforehand |
 
-- **Correction to P-021:** it said no setting holds back a whole second. One exists, `ctr_history_unit`, but only for GPU training. This laptop has no suitable GPU, and it was not tested.
+- **Correction to P-021:** it said no setting holds back a whole second. One exists, `ctr_history_unit`, but only for GPU training. No suitable GPU was available, so it was not tested.
 - **Sorting by ID does not fix it.** It only decides which payment's label is used first.
 - **Size of the problem in our data:** 237 payments share both a second and a `card1` value. Large categories such as `ProductCD` are hit more often, but one label changes them less. The effect on real results is unknown.
 
@@ -116,7 +120,7 @@ No label is involved, but it is information from later payments. P-021 left the 
 
 ## 6. All tests
 
-16 tests in [safety.py](../../../experiments/catboost_lab/safety.py), all as expected. "Control" means the rule was broken on purpose to see whether the test notices. **Every control was caught.** Limits were written into the file before its first run.
+16 tests in [safety.py](../../../experiments/catboost_lab/safety.py), all as expected. "Control" means the rule was broken deliberately to confirm that the test detects it. **Every control was caught.** Limits were written into the file before its first run.
 
 | # | Test | Result | Control | Does not show |
 |---|---|---|---|---|
@@ -130,7 +134,7 @@ No label is involved, but it is information from later payments. P-021 left the 
 | 8 | Evaluation set | Our statistic counts 6,000 rows even if one is passed | "Full" counting: 7,500 rows | We never pass one |
 | 9 | Batch independence: alone, one by one, shuffled, beside extreme rows | Change exactly 0 | A batch-dependent scorer: 2.05 | Only this scoring path |
 | 10 | Missing and unseen categories | Both scored. Missing differs from unseen. Two unseen values score the same | | |
-| 11 | A noise category gives no skill | 0.501 on new payments, where 0.5 is chance | Average including own label: fitting loss 0.514 | Only one made-up case. Exact tests 1 to 4 are stronger |
+| 11 | A noise category gives no skill | 0.501 on new payments, where 0.5 is chance | Average including own label: fitting loss 0.514 | Only one generated case. Exact tests 1 to 4 are stronger |
 | 12 | Settings read back | All match | Depth 5 is caught | |
 | 13 | What 90% sampling changes | Trees and scores change. **Leaf values and category statistics still use all rows** | | |
 | 14 | Repeatability | Identical bytes twice, and after saving and loading. 1 and 4 threads agree | | Other machines |
@@ -139,13 +143,13 @@ No label is involved, but it is information from later payments. P-021 left the 
 
 **Test 13 matters for M3c-2B:** in CatBoost, sampling affects only how trees are shaped. In LightGBM it also affects leaf values. "90% sampling" is not the same treatment in the two libraries, and five CatBoost seeds may vary less.
 
-**Whole path:** made-up payments went through the real preparation, tree-count choice, fitting, scoring and review ranking for N3 and L5. Shuffling the scoring payments gave the same scores and the same reviews.
+**Whole path:** generated payments went through the real preparation, tree-count choice, fitting, scoring and review ranking for N3 and L5. Shuffling the scoring payments gave the same scores and the same reviews.
 
-**One mistake found on the way:** the first version of the row-count check misread CatBoost's saved tables and stopped seven tests. The check was fixed, not the limits.
+**Technical challenge and resolution:** the first version of the row-count check misread CatBoost's saved tables and stopped seven tests. The check was corrected. The limits were not changed.
 
 ## 7. Time and memory
 
-Made-up data: 38 inputs, similar category sizes, 4 threads.
+Generated data: 38 inputs, similar category sizes, 4 threads.
 
 | Fitting rows | Trees | Sampled | Total time | Peak memory |
 |---:|---:|---|---:|---:|
@@ -161,7 +165,7 @@ Made-up data: 38 inputs, similar category sizes, 4 threads.
 | P-021 | 86 | 3.8 h | **5.8 h** |
 | **Revised** | 56 | 2.5 h | 3.7 h |
 
-- These are straight-line estimates from single runs, not a promise. Real data may behave differently.
+- These are linear estimates from single runs, not guaranteed times. Real data may behave differently.
 - The revised plan could still hit the limit at 1.5 times slower: a fit starts only with 15 minutes left. It then stops and asks.
 - One fit is far below 15 minutes and memory far below 6 GB in these tests.
 
@@ -185,14 +189,14 @@ The M3c-1 report says all three candidates find "at least 95% of their frauds on
 
 So most frauds in this data are on such cards anyway. The figure describes where found frauds are. It does not show that the models used earlier labels: no input contains one.
 
-## 9. What is still uncertain
+## 9. Remaining uncertainty
 
 - **Real data:** speed, memory and any benefit are unknown.
 - **Label delay:** CatBoost's statistics treat every fitting label as known one second later. The late condition tests sensitivity but does not fix this.
 - **Fitting and scoring differ:** early fitting payments get statistics from few payments, scoring payments from all of them. This is how CatBoost works.
 - **Dropped payments:** 3% to 4%, which may cost CatBoost some accuracy.
-- **Tests:** they catch the failures we thought of. They do not prove there are no others.
-- **Platform:** the CatBoost parts were tested on this Windows laptop only. Linux and GitHub CI were not run. The CatBoost memory limit works on Windows only.
+- **Tests:** they cover the anticipated failure modes. They do not prove that no others exist.
+- **Platform:** the CatBoost parts were tested on one Windows machine only. Linux and GitHub CI were not run. The CatBoost memory limit works on Windows only.
 
 ## 10. Sources
 

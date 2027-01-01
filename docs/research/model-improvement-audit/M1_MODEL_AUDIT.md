@@ -1,6 +1,8 @@
 # M1: AI/ML audit and improvement plan
 
-**Date:** 23 December 2026. **Status:** complete, waiting for owner review. **Nothing here is approved work.**
+> **Research record.** Results are reported as measured at the dates given. Summary: [ML research summary](../../ML_RESEARCH_SUMMARY.md).
+
+**Date:** 23 December 2026. **Status at that date:** complete, awaiting review by the project owner. **The recommendations are proposals, not approved work.**
 
 No model was trained. No model, feature, backend, screen or database was changed. The final evaluation period was not opened.
 
@@ -11,21 +13,21 @@ No model was trained. No model, feature, backend, screen or database was changed
 | [EXPERIMENT_PLAN.md](EXPERIMENT_PLAN.md) | Experiments, acceptance rules, leakage controls, exact M2 scope |
 | [SOURCES.md](SOURCES.md) | External research, dates, and what each source is good for |
 | [`limits.py`](limits.py), [output](limits_output.txt) | Recall limits and daily stability, from saved results only |
-| [`column_timing.py`](column_timing.py), [output](column_timing_output.txt) | Do the unused columns look backwards only? Training days 1–100, no labels |
+| [`column_timing.py`](column_timing.py), [output](column_timing_output.txt) | Whether the unused columns look backwards only. Training days 1–100, no labels |
 
 **How to read the tags:** **Fact** was checked in this audit. **Reported** comes from earlier project results. **Research** comes from outside. **Hypothesis** is untested. **Proposal** needs approval. **Open** is unresolved.
 
-## 0. The short version
+## 0. Summary
 
-1. **The baseline is real.** All eight reported numbers match the saved evidence.
-2. **Recall of 11.9% sounds worse than it is.** At a 1% budget no model can exceed 25.1%. The model already finds 47.4% of what is possible.
-3. **The opportunity is precision inside the same 1,143 reviews.** 601 of them found nothing. Each extra precision point finds about 11 more fraud payments.
-4. **The current history features are weak.** They count all past activity and never forget. They may add little. Recent-activity features are the best-supported replacement, and need no new source column.
-5. **The way card numbers are encoded looks wasteful.** 11,735 columns are created and 234 are used. An earlier rough test hints that a simpler encoding alone could help. This is the cheapest experiment.
+1. **The baseline is verified.** All eight reported numbers match the saved evidence.
+2. **Recall of 11.9% must be read against the capacity limit.** At a 1% budget no model can exceed 25.1%. The model finds 47.4% of what is possible.
+3. **The improvement opportunity is precision inside the same 1,143 reviews.** 601 of them found nothing. Each extra precision point finds about 11 more fraud payments.
+4. **The current history features contribute little measurable signal.** They count all past activity and never expire. They may add little. Recent-activity features are the best-supported replacement, and need no new source column.
+5. **The card-field encoding appears inefficient.** 11,735 columns are created and 234 are used. An earlier rough test hints that a simpler encoding alone could help. This is the cheapest experiment.
 6. **The 86.7% and 96.6% figures came mostly from the masked `C` columns.** Those columns behave as if they look mostly backwards, but this cannot be proved. Using them is an owner decision, not an engineering one.
 7. **Keep LightGBM.** Features are the constraint, not the algorithm. Test one challenger, CatBoost. No deep learning, graph network or language model.
 8. **P-010 is a file-identity problem.** All available evidence says the two preprocessors behave the same.
-9. **17 commits exist only on this laptop.** This is the most urgent practical risk.
+9. **17 commits had no remote copy at the time of the audit.** This was the most urgent practical risk.
 
 ## 1. Verified repository state
 
@@ -37,7 +39,7 @@ No model was trained. No model, feature, backend, screen or database was changed
 | **Backup** | **The 17 commits `f894d8a` to `9695135` (all of T1, T2a and T2b) are on no remote.** No private backup was found. **Fact** |
 | `blueprint.md`, `DECISIONS.md` | Unchanged |
 
-The GitHub repository is public, so pushing there publishes the work. Nothing was pushed. A private remote or a `git bundle` copied to another device would fix the risk. See section 20.
+The GitHub repository is public, so pushing there publishes the work. Nothing was pushed. A private remote or a `git bundle` copied to another device would remove the risk. See section 20.
 
 Documents that did not match the code or evidence:
 
@@ -69,7 +71,7 @@ This was a fresh read of the code, plus two direct checks that used no database.
 | TB-4 | Low | Every unexpected error in `/demo` becomes 503 with only its type logged. A real bug would look like an outage. | Log the location, still without values |
 | TB-5 | Low | The database rule alone would allow a synthetic run with zero cases to complete. The service refuses it. | Add the zero case to the rule in the next migration |
 
-**Did switching off the route guard in two tests weaken coverage?** No. Those tests check what the shared layer returns, and keep every assertion. The guard has its own test. I compared its list with the application: it covers **all 12** historical run routes, on a normal app and on a deliberately misconfigured one. The gap is TB-3, which no test covers.
+**Effect of switching off the route guard in two tests:** coverage is not weakened. Those tests check what the shared layer returns, and keep every assertion. The guard has its own test. Its list was compared with the application: it covers **all 12** historical run routes, on a normal app and on a deliberately misconfigured one. The gap is TB-3, which no test covers.
 
 These corrections are small. They are recommended before hosting and were not made here.
 
@@ -96,7 +98,7 @@ These corrections are small. They are recommended before hosting and were not ma
 | Selection | Paired day-block bootstrap, 2,000 draws, against every simpler model | Strong |
 | Policy | `daily-top-share-v1`, ties by time then ID | Strong. Keep. |
 | Reasons | Exact contributions that add up to the raw score | Strong. Associations, not causes. |
-| Calibration | Checked, not applied. Scores are not probabilities. | Honest. Needed only for money-based ranking. |
+| Calibration | Checked, not applied. Scores are not probabilities. | Accurately stated. Needed only for money-based ranking. |
 | Reproducibility | Fixed seed, hashes, byte-identical model on refit | Very strong |
 | Serving | Checks hashes, tree count and version names before loading | Strong, but the values are fixed in code. See section 14. |
 
@@ -125,9 +127,9 @@ All 16 are available when the payment is scored. "Share" is this model's share o
 | 15 | `proxy_prior_count` | Earlier payments, same `card1` + `addr1` + payer domain | Strictly earlier rows | Missing if any part is missing | 3.6% / 5.5% |
 | 16 | `proxy_prior_mean_amount` | Mean of those amounts | Strictly earlier rows | Missing if none | 3.1% / 4.8% |
 
-### 4.1 The history features are weaker than we assumed
+### 4.1 Limited contribution of the history features
 
-They sound like the product's strongest idea, so this matters.
+The history features are central to the product idea, so their measured contribution matters.
 
 | Period | Found at 1% with history | Without history | Difference |
 |---|---:|---:|---:|
@@ -138,14 +140,14 @@ They sound like the product's strongest idea, so this matters.
 
 **Reported.** Average precision on validation was slightly *higher* without them (.2470 against .2456). No paired interval was saved for this comparison. A difference of 31 is smaller than the ±52 to 56 seen for other comparisons, so benefit is not established.
 
-Why they are weak:
+Reasons for the limited contribution:
 
 - **They never expire.** Ten payments in ten minutes and ten in three months look the same.
 - **They grow with time.** The model scores later days with counts larger than it saw in training.
 - **`card1` alone is broad.** 11,731 values cover 353,716 payments. It is not a customer.
 - **The useful comparison is missing.** The model gets the amount and the mean, but not "how many times larger than usual". The hand-written rule does.
 
-### 4.2 The card encoding is wasteful
+### 4.2 Inefficient card encoding
 
 | Field | Columns created | Columns the model ever uses |
 |---|---:|---:|
@@ -155,7 +157,7 @@ Why they are weak:
 
 **Fact.** LightGBM requires 100 training rows on each side of a split, so rare values can never be used alone. A value first seen after training is ignored. LightGBM's documentation says its own category handling often beats one-hot, and suggests treating very large categories as numbers ([source](https://lightgbm.readthedocs.io/en/stable/Advanced-Topics.html)).
 
-## 5. What the baseline means
+## 5. Interpretation of the baseline
 
 **Verified** from `artifacts/p2_t4_selection/daily_checkpoint.json`:
 
@@ -172,7 +174,7 @@ Why they are weak:
 
 A random queue would be 3.9% precise, so the model is about 12 times better than chance.
 
-**It is not equally good everywhere, Reported:**
+**Performance varies by segment, Reported:**
 
 - Product W has 1,979 positives but gets 165 reviews. Product C gets 735 reviews and produces 434 of the 601 false positives.
 - Recall is 17.0% where identity data exists and 5.7% where it does not. Identity is never a model input.
@@ -207,9 +209,9 @@ Because each day has its own budget, the exact limit adds up `min(slots, positiv
 | 80% | 914 | +372 | 20.1% |
 | 100% | 1,143 | +601 | 25.1% |
 
-**Consequence for the pitch:** say "finds 47% of what this budget can find", next to 11.9%. Never promise high recall at a 1% budget.
+**Consequence for reporting:** state the share of the best possible result, 47%, next to recall, 11.9%. High recall is not achievable at a 1% budget.
 
-**Smallest gain we can detect.** On validation, paired comparisons had a 95% half-width of about 52–56 payments, or 4.5–5 precision points. Smaller gains may be real but cannot be shown there. Daily precision ranged from 17% to 87%, so single days mean little.
+**Smallest detectable gain.** On validation, paired comparisons had a 95% half-width of about 52–56 payments, or 4.5–5 precision points. Smaller gains may be real but cannot be shown there. Daily precision ranged from 17% to 87%, so single days mean little.
 
 ## 7. The 86.7% and 96.6% experiments
 
@@ -226,7 +228,7 @@ Because each day has its own budget, the exact limit adds up `min(slots, positiv
 | Comparable with 47.4%? | **No.** Different days, model, tree count, encoding and preparation |
 | Main driver | `C` alone: 81.6% and 91.8%. `D` alone: 65.8% and 78.8%. `M`: nothing. |
 
-### A clue that was overlooked
+### Encoding comparison on the same days
 
 The official pipeline was also measured on those same days, with the same training days, review counts and 16 inputs:
 
@@ -237,20 +239,20 @@ The official pipeline was also measured on those same days, with the same traini
 
 The rough version used LightGBM's own category handling and 400 trees. The coding flaw does not affect days 81–100. **Hypothesis:** simpler encoding alone may add several points, with no new data and no contract question. It is two windows without intervals, so it needs the proper test in X1.
 
-### Can the `C` and `D` columns be trusted?
+### Timing evidence for the `C` and `D` columns
 
 **Fact**, from training days 1–100, without labels:
 
 | Test | Result | Suggests |
 |---|---|---|
-| Does `D3` match the gap to the previous payment of the same proxy card? | 93.5% of 99,817 pairs. For the next payment: 19.6% | `D3` looks backwards |
-| Do `C` values follow earlier or later activity? | `C13`: +.42 earlier, +.09 later. `C1`: +.18 and +.06 | Mostly backwards |
-| Are first-payment `C` values larger for cards that later become busy? | Medians are all 1. The `C13` mean rises from 7.7 to 17.9 | Weak sign of something else, perhaps shared attributes |
-| Are they stable over time? | No. `D11` missing falls from 71% to 38%; `D10` from 30% to 6% | Drift risk |
+| Whether `D3` matches the gap to the previous payment of the same proxy card | 93.5% of 99,817 pairs. For the next payment: 19.6% | `D3` looks backwards |
+| Whether `C` values follow earlier or later activity | `C13`: +.42 earlier, +.09 later. `C1`: +.18 and +.06 | Mostly backwards |
+| Whether first-payment `C` values are larger for cards that later become busy | Medians are all 1. The `C13` mean rises from 7.7 to 17.9 | Weak sign of something else, perhaps shared attributes |
+| Stability over time | Not stable. `D11` missing falls from 71% to 38%; `D10` from 30% to 6% | Drift risk |
 
 **Conclusion.** No sign of strong future leakage, but no proof of safety. The provider has not published when they are calculated or what they count. They may also echo how labels were linked: the host says payments linked to affected attributes were also labelled fraud.
 
-**Keep:** the direction, and the encoding clue. **Discard:** the numbers as evidence of performance.
+**Keep:** the direction, and the encoding hypothesis. **Discard:** the numbers as evidence of performance.
 
 ## 8. External research
 
@@ -268,7 +270,7 @@ Full list with dates and links: [SOURCES.md](SOURCES.md).
 | Ranking objectives beat classification for expected precision under limited capacity, but not for average precision | [Vanderschueren et al., 2022](https://arxiv.org/abs/2202.04369) | One optional experiment |
 | Adyen uses tree models for transaction fraud and saw no proof that deep learning is worth its cost there | [Adyen, 2024](https://www.adyen.com/knowledge-hub/how-adyen-does-ai) | Supports staying with trees |
 | Stripe moved to a neural network, and removing XGBoost without a replacement would have cost 1.5% recall | [Stripe, 2023](https://stripe.com/blog/how-we-built-it-stripe-radar) | Their scale is not ours |
-| Razorpay's own systems compute hundreds of features in real time and name card testing and velocity abuse as problems | [Ververica on Razorpay, 2020](https://www.ververica.com/blog/flink-powered-model-serving-real-time-feature-generation-at-razorpay), [AWS on Razorpay](https://aws.amazon.com/blogs/big-data/how-razorpay-built-real-time-anomaly-detection-with-amazon-msk/) | Velocity features match what the judges work on |
+| Razorpay's own systems compute hundreds of features in real time and name card testing and velocity abuse as problems | [Ververica on Razorpay, 2020](https://www.ververica.com/blog/flink-powered-model-serving-real-time-feature-generation-at-razorpay), [AWS on Razorpay](https://aws.amazon.com/blogs/big-data/how-razorpay-built-real-time-anomaly-detection-with-amazon-msk/) | Velocity features match problems Razorpay has described publicly |
 
 **Three cautions**
 
@@ -278,7 +280,7 @@ Full list with dates and links: [SOURCES.md](SOURCES.md).
 
 ## 9. Ranked feature recommendations
 
-Details: [FEATURE_CANDIDATES.md](FEATURE_CANDIDATES.md). Expected value is judgement, not a promise.
+Details: [FEATURE_CANDIDATES.md](FEATURE_CANDIDATES.md). Expected value is a judgement, not a measurement.
 
 | Rank | Change | New source columns? | Expected value | Risk | Release |
 |---:|---|---|---|---|---|
@@ -295,7 +297,7 @@ Details: [FEATURE_CANDIDATES.md](FEATURE_CANDIDATES.md). Expected value is judge
 
 Ranks 2 to 5 use only permitted columns, but the feature contract lists its history features by name. **Adding any of them still needs a contract amendment** (P-011).
 
-**My view on `C` and `D`:** first find out what permitted columns can do. Then measure `C` and `D` as a separate research track on training days. If the gap is large, adopting them can be defended with a plain disclosure, because the provider supplies them with the payment. It should never happen quietly.
+**Recommendation on `C` and `D`:** first find out what permitted columns can do. Then measure `C` and `D` as a separate research track on training days. If the gap is large, adopting them can be defended with a plain disclosure, because the provider supplies them with the payment. Any adoption must be disclosed.
 
 ## 10. Ranked model recommendations
 
@@ -305,13 +307,13 @@ Ranks 2 to 5 use only permitted columns, but the feature contract lists its hist
 | 2 | **Current LightGBM** | Keep as the reference | Must be beaten to be replaced |
 | 3 | **CatBoost** | One challenger, on the final features | Built for categories. Has exact contributions. Needs a 97 MB package. |
 | 4 | Ranking objective in LightGBM | Optional, one run | Matches the budget. May weaken wider metrics and changes the score's meaning. |
-| 5 | Logistic regression, shallow trees | Keep as references | Already saved. Honest simple baselines. |
+| 5 | Logistic regression, shallow trees | Keep as references | Already saved. Simple reference baselines. |
 | 6 | XGBoost | Skip unless CatBoost cannot run | Very similar to LightGBM, so it adds little information |
 | 7 | Random forest | Skip | Large and slow, no expected advantage |
 | 8 | Ensemble | Skip in V1 | Doubles serving and explanation work for small gains |
 | 9 | Deep learning | Skip | Medium-sized tables favour trees ([Grinsztajn et al., 2022](https://arxiv.org/abs/2207.08815)). 11,988 positives, 4 GB GPU. |
 | 10 | Graph network | Skip | Needs reliable identities, which this data lacks |
-| — | Language model | No role in ranking | Would be for show |
+| — | Language model | No role in ranking | Would be decorative |
 
 | | Fit per window | Package | Reasons | Scoring | Upkeep |
 |---|---|---|---|---|---|
@@ -424,24 +426,22 @@ Proposed additions:
 
 **Boundaries stay:** the demo uses the points scorer, historical replay uses the verified model, and Razorpay Test Mode proves integration. They never mix.
 
-## 15. Competitive differentiation
+## 15. Product differentiation
 
-The track asks for "measured precision and recall on a held-out test set" ([Razorpay](https://razorpay.com/buildathon)). **Without T6 we do not meet the stated brief**, however good the product is.
+The track asks for "measured precision and recall on a held-out test set" ([Razorpay](https://razorpay.com/buildathon)). **Without T6 the project does not meet the stated brief.**
 
-**Honest position:** other public projects also rank under a daily budget. Budgeted ranking alone is not unique.
+**Position:** other public projects also rank under a daily budget. Budgeted ranking alone is not unique.
 
 | Recommendation | Benefit | Evidence | Difficulty | Risk | When |
 |---|---|---|---|---|---|
-| Keep **Last Review Slot** as the signature | Judges experience the trade-off | Core idea, demo built in T2a and T2b | Done, needs T2c | Low | V1 |
-| "47% of what this budget can find" | Makes a low recall understandable | Section 6 | Very low | Must stay beside 11.9% | V1 |
+| Keep **Last Review Slot** as the signature | Evaluators experience the trade-off | Core idea, demo built in T2a and T2b | Done, needs T2c | Low | V1 |
+| "47% of what this budget can find" | Puts recall in the context of the capacity limit | Section 6 | Very low | Must stay beside 11.9% | V1 |
 | Reasons such as "4th payment in an hour, 6 times the usual amount" | Matches how reviewers think | Families A and B | Medium | Only if the features pass | V1 |
-| Publish what failed | Rare, and credible with risk teams | Experiment log | Low | None | V1 |
+| Publish unsuccessful experiments | Uncommon, and credible with risk teams | Experiment log | Low | None | V1 |
 | Equal-budget comparison with rules | Shows that the ML earns its place | Policy Lab | Done | Low | V1 |
 | Group related payments into one review | More fraud covered for the same work | Fraud labels are linked by the host's rule | High | Masked keys are not people | Later |
-| Money-based ranking | Closer to business loss | Needs calibrated scores | High | Easy to overclaim | Later |
+| Money-based ranking | Closer to business loss | Needs calibrated scores | High | Results are easily overstated | Later |
 | Language-model summary | Convenience | None yet | Medium | Looks decorative | Later |
-
-Razorpay announced Vulcan in 2026, a large in-house payment model. A reviewer noted that its headline claims came without a baseline or test method ([Dataquest, 20 August 2026](https://www.dqindia.com/news/razorpay-vulcan-8x-fraud-detection-baseline-12398348)). We cannot compete on scale. We can compete on showing the evidence.
 
 ## 16. Recommended final architecture
 
@@ -461,14 +461,14 @@ Razorpay announced Vulcan in 2026, a large in-house payment model. A reviewer no
 
 | Item | Estimate | Basis |
 |---|---|---|
-| Where | This laptop. No cloud or GPU needed. | 354,324 rows |
+| Where | The local development computer. No cloud or GPU needed. | 354,324 rows |
 | LightGBM experiments | About 130 fits, 20–40 min in total | Past refit: 12 s |
 | CatBoost | 9 fits, 20–60 min | Unmeasured |
 | Feature building | 1–3 min per version | Current 16 inputs: 14 s |
 | Memory | Under 4 GB, one job at a time | 60 columns need about 85 MB before Python overhead |
 | Disk | Under 2 GB, on D: | C: had 13 GB free |
 
-Only 1.4 GB of memory was free when measured. **Stop Docker and other apps before M3.** Earlier stability work took 78–101 minutes because it repeated many models; this plan does not.
+Only 1.4 GB of memory was free when measured. **Docker and other applications should be stopped before M3.** Earlier stability work took 78–101 minutes because it repeated many models; this plan does not.
 
 ## 18. Exact proposed M2 scope
 
@@ -496,15 +496,15 @@ Updated: `PROGRESS.md`, `V1_RELEASE_PLAN.md`, `ROADMAP.md`, `REMAINING_DELIVERY_
 
 | Risk | Response |
 |---|---|
-| Laptop failure loses T1, T2a, T2b and M1 | Make a private backup now |
+| T1, T2a, T2b and M1 exist in one place only | Make a private backup |
 | No improvement is found | Keep the current model. The time limit below protects the deadline. |
-| Repeated testing finds a lucky winner | Fixed rules, logged attempts, one validation check |
+| Repeated testing selects a result by chance | Fixed rules, logged attempts, one validation check |
 | Screens slip behind model work | Set a stop date for M2 to B1 |
 | Final-period information arrives indirectly | See below |
 
-**Final-period disclosure.** I read no final row, label, score or prediction. Two indirect points remain:
+**Final-period disclosure.** No final row, label, score or prediction was read. Two indirect points remain:
 
-- `DATA_INVENTORY.md` publishes the total number of positives. With the training and validation counts, the final count can be worked out by subtraction. The total is also public elsewhere. I did not calculate it.
+- `DATA_INVENTORY.md` publishes the total number of positives. With the training and validation counts, the final count can be worked out by subtraction. The total is also public elsewhere. The final count was not calculated in this audit.
 - One search result showed a published fraud count and model scores for the last 20% of this dataset. They are not recorded here and did not decide any recommendation. Published test-period results should not be used to choose our model.
 
 **Unresolved**
@@ -523,6 +523,6 @@ Updated: `PROGRESS.md`, `V1_RELEASE_PLAN.md`, `ROADMAP.md`, `REMAINING_DELIVERY_
 | 3 | Allow `C` and `D` as a research-only track in M3 (P-012) | Yes. Adoption stays a later decision. |
 | 4 | Accept the acceptance rules in the experiment plan | Yes, before any run |
 | 5 | Allow CatBoost to be installed in M3 | Yes, in a separate environment |
-| 6 | Set a stop date for model work | Yes. I do not know the deadline. |
+| 6 | Set a stop date for model work | Yes. The deadline was not known at this date. |
 | 7 | P-010 | Wait for M4 |
 | 8 | Fix TB-1 to TB-5 | Before public hosting |

@@ -1,19 +1,23 @@
-# M4A: closing research and choosing how to confirm one model
+# M4A report: research closure and selection of one candidate
+
+> **Research record.** Results are reported as measured at the dates given. Summary: [ML research summary](../../ML_RESEARCH_SUMMARY.md).
+>
+> **Later outcome.** N3 did not meet the predefined acceptance criteria in the subsequent held-out evaluation and was not adopted ([held-out report](../../results/final-test/S5_REPORT.md)).
 
 24 December 2026, revised the same day after independent review. [Safety corrections](#10-safety-corrections-25-december-2026) added on 25 December. **No model was fitted on project data. Validation and the final period stayed closed. Nothing is promoted.**
 
 **Update, 25 December 2026:** M4B was approved and run. N3 passed: [M4B report](M4B_REPORT.md). The text below is the state before that.
 
-## 1. Answer
+## 1. Summary
 
-| Question | Answer |
+| Topic | Position |
 |---|---|
 | **Research** | Closed. CatBoost on project data and masked C/D columns are deferred and not authorised |
 | **Candidate for one check** | **N3,** by the order the owner agreed in P-019 |
 | **If the check fails** | A0, the released model, stays. No other candidate is tried |
-| **P-010** | **Solved.** The historical file is reproduced with its exact hash. The owner accepted the wording, recorded as D-011 |
+| **P-010** | **Resolved.** The historical file is reproduced with its exact hash. The owner accepted the wording, recorded as D-011 |
 | **M4B** | [Protocol](M4B_PROTOCOL.md) and runner ready for review. **Locked** until the owner approves |
-| **Can the product use N3?** | Yes, with the B1 work in section 6. Today's code would refuse it, which is safe |
+| **Product support for N3** | Possible with the B1 work in section 6. The current code refuses N3, which is the safe behaviour |
 
 **Changed by the review:** the first version of this report recommended L5. That used a tie-break written after the results were known. It is withdrawn. See section 3.
 
@@ -21,7 +25,7 @@
 
 - **M3c-2A is accepted.** The first CatBoost protocol was rejected because it broke the same-second rule.
 - **M3c-2B is deferred.** Fitting on one payment per second is not approved, and P-021 stays unauthorised.
-- **CatBoost was never fitted on project data,** so nothing is known about how well it would do here.
+- **CatBoost was never fitted on project data,** so its performance on this dataset is unknown.
 - **M3c-3 is deferred.** Masked C and D columns stay unauthorised.
 - **Kept:** the CatBoost environment, tests and documents. It is not a product dependency.
 - **New algorithms or input families** need separate approval and strong evidence.
@@ -60,7 +64,7 @@ The approval is recorded in `PROPOSALS.md`, from the owner's M3b-2 brief. `DECIS
 
 **N3 is first, so there is no conflict.** It passes all six rules, and with full labels it beats A0 for all five seeds. Neither text gives a tie-break. The M3c-1 protocol only says to report that level setups cannot be separated.
 
-### Why this is a preference, not proof
+### Strength of the evidence
 
 - **N3's late lead is inconclusive:** −10 for N2 (−44 to +22) and −15 for L5 (−50 to +19). Not finding a difference does not prove they are equal.
 - **N3 is clearly weaker with full labels:** 53 fewer frauds than N2 (−87 to −21) and 43 fewer than L5 (−77 to −11).
@@ -68,9 +72,9 @@ The approval is recorded in `PROPOSALS.md`, from the owner's M3b-2 brief. `DECIS
 - **N3 stayed inside the 2-point window limit for every sampled seed.** N2 and L5 each broke it once.
 - **Dropping the raw `card1` value does not remove card history.** N3 still uses card counts and `card2`. 96% of the frauds it finds are on `card1` values with an earlier fraud, or 91% if labels take 28 days.
 
-**The cost of choosing N3:** validation uses full labels, where N3 is weaker. Scaled from the research days, its gain would be about +45 (+1 to +89), so passing the main rule is close to a coin toss. For L5 it would be about +75 (+33 to +118). These are rough, and probably too high for both.
+**The cost of choosing N3:** validation uses full labels, where N3 is weaker. Scaled from the research days, its gain would be about +45 (+1 to +89), so the chance of passing the main rule is about even. For L5 it would be about +75 (+33 to +118). These are rough estimates, and probably too high for both.
 
-### Each candidate
+### Decision for each candidate
 
 | Setup | Decision | Why |
 |---|---|---|
@@ -81,9 +85,9 @@ The approval is recorded in `PROPOSALS.md`, from the owner's M3b-2 brief. `DECIS
 
 ### Withdrawn: the first recommendation, L5
 
-The first version added two steps after the late result: then the full result, then the fewest inputs. That gave L5. Both steps were written after the results were known, and the owner never approved them. The [working is kept](evidence.md#6-the-agreed-order-and-a-withdrawn-tie-break).
+The first version added two steps after the late result: then the full result, then the fewest inputs. That gave L5. Both steps were written after the results were known, and the owner never approved them. The [calculation is retained](evidence.md#6-the-agreed-order-and-a-withdrawn-tie-break).
 
-### Results on other data, kept apart
+### Results on other data
 
 A0's published validation result is 542 frauds in 1,143 reviews (47.4%). It covers different days and cannot be compared with the table above. No challenger has a validation result.
 
@@ -106,11 +110,11 @@ A0's published validation result is 542 frauds in 1,143 reviews (47.4%). It cove
 
 **Versions:** Python 3.14.7, scikit-learn 1.9.1, numpy 2.5.5, scipy 1.18.1, joblib 1.6.0, LightGBM 4.6.0.
 
-### Does `input_fields` change anything?
+### Effect of `input_fields`
 
 The code uses it in one place: to pick and order the 16 inputs before transforming. When it is absent, the default is the same 16 names in the same order.
 
-| Question | Result |
+| Aspect | Result |
 |---|---|
 | **Order and choice of inputs** | Same. Reordered or extra keys make no difference |
 | **Input checks** | Same. Text and infinite amounts are refused by both |
@@ -119,9 +123,9 @@ The code uses it in one place: to pick and order the 16 inputs before transformi
 | **Data type and output** | Same bytes, 12,967 columns, 64-bit numbers |
 | **Model scores** | Same bytes from the released model |
 
-This was tested on 505 made-up payments, in three ways: current file with current code, reproduced bytes with current code, and **reproduced bytes with the original November code**.
+This was tested on 505 generated payments, in three ways: current file with current code, reproduced bytes with current code, and **reproduced bytes with the original November code**.
 
-### What each kind of evidence shows
+### Levels of evidence
 
 | Level | Status |
 |---|---|
@@ -143,9 +147,9 @@ This was tested on 505 made-up payments, in three ways: current file with curren
 
 **Rule for later files:** record both the file hash and a fingerprint of the learned values, here `c48e447943b3d0a8680373a24ca056453db4cb6132f67e237eebb3d5bbb2f3c2`. Save new category codes as JSON and new models as LightGBM text. Never replace an identity silently.
 
-## 5. Does the product support N3?
+## 5. Product support for N3
 
-| Part | Today | For N3 |
+| Part | Current state | For N3 |
 |---|---|---|
 | **Existing 16 inputs** `core/features.py` | Released | **Unchanged.** N3 uses 15 of them, all but raw `card1` |
 | **23 behaviour inputs,** `relative_hour` included | Research code only | **New product module** with the same strict time rule |
@@ -173,7 +177,7 @@ L5 would need the same work.
 - **Today's code refuses these column names** instead of guessing.
 - **The existing arithmetic works** once each column is mapped to its input.
 
-Six tests on made-up payments show this: [test_native_explanations.py](../../../tests/test_native_explanations.py).
+Six tests on generated payments show this: [test_native_explanations.py](../../../tests/test_native_explanations.py).
 
 **How to show them:** the input, its real value and its effect on the score. Show "not seen in training" for unknown values. Never show the internal code number, a cause or a label.
 
@@ -187,9 +191,9 @@ Six tests on made-up payments show this: [test_native_explanations.py](../../../
 | **B1.4** | Reasons and plain wording for 38 inputs | They add up on every selected case. Raw `card1` never appears as a reason. Unknown and missing values are tested |
 | **B1.5** | New replay with N3 | Review list equals M4B's saved list. Old replays unchanged |
 | **B1.6** | New Policy Lab release, API and website labels | A separate owner decision. Mixed evidence is refused |
-| **B1.7** | Switch and way back | A0 stays installed. One setting returns to it. Tested both ways |
+| **B1.7** | Switch and fallback | A0 stays installed. One setting returns to it. Tested both ways |
 
-A0 stays the live model until promotion is approved separately.
+A0 stays the current model until promotion is approved separately.
 
 ## 7. T6A: rehearse the final run without opening it
 
@@ -197,9 +201,9 @@ A0 stays the live model until promotion is approved separately.
 
 | Step | Data | Checks |
 |---|---|---|
-| **1** | Made-up payments | The whole command, including a failed check, an interruption and a second start |
+| **1** | Generated payments | The whole command, including a failed check, an interruption and a second start |
 | **2** | Research window W3, saved A0 and N3 scores | The command gives the recorded totals. No fitting |
-| **3** | Made-up file with fake "final" days | Labels cannot load before the hashes are frozen. Excluded days 141 and 182 are left out |
+| **3** | Generated file with fake "final" days | Labels cannot load before the hashes are frozen. Excluded days 141 and 182 are left out |
 | **4** | Counts already published | 112,780 payments, 40 days, expected review count rule. No final row is read |
 
 **Kept as they are:** 1% daily budget, D-008 limits, tie rule, 2,000 day draws with seed 20261126, one run, published pass or fail.
@@ -213,18 +217,16 @@ A0 stays the live model until promotion is approved separately.
 | Item | Status |
 |---|---|
 | **Fits on project data** | None |
-| **Made-up data** | M4B ran from start to finish at full size: 472,006 invented payments. 10 minutes, at most 1.3 GB, both fits and both scoring runs identical byte for byte |
+| **Generated data** | M4B ran from start to finish at full size: 472,006 invented payments. 10 minutes, at most 1.3 GB, both fits and both scoring runs identical byte for byte |
 | **Tests on 24 December** | 191 focused tests in 23 files pass, none skipped, 13 of them new for M4B. The full suite was not run again, because no application code changed. |
 | **14 released files** | Unchanged |
 | **Linux, PostgreSQL 17, GitHub CI** | Not run |
-| **Backups** | Git history only, on the same laptop. They do not protect against losing it |
-| **Not in any backup** | 833 MB of M3c-1 models and scores, earlier research files, released models and data |
-| **Submission deadline** | No approved project document states one. Please confirm it from the official page |
-| **Website work** | Stays parked. All 22 findings are kept |
+| **Artefacts outside Git** | 833 MB of M3c-1 models and scores, earlier research files, released models and data |
+| **Website work** | Deferred. All 22 findings are retained |
 
-**Corrected in the protocol:** the first version checked the hash of the whole raw file. That would have read the final period. The new one never does.
+**Protocol correction:** the first version checked the hash of the whole raw file, which would have read the final period. The revised version never does.
 
-## 9. Decisions for the owner
+## 9. Decisions requested from the project owner
 
 1. **M4B:** approve [the protocol](M4B_PROTOCOL.md) for N3: 2 fits, 2 N3 scoring runs, 1 A0 scoring run and one opening of validation labels?
 2. **Data:** allow two reads of the original file, both stopping at the end of day 140? The second one reads the labels of days 102 to 140.
@@ -249,10 +251,10 @@ An independent review asked for six corrections before M4B may run. The candidat
 
 **The seven simpler models and A0 pass the new day, payment and budget checks** on their published daily counts.
 
-**Tests:** 33 M4B tests, 20 of them new, and 105 other experiment tests pass. All use made-up payments, except checks of already published totals.
+**Tests:** 33 M4B tests, 20 of them new, and 105 other experiment tests pass. All use generated payments, except checks of already published totals.
 
 **Limits of this work:**
 
 - **The full-size rehearsal was not repeated.** The fitting, scoring and rule calculations did not change. The first full-size run under the new supervisor would therefore be the real one. It took about 10 minutes before. Extraction and label opening now read the training part twice.
 - **The memory limit counts reserved memory,** which is more than the memory in use. The packages alone reserve about 0.8 GB. A full-size fit was not measured this way.
-- **Someone with full control of this laptop** could still change code and files together before the freeze. After it, the committed record shows any change.
+- **A person with full control of the machine** could still change code and files together before the freeze. After it, the committed record shows any change.

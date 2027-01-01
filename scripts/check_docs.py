@@ -28,7 +28,7 @@ def _numbered(prefix: str, last: int, width: int = 0) -> list[str]:
 # Raise a number when an ID is added. Never lower one.
 REQUIRED = [
     *_numbered("F", 14), *_numbered("FA-", 50, 2), *_numbered("B1.", 7), *_numbered("B", 12),
-    *_numbered("P", 10), *_numbered("TB-", 13), *_numbered("D-", 31, 3), *_numbered("P-", 38, 3),
+    *_numbered("P", 10), *_numbered("TB-", 13), *_numbered("D-", 33, 3), *_numbered("P-", 38, 3),
     *_numbered("LC-", 13), *(f"S{number}" for number in range(14)),
     *"T0 T1 T2a T2b T2c T3a T3b T4 T5 T6A T6B T7".split(),
 ]
@@ -36,7 +36,6 @@ REQUIRED = [
 FAMILY = re.compile(r"(?:FA-|B1\.|TB-|LC-|D-|P-|[FBPS])\d+|T\d[A-Za-z]?")
 # Approved contracts and finished evidence. A change needs a new version, not a new hash here.
 FROZEN = {
-    "docs/blueprint.md": "e5a09f0bb58feaa93be523e84c58a23b51d252dbffa373872caf723112f7e53b",
     "docs/FEATURE_CONTRACT.md": "d91cee1e80c1a7a091ae5e87b6df3963b6648205300920021fbee22f21c4fbee",
     "docs/FEATURE_CONTRACT_V2.md": "1b293cabc9be39f1a8057af822d255b2f753fa8dd782ed030c7472fe21781f4c",
     "docs/EVALUATION_CONTRACT.md": "5f34c5a0a3ea523bd72b5f967ac92e7b3d29d9c420c1a9f9472fbeda82a99c3b",

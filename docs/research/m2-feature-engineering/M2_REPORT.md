@@ -1,15 +1,17 @@
 # M2 report: new features and the experiment runner
 
-**23 December 2026.** Branch `v1/m2-feature-engineering`, local only.
+> **Research record.** Results are reported as measured at the dates given. Summary: [ML research summary](../../ML_RESEARCH_SUMMARY.md).
 
-- **Trained for M2:** nothing. The runner refuses real training until you approve it.
+**23 December 2026.** Branch `v1/m2-feature-engineering`, not pushed at that date.
+
+- **Trained for M2:** nothing. The runner refuses real training until the project owner approves it.
 - **Final period:** no row, label or score was read. Validation was not opened either.
 - **Released model, preprocessor and Policy Lab:** unchanged.
 
 | Read next | For |
 |---|---|
 | [FEATURE_REFERENCE.md](FEATURE_REFERENCE.md) | Each of the 23 inputs |
-| [EXPERIMENT_MATRIX.md](EXPERIMENT_MATRIX.md) | Every M3 experiment, promotion rules and three questions for you |
+| [EXPERIMENT_MATRIX.md](EXPERIMENT_MATRIX.md) | Every M3 experiment and the promotion rules |
 | [measure_output.txt](measure_output.txt) | Measured speed, memory and data quality |
 
 ## 1. What was built
@@ -22,7 +24,7 @@
 | `encoding.py` | Three encodings |
 | `plan.py` | The M3 matrix, its rules and the approval list |
 | `scoring.py` | Fixed-workload results, paired comparison, promotion rules |
-| `trainers.py` | A stand-in for tests, and LightGBM, which is locked |
+| `trainers.py` | A substitute trainer for tests, and LightGBM, which is locked |
 | `runner.py` | Runs the plan, saves, resumes and stops safely |
 | `rehearsal.py` | Invented payments for practice runs |
 
@@ -86,9 +88,9 @@ This is as close as possible without training:
 - On all 354,324 training rows, the new path gives output **identical** to the released preprocessor: 12,967 columns and 5,925,724 stored values.
 - The LightGBM settings are equal, value by value.
 
-**Not proved yet:** that a retrained baseline finds 331, 400 and 271. That is M3's first step, and a mismatch stops everything.
+**Not yet verified:** that a retrained baseline finds 331, 400 and 271. That is M3's first step, and a mismatch stops the plan.
 
-## 7. Speed and memory, measured on this laptop
+## 7. Speed and memory, measured on the development computer
 
 | Work | Time | Peak memory |
 |---|---:|---:|
@@ -128,24 +130,14 @@ Some older regression tests fit tiny models on invented rows, as they always hav
 
 ## 10. Limits
 
-- Whether any new input helps is **unknown**. That is the point of M3.
+- Whether any new input improves ranking is **not yet known**. M3 measures it.
 - Keys are proxies and can mix different people.
 - Early days have less history, so some inputs are missing more often there.
 - M1 saw published totals for the last part of this dataset in a search result. They were not recorded and influenced nothing here.
-- The backup is on the same laptop.
 
 ## 11. Backup
 
-Verified Git bundles are in `ReviewBound-Backups`, beside the repository: one from before M2 and one from after. Each covers all branches and history. Test restores matched every branch and every file.
-
-**Not covered, because they are private or large.** Copy these yourself to another disk:
-
-- `.env`
-- `artifacts/`, which holds the released model
-- `data/raw/` and `data/processed/`
-- The PostgreSQL volumes
-
-**Neither copy survives losing this laptop.**
+Verified Git bundles were made from before M2 and from after it. Each covers all branches and history, and test restores matched every branch and every file. Private and large files, such as the released model and the datasets, are not in the bundles.
 
 ## 12. M3 commands, after approval
 

@@ -1,6 +1,8 @@
 # Experiment plan
 
-Part of [the M1 audit](M1_MODEL_AUDIT.md). **Nothing here has been run.** Rules are written first so that results cannot change them. **M2 replaced the experiment table below** with [a new matrix](../m2-feature-engineering/EXPERIMENT_MATRIX.md), which lists each change.
+> **Research record.** Results are reported as measured at the dates given. Summary: [ML research summary](../../ML_RESEARCH_SUMMARY.md).
+
+Part of [the M1 audit](M1_MODEL_AUDIT.md). **No experiment had been run when this plan was written.** The rules were fixed first so that results could not change them. **M2 replaced the experiment table below** with [a new matrix](../m2-feature-engineering/EXPERIMENT_MATRIX.md), which lists each change.
 
 ## Data windows
 
@@ -15,7 +17,7 @@ Part of [the M1 audit](M1_MODEL_AUDIT.md). **Nothing here has been run.** Rules 
 
 Windows grow over time, which matches how the final model is trained. Every fill, category and frequency is learned again inside each window.
 
-**One weakness:** these windows were used in earlier work, so they are development data. They are not independent proof.
+**Limitation:** these windows were used in earlier work, so they are development data. They are not independent proof.
 
 ## Experiments
 
@@ -41,7 +43,7 @@ Run in order. Each step starts from the best kept setup, called "the leader".
 
 **Main measure:** fraud payments found at `floor(1%)` per day over all 60 test days. Reviews are the same for every model, so this equals precision and recall in different units.
 
-**Family rule (X1–X5):** keep when the total is higher **and** at least two of three windows are not worse. This is easy to pass on purpose. It only decides what goes forward.
+**Family rule (X1–X5):** keep when the total is higher **and** at least two of three windows are not worse. The threshold is deliberately low: it only decides what goes forward.
 
 **Final rule,** for replacing the current model. All must hold:
 
@@ -52,7 +54,7 @@ Run in order. Each step starts from the best kept setup, called "the leader".
 5. The gain is still positive when the last 28 days of training are removed.
 6. Average precision is not lower by more than .01.
 
-**Why 3 points?** Smaller gains do not justify new features, a rebuilt replay and a new Policy Lab release. Similar comparisons had a half-width near 4 points on this many days, so rule 2 may need more than 3. Closely related models usually vary less.
+**Basis for the 3-point threshold.** Smaller gains do not justify new features, a rebuilt replay and a new Policy Lab release. Similar comparisons had a half-width near 4 points on this many days, so rule 2 may need more than 3. Closely related models usually vary less.
 
 **M4 checkpoint, once:**
 
@@ -64,7 +66,7 @@ Run in order. Each step starts from the best kept setup, called "the leader".
 
 **Keep the current LightGBM when** X0 fails, no candidate passes the final rule, the finalist fails the checkpoint, reasons no longer add up, or the stop date arrives.
 
-## Protection against lucky results
+## Protection against selection effects
 
 - About 28 setups are tried. The best of many looks better than it is.
 - Every setup is logged, including failures, with a reason.
@@ -77,11 +79,11 @@ Run in order. Each step starts from the best kept setup, called "the leader".
 | Measure | Why |
 |---|---|
 | Average precision: the area under the precision-recall steps over all scores | Quality beyond the queue |
-| Results at 0.5%, 2% and 5% | Does the gain hold at other budgets? |
+| Results at 0.5%, 2% and 5% | Whether the gain holds at other budgets |
 | False positives, missed payments, false positives per 1,000 | Reviewer workload |
 | Daily precision, days better and worse | Stability |
-| By product, amount, history and identity presence | Who gains and who loses. Product W and identity-missing rows matter most. |
-| Different K keys among found payments | Is it many frauds, or one card many times? |
+| By product, amount, history and identity presence | Which groups gain and which lose. Product W and identity-missing rows matter most. |
+| Different K keys among found payments | Separates many frauds from one card counted many times |
 | Gap of 0, 14 and 28 days before the test window | Effect of late labels |
 
 ## Leakage controls

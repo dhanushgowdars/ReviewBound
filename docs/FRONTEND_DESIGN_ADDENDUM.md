@@ -1,8 +1,10 @@
 # Frontend design addendum: Concept D
 
-**Status: accepted by the owner, 29 December 2026** ([D-029](DECISIONS.md#d-029-concept-d-and-the-frontend-acceptance-contract)). It extends the [frontend specification of 4 December 2026](ReviewBound-Frontend-Implementation-Spec.md) and changes no API contract. The task is [WP-7](phases/wp07-desk-frontend.md). What each screen must cover is in the [coverage register](FRONTEND_COVERAGE.md).
+> **Historical implementation record.** It documents the work as it was planned and carried out at the dates given. For the released system see the [documentation index](README.md).
 
-The accepted screens were isolated prototypes with a stand-in server. **Nothing of that server goes into the product.** The product uses the real API only.
+**Status: accepted by the project owner, 29 December 2026** ([D-029](DECISIONS.md#d-029-concept-d-and-the-frontend-acceptance-contract)). It extends the frontend specification of 4 December 2026 and changes no API contract. The task is [WP-7](phases/wp07-desk-frontend.md). What each screen must cover is in the [coverage register](FRONTEND_COVERAGE.md).
+
+The pictures below show the accepted design prototypes, which ran on an isolated stand-in server. No part of that server is in the product, which uses the real API only.
 
 | Entry | Workspace | Debrief | Policy Lab | Research |
 |---|---|---|---|---|
@@ -55,7 +57,7 @@ One idea carries every screen: many payments come in, few can be reviewed, and e
 9. **Held-out and development figures never share a table.**
 10. Transactions, research figures, outcomes, receipts and success messages come from API answers. None is typed into a screen.
 
-## 5. Refinements the owner added on acceptance
+## 5. Refinements added on acceptance
 
 | # | Refinement | Part |
 |---:|---|---|
@@ -68,7 +70,7 @@ One idea carries every screen: many payments come in, few can be reviewed, and e
 | 7 | Every quantitative visual uses data the API really gives. Where only totals or examples exist, no single payment's position is invented | Every part. See section 6 |
 | 8 | A short visual methodology on Research: dataset, time order, point-in-time features, model experiments, review policy, evaluation. Approved publishable facts only. No new backend service | 5.5 |
 
-## 6. Where the prototype showed more than the API gives
+## 6. Differences between the prototype and the API data
 
 | Visual | What the API gives | Rule for the product |
 |---|---|---|
@@ -104,13 +106,13 @@ With reduced motion, every state changes at once and nothing is lost.
 
 1440 x 900, 390 x 844, 320 px wide, and 200% zoom. Also looked at: 1280 x 720. Wide tables scroll inside their own frame on a phone.
 
-## 10. The nine answers, accepted
+## 10. Accepted design decisions
 
-| # | Question | Answer |
+| # | Design question | Decision |
 |---:|---|---|
 | 1 | Menu at the top or left? | **Left**, narrow. On top on a phone |
 | 2 | Does "Evidence" mean research, with Test Mode renamed? | **Yes.** The menu says "Research", and the address stays `/evidence`. The other page is "Test Mode" |
-| 3 | Where does Test Mode go? | **Outside the main menu**, as a small link, only when its route answers. Its own redesign is step 7, first to be cut |
+| 3 | Where does Test Mode go? | **Outside the main menu**, as a small link, only when its route answers. Its own redesign is step 7, which has the lowest priority |
 | 4 | Does one chart and one calculator replace all four tabs? | **Yes, in public.** In the private set-up the old release and cost scenario stay reachable in a closed "Full release" block |
 | 5 | Words for P10? | **"False positives per 1,000"**. In the demo: "unnecessary reviews" |
 | 6 | Run Summary: own page or part of the Debrief? | **Part of the Debrief** |
@@ -132,9 +134,9 @@ The prototypes did not draw it. Each part builds its share on the real API.
 | 6 | "Recorded in the dataset as fraud" or "not fraud" | 5.2 |
 | 7 | The summary of an unfinished run, and missed cases in pages of 20. A full run has 4,009 | 5.3 |
 
-## 12. Must stay as it is
+## 12. Unchanged behaviour
 
-Every backend contract. The reveal lock on the server. One key for each write. "Not sure it was saved" before any repeat. Session isolation. Page limits. No merchant screen: the merchant desk stays frozen.
+The design changes none of the following: every backend contract, the reveal lock on the server, one key for each write, the "Not sure it was saved" check before any repeat, session isolation and page limits. There is no merchant screen: the merchant desk stays frozen.
 
 ## 13. Packages
 

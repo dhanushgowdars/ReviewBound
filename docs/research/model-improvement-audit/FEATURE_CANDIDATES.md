@@ -1,5 +1,7 @@
 # Feature candidates
 
+> **Research record.** Results are reported as measured at the dates given. Summary: [ML research summary](../../ML_RESEARCH_SUMMARY.md).
+
 Part of [the M1 audit](M1_MODEL_AUDIT.md). **Original proposals.** The 23 inputs were later built as experiments: see [the feature reference](../m2-feature-engineering/FEATURE_REFERENCE.md).
 
 ## Rules for every feature
@@ -61,7 +63,7 @@ For 16–18, "never seen" is missing when K has no earlier payment, so a new car
 | **Easy to explain** | Very | Very | Very | Good | Fair | **Poor** | Poor |
 | **Backend effect** | 7-day queue | Running mean and spread | Set of seen values | 7-day sets | None | New stored fields | Very large |
 | **Contract** | Amend | Amend | Amend | Amend | Amend: time is barred as a predictor today | Amend and accept an assumption | Major |
-| **Evidence** | [Whitrow 2009](https://eprints.bbk.ac.uk/7462), [Handbook](https://fraud-detection-handbook.github.io/fraud-detection-handbook/Chapter_3_GettingStarted/BaselineFeatureTransformation.html), Razorpay | [Bahnsen 2016](https://doi.org/10.1016/j.eswa.2015.12.030), our amount rule | Stripe reason examples | Stripe, Adyen linking | Bahnsen 2016 | Our rough test, competition | [arXiv 2604.14231](https://arxiv.org/abs/2604.14231): no gain from links |
+| **Evidence** | [Whitrow 2009](https://eprints.bbk.ac.uk/7462), [Handbook](https://fraud-detection-handbook.github.io/fraud-detection-handbook/Chapter_3_GettingStarted/BaselineFeatureTransformation.html), Razorpay | [Bahnsen 2016](https://doi.org/10.1016/j.eswa.2015.12.030), our amount rule | Stripe reason examples | Stripe, Adyen linking | Bahnsen 2016 | Exploratory test, competition | [arXiv 2604.14231](https://arxiv.org/abs/2604.14231): no gain from links |
 | **Against** | [Amazon benchmark](https://arxiv.org/abs/2208.14417): no gain on this data | Current means add little | Untested | Untested | Untested | Masked, drifting | Cost |
 | **Priority** | 1 | 1 | 2 | 2 | 3 | Decision | Not V1 |
 | **Experiment** | X2 | X3 | X4 | X4 | X5 | R1–R3 | Aggregates in X4 |
@@ -75,13 +77,13 @@ Public descriptions are short and the exact meaning is masked. Missing rates are
 | `D1`–`D3` | Days since earlier events | `D2` 56% → 47%, `D3` 55% → 43% | `D3` matches the previous payment 93.5% of the time | Research track R1 |
 | `D4`–`D15` | Other time gaps | `D4` 46% → 21%, `D11` 71% → 38%, `D12`–`D14` about 90% | Strong drift | Exclude |
 | `C1`–`C14` | Counts linked to the card | Never | Follow earlier activity more than later. `C7` was constant in the test window. `C3` carries no history signal. | Research track R2 |
-| `M1`–`M9` | Match checks | `M1`–`M3` 67% → 38% | No gain in the rough test | Exclude |
+| `M1`–`M9` | Match checks | `M1`–`M3` 67% → 38% | No gain in the exploratory test | Exclude |
 | `dist1`, `dist2` | Distances | 69% → 59%, 92% → 94% | Mostly missing | Exclude |
 | `V1`–`V339` | Provider-built features | 6% to 94% by group | 339 opaque values, heavy drift | Exclude |
 | `id_*`, device | Identity file | About 76% of payments have none | No observation time | **Keep evaluation-only** |
 | `card1` + `addr1` + (`day − D1`) | Competition's card identity | Needs `D1` | Groups 74% of usable rows with at least one other | Only if `D1` is approved. Earlier rows only. |
 
-**Why `C` needs a decision, not just a test.** A good score cannot show that a value was known at payment time. A column updated later would score *better*, not worse. Only the provider's documentation could settle it, and none was found.
+**Why `C` needs a decision as well as a test.** A good score cannot show that a value was known at payment time. A column updated later would score *better*, not worse. Only the provider's documentation could settle it, and none was found.
 
 **If adopted, disclose:** "Some inputs are counts supplied by the data provider. Their exact definition is not public. We assume they were known when the payment was made."
 

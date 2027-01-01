@@ -1,26 +1,30 @@
-# Checking and repeating the work
+# Reproducibility
 
-27 December 2026, updated 30 December 2026. Three levels, from easiest to hardest.
+27 December 2026, revised 1 January 2027. This guide covers installation, the practice demo, verification of the evidence, and rebuilding the historical replay. What can be reproduced depends on the available material:
 
-| You have | You can |
+| Available material | Reproducible work |
 |---|---|
-| **This repository only** | Run the public tests, redraw the charts, read all evidence |
-| **The dataset too** | Rebuild the inputs. Training again needs the owner's approval |
-| **The private files too** | Check every saved model and score against its hash |
+| **This repository** | Run the demo and the public tests, redraw the charts, read all aggregate evidence |
+| **The dataset as well** | Rebuild the inputs, A0 and a historical replay |
+| **The project's private research files as well** | Verify every saved model and score against its hash |
+
+The research files hold models, scores and labels derived from the competition dataset. Its terms do not permit redistribution, so they are not published.
 
 ## 1. Setup
 
-Python 3.14.7 and the exact versions in [`requirements.txt`](../requirements.txt): LightGBM 4.6.0, scikit-learn 1.9.1, numpy 2.5.5, scipy 1.18.1. Setup steps are in the [README](../README.md#run-it).
+Python 3.14.7 and the exact versions in [`requirements.txt`](../requirements.txt): LightGBM 4.6.0, scikit-learn 1.9.1, numpy 2.5.5, scipy 1.18.1. Setup steps are in the [README](../README.md#installation-and-reproducibility).
 
-## 2. With the repository only
+## 2. Using this repository
 
-**Run the app.** One command, from a clean copy with no private files and no keys, after installing Python packages (`pip install -r requirements.txt`) with Node.js 24 and Docker present:
+### Practice demo
+
+One command starts the demo from a clean copy, without private files or keys. Install the Python packages first (`pip install -r requirements.txt`). Node.js 24 and Docker are required.
 
 ```powershell
 .venv\Scripts\python.exe scripts/local_app.py demo
 ```
 
-It starts PostgreSQL in Docker, creates and fills the `reviewbound_demo` database with 200 invented payments, installs the website's locked packages if they are missing, starts the API and website, checks the demo through the website, and prints the address to open. Press Start reviewing there.
+It starts PostgreSQL in Docker, creates and fills the `reviewbound_demo` database with 200 synthetic payments, installs the website's locked packages if they are missing, starts the API and website, checks the demo through the website, and prints the address to open. Select **Start reviewing** there.
 
 - **Safe to repeat.** A second run finds the database, data and packages already there and changes nothing.
 - **Touches only `reviewbound_demo`.** Both of the API's databases point at it, so no other database is created or changed, and historical routes answer 404 by design.
@@ -29,7 +33,7 @@ It starts PostgreSQL in Docker, creates and fills the `reviewbound_demo` databas
 - **A second copy on one computer** shares the first copy's Docker database but writes its own password. The command says so at once. Copy the first copy's `.env.local`, or use `REVIEWBOUND_LOCAL_POSTGRES_URL`. Never commit that file.
 - **To start over,** `scripts/local_app.py setup-demo --replace` rebuilds the demo database and removes every saved demo record.
 
-**Check the work.**
+### Verification commands
 
 ```powershell
 .venv\Scripts\python.exe scripts/run_tests.py --public
@@ -43,11 +47,11 @@ It starts PostgreSQL in Docker, creates and fills the `reviewbound_demo` databas
 .venv\Scripts\python.exe -m experiments rehearse
 ```
 
-The first needs PostgreSQL. The last one follows the experiment plan with invented payments.
+The first command needs PostgreSQL. The second redraws the charts. The third follows the experiment plan with synthetic payments.
 
 ### Browser tests on the demo
 
-The tests start about ten demos, more than one visitor may start in a minute. So raise the limits in the terminal **before** starting the demo:
+The tests start about ten demo sessions, which exceeds the limit for one address. Raise the limits in the terminal **before** starting the demo:
 
 ```powershell
 $env:REVIEWBOUND_DEMO_MAX_STARTS_PER_ADDRESS_PER_MINUTE = "60"; $env:REVIEWBOUND_DEMO_MAX_STARTS_PER_ADDRESS_PER_HOUR = "200"
@@ -57,9 +61,9 @@ They use Microsoft Edge. Without Edge, run `npx playwright install chromium` in 
 
 ## Replay history with the trained model
 
-**Optional, and never needed for the demo.** It shows the real historical journey: A0's saved scores on days 102 and 103, 6,267 payments. They are **development days**. Nothing seen in it is a held-out result.
+This part is optional and is not needed for the demo. The historical replay presents A0's saved scores on days 102 and 103, with 6,267 payments. These are **development days**, so a replay is not a held-out result.
 
-**On the owner's computer,** the replays are already prepared, in the private container `reviewbound-p3-postgres`, which must be running:
+**With prepared replay data,** the source container `reviewbound-p3-postgres` must be running:
 
 ```powershell
 .venv\Scripts\python.exe scripts/local_app.py setup
@@ -69,22 +73,22 @@ They use Microsoft Edge. Without Edge, run `npx playwright install chromium` in 
 
 The command prints each replay ID. Open it on the first page, under **Open a prepared historical run**.
 
-**With only the dataset,** the inputs and the model must be rebuilt first:
+**With the dataset only,** the inputs and the model must be rebuilt first:
 
 1. Accept the competition's rules in your own Kaggle account, and put `train_transaction.csv` and `train_identity.csv` in `data/raw/` ([data access](DATA_ACCESS.md)). Do not share them or anything made from single rows.
 2. Check them: `python scripts/inspect_dataset.py --transactions data/raw/train_transaction.csv --identity data/raw/train_identity.csv --output data/processed/inventory.json`. The hashes must equal the [data inventory](DATA_INVENTORY.md).
-3. Train the phase 1 and phase 2 models, each at its own commit ([section 4](#4-training-again)). This makes the `artifacts/` folder.
+3. Train the phase 1 and phase 2 models, each at its own commit ([section 4](#4-training-record)). This makes the `artifacts/` folder.
 4. Run `scripts/local_app.py setup`. It makes an empty, ready database called `reviewbound_app`. Then prepare a replay in it:
 
 ```powershell
 .venv\Scripts\python.exe -m pipeline.prepare_replay --database-url YOUR_DATABASE_URL --replay-key my-replay --kind smoke --start-day 102 --end-day 103 --expected-events 6267 --transactions data/raw/train_transaction.csv --identity data/raw/train_identity.csv --artifacts artifacts/p2_t2_lightgbm_full
 ```
 
-**Expect strict checks.** The loader accepts A0 only if every file has its recorded hash. On another computer the same training may give other bytes, and then the loader refuses. That is on purpose. **This path was never tried from a public copy on another computer.**
+**Strict model verification.** The loader accepts A0 only if every file has its recorded hash. Training on another computer may produce different bytes, and the loader then refuses the model by design. This path has not been verified from a public copy on another computer.
 
-## 3. With the private files
+## 3. Using the private research files
 
-These train nothing and do not open the final period.
+These commands train nothing and do not open the held-out period.
 
 | Command | Checks |
 |---|---|
@@ -100,9 +104,9 @@ These train nothing and do not open the final period.
 
 `analyse.py` in the M3a, M3b and M3b-2 folders does the same for those phases.
 
-## 4. Training again
+## 4. Training record
 
-**Not authorised in this project:** model research is closed. Kept for the record, and for someone who rebuilds A0 from their own copy of the dataset:
+Model research is complete, and no further training is planned in this project. The commands are kept as a record, and for rebuilding A0 from your own copy of the dataset:
 
 | Phase | Commit | Command |
 |---|---|---|
@@ -115,13 +119,12 @@ These train nothing and do not open the final period.
 | M3b | `e926e4a` | `python -m experiments run-m3b --name m3b --confirm-plan 1635a9e6…` |
 | M3b-2 | `d386db6` | `python -m experiments run-m3b2 --name m3b2 --confirm-plan 2efc5969…` |
 | M3c-1 | `7f3f025` | `python -m experiments run-m3c1 --name m3c1 --confirm-plan a0d25282…` |
-| M4B | `4945350` | **Closed.** One run only. Every real stage refuses |
+| M4B | `4945350` | **Closed.** One run only. Every stage on project data refuses |
 
-**In the public repository** only the commits of phases 1 and 2 exist. The M3 and M4 commits are in the private working repository. Their code is in `experiments/`, in its final state, and their plans and results are in `docs/research/`.
+The public repository contains the commits of phases 1 and 2. The M3 and M4 commits belong to the private development repository. Their code is included in `experiments/` in its final state, and their plans and results are in `docs/research/`.
 
 Full plan hashes are in each phase's protocol.
 
-- **M4B** refuses even if its private files are missing. Someone who checks out the old commit **and** removes all its output could still start it, so keep the private copy and do not do that.
-- **The M3 commands are not locked.** With the right hash and a new run name they would train again. They only reach training days. Locking them would change code that is part of the saved evidence, so this is left to a rule: no training without approval.
-- **Results may differ** on another computer or with other package versions. Only this laptop was tested.
-
+- **M4B** refuses to run again, including when its private files are missing. The protection applies to the current code, not to an older commit whose output has been removed.
+- **The M3 commands** are not locked. With the recorded plan hash and a new run name they would train again, on training days only. The code is unchanged because it is part of the saved evidence.
+- **Results may differ** on another computer or with other package versions. Byte-identical training was verified on one computer.

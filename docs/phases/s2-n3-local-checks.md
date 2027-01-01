@@ -1,11 +1,14 @@
-# Stage 1 (S2): laptop checks
+# Stage 1 (S2): local verification of N3 feature and score parity
 
-**Status:** ready. Part of [stage 1](s2-runtime-integration.md). **Section 2 can run as soon as S0 is merged.** Section 3 waits for the parity script, and section 5 for the loader.
-**Runs on:** the owner's computer, by the owner alone or with local Claude Code. **The checks never run in the cloud.**
-**Script:** Duet writes `scripts/n3_parity.py`, as part 1 of stage 1.
+> **Historical implementation record.** It documents the work as it was planned and carried out at the dates given. For the released system see the [documentation index](../README.md).
+
+
+**Status when written:** ready. Results are recorded in the [requirements register](../REQUIREMENTS.md). Part of [stage 1](s2-runtime-integration.md). **Section 2 can run as soon as S0 is merged.** Section 3 waits for the parity script, and section 5 for the loader.
+**Runs on:** the project owner's computer, by the owner, with or without the local AI agent (Claude Code). **The checks never run in the cloud.**
+**Script:** `scripts/n3_parity.py`, written by the cloud AI agent as part 1 of stage 1.
 **Authority:** D-012, D-014, D-022. **Branch for results:** `local/s2-n3-checks`.
 
-**Goal:** show that the real N3 files and the product's real feature values match the M4B research. Until then, nobody may say they do.
+**Goal:** show that the real N3 files and the product's real feature values match the M4B research. No parity claim is made before these checks pass.
 
 **Rules**
 
@@ -13,7 +16,7 @@
 - No training, no M4B rerun, no N3 activation. **No payment after day 140 is read.** D-023 does not change that.
 - On any `REFUSED` or `FAIL`: stop, copy the line, change nothing.
 
-## 1. Before starting
+## 1. Prerequisites
 
 - [ ] Clean checkout of `dev-main`, equal to `dev/main`
 - [ ] Commands run from the repository folder, with the project's own Python: write `.venv\Scripts\python.exe` where a command below says `python`
@@ -21,7 +24,7 @@
 - [ ] `data/processed/m4b/fit-1/` has only `model.txt`, `encoder.json`, `meta.json`
 - [ ] `data/processed/m4b/payments/` has `payments.csv`, `manifest.json`
 - [ ] `artifacts/n3_package` does **not** exist
-- [ ] About 2 GB of free memory. The laptop is on power and will not sleep
+- [ ] About 2 GB of free memory. Mains power connected and sleep disabled
 
 ## 2. B1.2: LC-2 and LC-3
 
@@ -39,7 +42,7 @@ These commands exist. Expected hashes are in the [B1.2 report, section 8.3](../r
 
 ## 3. B1.1: LC-1
 
-**The method in the B1.1 report needs a correction.** It says to compare with "M4B's saved research rows". M4B saved payments, scores and reasons. **It saved no feature rows.** So compare in two ways that together prove the same thing:
+**Correction to the method in the B1.1 report.** That report specifies a comparison with "M4B's saved research rows". M4B saved payments, scores and reasons, **but no feature rows**. Two comparisons together establish the same result:
 
 | Check | Compare | Pass |
 |---|---|---|
@@ -48,14 +51,14 @@ These commands exist. Expected hashes are in the [B1.2 report, section 8.3](../r
 
 Check B ties the product's own values to saved M4B evidence. Check A shows where a difference is, if there is one.
 
-**A small script is needed first:** `scripts/n3_parity.py`. It does not exist yet.
+**Prerequisite script:** `scripts/n3_parity.py`, not yet written at the time of this plan.
 
 - It reads payments only, through the same readers as `check-scores`. No label is read as data.
 - It feeds the product one second at a time, through `N3FeatureReplay`, from the first training payment. It fills fixed arrays, so memory stays bounded.
 - It reuses the hashes in `scripts/n3_package.py`. It repeats none.
 - It prints counts, `PASS` or `FAIL`, and the name of the first differing column. **It never prints a payment ID or a row.**
 - It gets a test on invented payments, including a value changed on purpose that must fail.
-- It is written as the first part of S2, on branch `duet/s2-parity-script`. It is reviewed and merged like any code, then run on the laptop from the merged commit.
+- It is written as the first part of S2, on branch `duet/s2-parity-script`. It is reviewed and merged like any code, then run locally from the merged commit.
 
 After the script is merged, and after step 1 of section 2 made the package:
 
@@ -78,7 +81,7 @@ python scripts/run_tests.py
 - [ ] No failure and **no skip**. It runs the 21 private-file tests and 4 Windows-only tests that CI skips
 - [ ] It ran after step 1 above, so the real-package test had its files
 
-If a test fails only because of this laptop, record it. Do not change the test.
+A failure caused only by the local machine is recorded. The test is not changed.
 
 ## 5. B1.3: LC-5
 
@@ -97,9 +100,7 @@ The full values are in the [D-019 table](../DECISIONS.md#d-019-p-027-the-final-t
 
 ## 6. Record the results
 
-If the owner runs the checks alone, paste only the printed PASS or FAIL lines, counts and hashes to Duet, which prepares this pull request.
-
-Commit only this, in a documentation pull request:
+Only the printed PASS or FAIL lines, counts and hashes leave the local machine. They are committed in a documentation pull request, prepared by the cloud AI agent when the owner runs the checks alone:
 
 | Record | Never record |
 |---|---|
@@ -110,6 +111,6 @@ Commit only this, in a documentation pull request:
 
 Then set LC-1 to LC-5 in [REQUIREMENTS.md](../REQUIREMENTS.md#11-laptop-checks-still-open), and B1.1, B1.2 and B1.3 to **Verified** as their checks pass. Before that pull request, check that `git status` shows no private file.
 
-## 7. After these checks
+## 7. Completion
 
-When LC-1 to LC-5 pass, B1.1 to B1.3 are **Verified** and stage 1 is finished. Stage 2, the rehearsal, may then start with the owner's go-ahead. **These checks do not open the final test.**
+When LC-1 to LC-5 pass, B1.1 to B1.3 are **Verified** and stage 1 is finished. Stage 2, the rehearsal, may then start with the owner's approval. **These checks do not open the final test.**

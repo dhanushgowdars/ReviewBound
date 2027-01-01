@@ -1,12 +1,16 @@
-# N3: what is approved, and the draft amendments
+# N3: approved scope and draft amendments
+
+> **Historical implementation record.** It documents the approvals and drafts as they stood at the dates given. P-027 was approved later, before the held-out evaluation ([decision record](../../DECISIONS.md)).
+>
+> **Later outcome.** N3 did not meet the predefined acceptance criteria in the subsequent held-out evaluation and was not adopted ([held-out report](../../results/final-test/S5_REPORT.md)).
 
 25 December 2026. **The owner approved N3 for integration preparation and named it for the final evaluation (D-012). N3 is not active. A0 stays installed.**
 
-**P-026 is approved (D-014) and in force as [feature contract version 2](../../FEATURE_CONTRACT_V2.md). P-027 and P-028 are still drafts.** Each needs its own yes.
+**P-026 is approved (D-014) and in force as [feature contract version 2](../../FEATURE_CONTRACT_V2.md). P-027 and P-028 are still drafts.** Each needs separate approval.
 
 ## 1. What D-012 and D-014 allow
 
-| Action | Allowed now? |
+| Action | Permission at the date of this record |
 |---|---|
 | Prepare the texts below | **Yes** |
 | Name N3 as the candidate for the final evaluation | **Yes** |
@@ -29,7 +33,7 @@
 
 B1 must use these files. It must not train again.
 
-## 3. Why the old contracts are not edited
+## 3. Treatment of the existing contracts
 
 `FEATURE_CONTRACT.md` and `EVALUATION_CONTRACT.md` are named by hash in A0's saved records. Editing them would break the link between A0 and the rules it was built under. **So each amendment becomes a new, separate file, and the old file stays.**
 

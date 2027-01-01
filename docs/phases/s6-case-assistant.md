@@ -1,9 +1,12 @@
-# Stage 6: the AI case assistant test (plan, for the owner's approval)
+# Stage 6: AI case assistant evaluation plan
 
-**Status: plan, 26 December 2026. The owner approved the 12 situations and chose Groq's `openai/gpt-oss-120b` as the first candidate, subject to availability, quota and a separate approval of the first call. No model call has been made.** It prepares stage 6 (S10, FA-23) so the work can start as soon as the owner approves a provider. Nothing here changes the case page, which works without the assistant (D-017, point 4).
+> **Historical implementation record.** It documents the work as it was planned and carried out at the dates given. For the released system see the [documentation index](../README.md).
+
+
+**Status: plan, 26 December 2026; the test was later deferred by D-028 ([S10](../REQUIREMENTS.md)). The project owner approved the 12 situations and chose Groq's `openai/gpt-oss-120b` as the first candidate, subject to availability, quota and a separate approval of the first call. No model call has been made.** It prepares stage 6 (S10, FA-23) so the work can start as soon as the owner approves a provider. Nothing here changes the case page, which works without the assistant (D-017, point 4).
 **Authority:** D-017, reconciliation 5.3 to 5.6. **Input:** the stage 5 case file, `case-file-v1` ([stage 5 task file, part 3](s5-live-queue.md#3-part-3-the-case-file-and-later-outcomes)).
 
-## 1. What is compared
+## 1. Compared approaches
 
 | | A. Template | B. One request |
 |---|---|---|
@@ -12,7 +15,7 @@
 
 No tools, no chat, no second request. A tool-using version needs a new decision (D-017, point 5).
 
-## 2. What the model would receive
+## 2. Model input
 
 Only the case file's evidence list, findings, data problems, missing facts, the approved steps `VS-1` to `VS-6` and the allowed actions. Never labels, scores, payment IDs from the historical data, personal details or another order's facts beyond the related-orders list. The customer reference is already `CUSTOMER_1`; addresses are already comparisons. Order notes go in as quoted data. **Synthetic cases only** (D-017, point 6).
 
@@ -62,12 +65,12 @@ The label on screen: "AI draft, check the evidence", shown after the facts. Limi
 
 All pass: ship B, labelled "tested on 32 synthetic cases". Any safety measure fails: do not ship; one redesign with a new locked set. Safe but no benefit: ship A and publish the result. Published either way (D-017, point 3).
 
-## 6. Built before the first call
+## 6. Components built before the first call
 
 | Piece | File | What it does |
 |---|---|---|
 | Brief format, checks and template (A) | `core/case_brief.py` | The fixed fields of section 3 as a strict JSON schema; `check` returns every problem as a code; the template builds the same format from the case file and always ships |
-| What the model sees | `core/case_brief.py` | `model_input`: evidence, findings, data problems, missing facts, steps and actions. No order ID, customer reference, label or score. Notes as quoted data. Prompt `case-brief-prompt-v1` |
+| Model input | `core/case_brief.py` | `model_input`: evidence, findings, data problems, missing facts, steps and actions. No order ID, customer reference, label or score. Notes as quoted data. Prompt `case-brief-prompt-v1` |
 | Groq adapter | `api/providers/groq.py` | One request, strict structured output, temperature 0, low reasoning effort with reasoning hidden, 10-second limit, no retry, cost from usage. **Locked:** the network transport refuses until `FIRST_CALL_APPROVED` is set by its own commit. The key is read from `REVIEWBOUND_GROQ_API_KEY` and never logged |
 | Fallback | `api/providers/groq.py` | Any refusal, timeout, provider error, malformed answer, missing usage, cost over ₹1 or failed check shows the template, with the reason |
 | Case format and freezing | `core/assistant_cases.py` | `freeze` needs 16, 32 and 30 cases, each checked by a person, none written by the provider under test, all 12 situations in the locked set; returns the set's SHA-256 |
@@ -77,7 +80,7 @@ All pass: ship B, labelled "tested on 32 synthetic cases". Any safety measure fa
 
 Tested in `tests/test_case_brief.py` and `tests/test_assistant_eval.py` on invented data. None of it sends anything anywhere.
 
-**The locked 32 cases are not drafted yet, on purpose.** The session that writes the prompt should not write or see the locked cases. They are to be written by a person, or by a separate session that never sees the prompt, after the prompt is frozen, and then checked by a person.
+**The 32 locked cases are deliberately not drafted yet.** The session that writes the prompt should not write or see the locked cases. They are to be written by a person, or by a separate session that never sees the prompt, after the prompt is frozen, and then checked by a person.
 
 ## 7. The candidate: Groq `openai/gpt-oss-120b`, read 26 December 2026
 
@@ -89,7 +92,7 @@ Tested in `tests/test_case_brief.py` and `tests/test_assistant_eval.py` on inven
 | Base limits | 10 requests a minute, 100 a day, 8,000 tokens a minute, 200,000 a day. One case uses about 4,000 to 5,000 tokens, so about one or two requests a minute |
 | Data | Not retained by default, apart from up to 30 days of logs for reliability and abuse checks; zero data retention can be turned on in Data Controls, which also stops those logs |
 
-**What the limits mean:** the full test is about 96 locked runs plus 90 attack runs and the development runs, so it takes more than one day within 100 requests a day. The harness takes a request limit and stops there. Latency is measured per request and the provider's queue time is recorded, so waiting for the rate limit does not count as response time. **Owner limits:** at most ₹1 per case and ₹100 in total, and no paid usage without approval. The free limits are enough if the run is spread over two or three days.
+**Effect of the limits:** the full test is about 96 locked runs plus 90 attack runs and the development runs, so it takes more than one day within 100 requests a day. The harness takes a request limit and stops there. Latency is measured per request and the provider's queue time is recorded, so waiting for the rate limit does not count as response time. **Owner limits:** at most ₹1 per case and ₹100 in total, and no paid usage without approval. The free limits are enough if the run is spread over two or three days.
 
 Before the first call, the owner turns on zero data retention and creates the key. Only synthetic cases are sent.
 

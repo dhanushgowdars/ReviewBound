@@ -1,19 +1,19 @@
 # Demo API and visitor sessions
 
-How a visitor gets a private demo run, and what the API accepts and returns. Built in T2b under D-010. T2c will build the screen on it. For the demo's data and scoring, see [SYNTHETIC_DEMO.md](SYNTHETIC_DEMO.md).
+This reference describes how a visitor receives a private demo run, and what the `/demo` API accepts and returns. The API was built in T2b under D-010, and the released website uses it. For the demo's data and scoring, see [SYNTHETIC_DEMO.md](SYNTHETIC_DEMO.md).
 
-## How it works
+## Design
 
 - One API uses two databases. Historical routes use `REVIEWBOUND_DATABASE_URL`. Every `/demo` route uses `REVIEWBOUND_DEMO_DATABASE_URL`. Without the second one, `/demo` answers `demo_unavailable` and everything else works as before.
-- `api/services/demo_sessions.py` decides who may use which run and how runs begin. Reading cases, deciding, revealing and completing use the same services as historical runs. No review rule is written twice.
+- `api/services/demo_sessions.py` decides who may use which run and how runs begin. Reading cases, deciding, revealing and completing use the same services as historical runs. No review rule is duplicated.
 - Migration 0006 adds `demo_sessions`, `demo_session_tokens` and `demo_runs`. None can be deleted, and a run can only be marked ready, once.
-- Historical routes answer 404 for every run if their database holds demo runs. So a wrong setting cannot open demo runs without a session.
+- Historical routes answer 404 for every run if their database holds demo runs. A wrong setting therefore cannot open demo runs without a session.
 
 ## Lifecycle
 
 | Session status | Meaning |
 |---|---|
-| `not_started` | No cookie, or one we do not know |
+| `not_started` | No cookie, or an unknown one |
 | `active` | Has a current run |
 | `expired` | 24 hours have passed since the start, or one hour with no saved decision (TB-1). Its runs can no longer be opened, but the records stay. |
 
@@ -69,21 +69,17 @@ Example of `DemoSession`, shortened:
 }
 ```
 
-**Change after the freeze (step 3 of D-028, WP-4 part A).** Two routes were added and nothing that existed changed, so every answer frozen at `97fbc3c` is still given in the same shape. Screens affected: the case screen (evidence brief, reasons, facts shown as missing or not recorded) and the queue (next undecided case). In an invented payment, `card2` to `card5` and `addr2` are not part of the data at all: the investigation answer marks them `not_recorded`, so only `missing_fields` count as missing. The case answer still returns them as `null`. Examples: [lab-examples.json](api/lab-examples.json).
-
-**Change after the freeze (step 4 of D-028, WP-4 part B).** One route was added, `GET /demo/runs/{run}/debrief`, with one refusal code, `debrief_not_ready`. Nothing that existed changed. Screen affected: the debrief. It is refused until the run is completed, and another visitor's run gets the same 404 as any unknown ID. Its counts come only from the run's saved scores, saved review list and invented outcomes: for each budget (0.5%, 1%, 2%, 5%) the list holds `floor(budget × 200)` payments in the shared ranking order, so the figures equal the table in [SYNTHETIC_DEMO.md](SYNTHETIC_DEMO.md#what-each-budget-finds). Field names are neutral (`found`, `unnecessary`, `missed`); `wording` gives the words to show, which say synthetic, name the points formula and never say fraud. The historical lab has the same answer at `GET /replays/{run}/debrief`. The research evidence (`GET /evaluations/research-evidence`) and the Policy Lab chart and calculator (`GET /policies/budget-comparison`, `POST /policies/review-economics`) are historical or the reader's own assumptions, read only committed files, are labelled as such, and answer beside the demo.
-
 **Outcome naming.** The database and historical API call the answer `historical_outcome`. Demo responses call it `synthetic_outcome` and add `"outcome_basis": "invented_for_demo"`. The historical contract did not change.
 
-## Refusals
+## Error responses
 
 Every refusal has `{"detail", "code"}`. Use `code` in the website, not the text. A badly formed request is 422 with only `detail`.
 
-| Status | Code | What the screen should do |
+| Status | Code | Expected client behaviour |
 |---|---|---|
 | 401 | `session_required` | Show Start |
 | 401 | `session_expired` | Say the session ended, and show Start |
-| 403 | `wrong_origin` | Setup problem. Not expected for a visitor. |
+| 403 | `wrong_origin` | Configuration error. Not expected for a visitor. |
 | 404 | `not_found` | Reload the session. Same answer for another visitor's run, the base run and an unknown ID. |
 | 409 | `run_preparing` | Call start again to finish preparation |
 | 200 | `state: preparing` on start | Another click of this visitor is preparing the run. Read the session again in a moment, and repeat start after a few seconds |
@@ -99,7 +95,7 @@ Every refusal has `{"detail", "code"}`. Use `code` in the website, not the text.
 | 503 | `demo_full` | Say the demo is full and to try later |
 | 503 | `demo_unavailable` | Say it is unavailable, and offer Retry. A preparation that took too long also ends here; the next start finishes it |
 
-## Repeats and lost responses
+## Retries and lost responses
 
 **First start, before a cookie exists.** The browser makes a random `Start-Key` (32 to 128 letters, digits, `-` or `_`) and keeps it until a start succeeds. All tabs must share it, so store it in `localStorage`. Requests with the same key reach the same session and run. Each response gives a different working cookie, so it does not matter which one the browser keeps.
 
@@ -124,9 +120,9 @@ The key works for 10 minutes and can issue at most 10 cookies. During that time 
 - **Historical routes (TB-3)** answer 503 `historical runs are unavailable` with no data when their own check of the main database fails. The failure is not remembered, so the next request checks again.
 - Completion needs both reveals. The shared completion service checks it, and so does a database trigger, so no other route can get around it. Historical completion is unchanged.
 
-## Limits
+## Measured performance and configured limits
 
-Measured on the development laptop with `scripts/measure_demo.py`, which uses a throwaway database:
+Measured on the development machine with `scripts/measure_demo.py`, which uses a throwaway database:
 
 | Measurement | Result |
 |---|---|
@@ -138,12 +134,12 @@ Measured on the development laptop with `scripts/measure_demo.py`, which uses a 
 | Setting (`REVIEWBOUND_DEMO_…`) | Default | Why |
 |---|---|---|
 | `SESSION_SECONDS` | 86,400 | One day to finish a review of a few minutes |
-| `MAX_ACTIVE_SESSIONS` | 200 | More than expected for judging |
+| `MAX_ACTIVE_SESSIONS` | 200 | Above the expected number of evaluators |
 | `MAX_STORED_RUNS` | 1,000 | About 221 MB |
 | `MAX_RUNS_PER_SESSION` | 5 | About 1.1 MB per visitor |
 | `MAX_STARTS_PER_MINUTE` | 30 | Far below the measured 6.5 per second |
 | `MAX_PARALLEL_STARTS` | 4 | Each start uses several database connections |
-| `MAX_STARTS_PER_ADDRESS_PER_MINUTE` | 6 | A person clicking again and again, not a script (TB-1) |
+| `MAX_STARTS_PER_ADDRESS_PER_MINUTE` | 6 | Allows repeated clicks by one person and restricts scripts (TB-1) |
 | `MAX_STARTS_PER_ADDRESS_PER_HOUR` | 20 | Enough to show the demo to a small group from one network |
 | `MAX_TRACKED_ADDRESSES` | 10,000 | Bounds the memory the counts use |
 | `UNUSED_SESSION_SECONDS` | 3,600 | A session with no saved decision gives up its place after an hour. One with a decision keeps the full day |
@@ -157,24 +153,32 @@ Measured on the development laptop with `scripts/measure_demo.py`, which uses a 
 
 Saved decisions, reveals and audit records cannot be deleted, so expired sessions keep using space. Nothing is ever cleared automatically.
 
-When storage is full, new visitors see `demo_full`. Current visitors can still finish. To clear it, rebuild the whole demo database. **This permanently removes every visitor's demo record**, so check nobody is using it first:
+When storage is full, new visitors see `demo_full`. Current visitors can still finish. To clear it, rebuild the whole demo database. **This permanently removes every visitor's demo record**, so confirm that it is not in use first:
 
 ```powershell
 .venv\Scripts\python.exe scripts/local_app.py setup-demo --replace
 ```
 
-That command only touches `reviewbound_demo`. A hosted equivalent belongs with public hosting, which needs its own owner decision.
+That command only touches `reviewbound_demo`. A hosted equivalent belongs with public hosting, which requires a separate decision by the project owner.
 
-## Known limits
+## Known limitations
 
 - Per-address limits count the direct connection only. Behind a proxy they count the proxy, until hosting decides which proxy to trust.
 - A visitor who clears cookies loses access to their run. There is no login to recover it.
 - After 24 hours a finished run can no longer be opened by its visitor, and after one hour if no decision was saved.
 - The database is checked once per API process. Restart the API after pointing it at a different one.
 
+## Contract changes after the freeze
+
+The demo contract was frozen at `97fbc3c`. The main later changes are listed here.
+
+**Change after the freeze (step 3 of D-028, WP-4 part A).** Two routes were added and nothing that existed changed, so every answer frozen at `97fbc3c` is still given in the same shape. Screens affected: the case screen (evidence brief, reasons, facts shown as missing or not recorded) and the queue (next undecided case). In an invented payment, `card2` to `card5` and `addr2` are not part of the data at all: the investigation answer marks them `not_recorded`, so only `missing_fields` count as missing. The case answer still returns them as `null`. Examples: [lab-examples.json](api/lab-examples.json).
+
+**Change after the freeze (step 4 of D-028, WP-4 part B).** One route was added, `GET /demo/runs/{run}/debrief`, with one refusal code, `debrief_not_ready`. Nothing that existed changed. Screen affected: the debrief. It is refused until the run is completed, and another visitor's run gets the same 404 as any unknown ID. Its counts come only from the run's saved scores, saved review list and invented outcomes: for each budget (0.5%, 1%, 2%, 5%) the list holds `floor(budget × 200)` payments in the shared ranking order, so the figures equal the table in [SYNTHETIC_DEMO.md](SYNTHETIC_DEMO.md#what-each-budget-finds). Field names are neutral (`found`, `unnecessary`, `missed`); `wording` gives the words to show, which say synthetic, name the points formula and never say fraud. The historical lab has the same answer at `GET /replays/{run}/debrief`. The research evidence (`GET /evaluations/research-evidence`) and the Policy Lab chart and calculator (`GET /policies/budget-comparison`, `POST /policies/review-economics`) are historical or the reader's own assumptions, read only committed files, are labelled as such, and answer beside the demo.
+
 **Hosting isolation (28 December 2026, `duet/s4-hardening`).** When the API runs as the synthetic demo (both database settings on the demo database, as `scripts/local_app.py demo` sets up), only the routes above, the research evidence and the Policy Lab answer. Every merchant, reviewer, Test Mode, historical-run and documentation route (`/docs`, `/redoc`, `/openapi.json`) answers 404 before any database read, under any root path. No demo route changed.
 
-**Score label (28 December 2026, `duet/s4-demo-label`).** At the owner's choice, `risk_score_interpretation` for the synthetic source reads "Demo points total" (before: "demo points total, not a probability"). Screens affected: the demo case, review list and missed cases. No field or route changed.
+**Score label (28 December 2026, `duet/s4-demo-label`).** By decision of the project owner, `risk_score_interpretation` for the synthetic source reads "Demo points total" (before: "demo points total, not a probability"). Screens affected: the demo case, review list and missed cases. No field or route changed.
 
 **Debrief reconciliation (28 December 2026, pull request 32).** `GET /demo/runs/{run}/debrief` answers `demo_unavailable` (503) if the run's saved rows do not reconcile with its declared counts. No field or route changed.
 

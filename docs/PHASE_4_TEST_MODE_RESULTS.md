@@ -1,5 +1,8 @@
 # Phase 4 Razorpay Test Mode verification
 
+> **Historical implementation record.** It documents the work as it was planned and carried out at the dates given. For the released system see the [documentation index](README.md). Phase 4 was subsequently reviewed and merged ([progress log](PROGRESS.md)).
+
+
 **Task:** P4-T4 — real Test Mode delivery and resilience evidence
 
 **Date:** 1 December 2026
@@ -10,7 +13,7 @@
 
 ## Authorization and isolation
 
-The bounded exercise used the owner's ReviewBound Razorpay account in Test Mode, one ₹1 INR order and local process environment variables. It did not use Live Mode for the accepted transaction, access final-test labels, score a payment, or perform a capture, refund, hold or replay. Test Mode evidence remained separate from the IEEE-CIS benchmark. Every ReclaimRail resource remained untouched.
+The bounded exercise used the project owner's ReviewBound Razorpay account in Test Mode, one ₹1 INR order and local process environment variables. It did not use Live Mode for the accepted transaction, access final-test labels, score a payment, or perform a capture, refund, hold or replay. Test Mode evidence remained separate from the IEEE-CIS benchmark.
 
 No credential, signature, complete provider identifier, customer contact detail or complete public webhook URL is recorded here. Identifier references below are SHA-256 prefixes only.
 
@@ -34,7 +37,7 @@ Sanitized correlation:
 
 ## Processing and recovery
 
-The provider delivered captured before authorized. The first recovery read was initially unavailable, leaving captured explicitly retryable rather than inventing state. After transport correction, the normal bounded recovery path made two authenticated read-only payment fetches with no automatic retry:
+The provider delivered captured before authorized. The first recovery read was initially unavailable, leaving captured explicitly retryable, with no state assumed. After transport correction, the normal bounded recovery path made two authenticated read-only payment fetches with no automatic retry:
 
 | Event | Final receipt state | Evidence classification |
 | --- | --- | --- |
@@ -79,7 +82,7 @@ The exercise proves Test Mode delivery, raw-body authentication, scoped durable 
 
 ## Current F11 run and owner dashboard evidence — 3 December 2026
 
-The owner supplied screenshot evidence showing Razorpay Test Mode selected; the exact dedicated webhook URL `https://witch-benefit-passes-anthony.trycloudflare.com/webhooks/razorpay`; status Enabled; and selected events `payment.authorized`, `payment.captured` and `payment.failed`. It was observed 3 December 2026. This is owner-supplied screenshot evidence, not an API inspection. No secret, signature, customer contact data or full raw payload is recorded.
+The owner supplied screenshot evidence showing Razorpay Test Mode selected; the exact dedicated webhook URL `https://<temporary tunnel host>/webhooks/razorpay`; status Enabled; and selected events `payment.authorized`, `payment.captured` and `payment.failed`. It was observed 3 December 2026. This is owner-supplied screenshot evidence, not an API inspection. No secret, signature, customer contact data or full raw payload is recorded.
 
 Exactly one 100-paise INR order was created for the current bounded attempt, and the owner completed one Checkout attempt. The dedicated database then contained two signed provider receipts for that same order/payment: `payment.authorized` and `payment.captured`. The tracked one-shot reconciler performed two read-only payment fetches and returned one `applied`, one `evaluated_no_change`, zero retryable/stale/terminal failures. The final entity state was captured and the processing audits recorded signature validation, provider snapshot application and non-regressing state.
 

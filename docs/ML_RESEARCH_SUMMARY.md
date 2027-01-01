@@ -1,116 +1,173 @@
 # ML research summary
 
-30 December 2026. For judges, engineers and recruiters. Every number is copied from a committed report, linked beside it. Nothing was trained or run again to write this page.
+30 December 2026, revised 1 January 2027. This document summarises the machine learning research behind ReviewBound: dataset, features, experiments, model selection and evaluation. Every figure is taken from a linked report. No experiment was run or repeated to write it.
 
-**In short:** with the same 1,106 reviews on 40 held-out days, the trained candidate N3 found 404 labelled frauds, the trained baseline A0 found 381, and a simple amount rule found 45. **N3 still failed both limits set before the test, so it was not adopted.** A0 stays as a research baseline. Neither model is approved for live payments.
+**Principal result.** On 40 held-out days, with 1,106 reviews for each method, the trained candidate N3 found 404 labelled frauds, the trained baseline A0 found 381 and an amount rule found 45. N3 did not meet the two acceptance criteria fixed before the evaluation and was not adopted. A0 remains the research baseline. Neither model is approved for live payments.
 
-| Section | |
+| Section | Contents |
 |---|---|
-| [1. The question](#1-the-question) | Why capacity, not accuracy |
-| [2. Data](#2-data-and-how-it-was-prepared) | Source, time order, what was left out |
-| [3. Inputs](#3-inputs-that-never-look-ahead) | Feature engineering and its checks |
-| [4. Experiments](#4-experiments) | Baselines, 377 fits, what did not work |
-| [5. Development results](#5-development-results) | The days that helped choose the models |
-| [6. Held-out result](#6-held-out-result) | The only independent test |
-| [7. Limits](#7-limits) | What this does not show |
+| [1. Research question](#1-research-question) | Ranking under a fixed review capacity, with metric definitions |
+| [2. Dataset](#2-dataset-and-preparation) | Source, class imbalance, chronological separation, excluded columns |
+| [3. Features](#3-feature-engineering-and-leakage-prevention) | Point-in-time inputs and their verification |
+| [4. Experiments](#4-experiments) | Baselines, 377 training runs, hypotheses and outcomes |
+| [5. Development validation](#5-development-validation) | Results used for model choices |
+| [6. Held-out evaluation](#6-held-out-evaluation) | Independent evaluation and the release decision |
+| [7. Evaluation boundaries](#7-evaluation-boundaries) | What the results support |
+| [8. Explanation method](#8-explanation-method) | How a ranking is explained |
+| [9. Lessons learned](#9-lessons-learned) | Conclusions for further work |
+| [10. Verification](#10-verification) | How to check the results |
 
-## 1. The question
+## 1. Research question
 
-A team can review a fixed number of payments. So a model is judged by **how many frauds it finds in that number of reviews**, not by accuracy. About 3.5% of payments carry the fraud label, so a model that calls everything honest would be 96.5% accurate and find nothing.
+**How many labelled frauds can a ranking method find within a fixed number of reviews?**
 
-**The rule for every method:** after a day closes, take the top `floor(1% × that day's payments)`. Ties go to the earlier payment. Every method uses the same allocation code. [Evaluation contract](EVALUATION_CONTRACT.md).
+About 3.5% of payments carry the fraud label. A model that labels every payment legitimate would be about 96.5% accurate and find no fraud, so accuracy is not used. The [evaluation contract](EVALUATION_CONTRACT.md) gives every method the same capacity. For a day $d$ with $n_d$ payments and a review share $c$:
 
-## 2. Data, and how it was prepared
+```math
+k_d = \lfloor c \cdot n_d \rfloor
+```
 
-| | |
+The primary share is $c = 0.01$. After the day closes, the $k_d$ highest scores are selected. Ties go to the earlier payment, then the lower identifier. With true positives $TP$, false positives $FP$, all labelled frauds $P$ and all payments $N$ over the evaluated days:
+
+```math
+\text{precision} = \frac{TP}{TP + FP} \qquad \text{recall} = \frac{TP}{P} \qquad \text{false positives per 1,000} = 1000 \cdot \frac{FP}{N}
+```
+
+**Uncertainty** is measured with a day-block bootstrap: whole days are drawn with replacement 2,000 times, and the 2.5th and 97.5th percentiles form the 95% interval. Methods are compared on the same draws.
+
+## 2. Dataset and preparation
+
+| Property | Value |
 |---|---|
-| **Source** | The labelled training files of the public [IEEE-CIS Fraud Detection](https://www.kaggle.com/competitions/ieee-fraud-detection/data) competition. The data is anonymised and may not be shared, so it is not in this repository ([access](DATA_ACCESS.md)) |
-| **Size** | 590,540 payments over about 182 days. 20,663 carry the fraud label (3.499%). 144,233 have an identity record |
-| **Label** | The dataset's own fraud label. It covers reported chargebacks and payments linked to them. It is not a confirmed merchant loss |
-| **Checks** | SHA-256 of both files, row counts, schema, duplicate keys and join totals are recorded and checked again before each run ([inventory](DATA_INVENTORY.md)) |
+| **Source** | Labelled training files of the public [IEEE-CIS Fraud Detection](https://www.kaggle.com/competitions/ieee-fraud-detection/data) competition. The anonymised data may not be redistributed and is not included here ([data access](DATA_ACCESS.md)) |
+| **Size** | 590,540 payments over about 182 days, with 394 transaction columns. 144,233 payments have an identity record |
+| **Class imbalance** | 20,663 payments (3.499%) carry the fraud label |
+| **Label definition** | Reported chargebacks and payments linked to them. The label is not a confirmed merchant loss |
+| **Integrity** | SHA-256 hashes, row counts, schema, duplicate keys and join totals are recorded and checked before use ([inventory](DATA_INVENTORY.md)) |
 
-**Split by time, never at random.** A random split would let a model learn from the future.
+**Chronological separation.** A random split would allow a model to learn from later payments. The data is therefore divided by time:
 
-| Period | Payments | Scored days | Used for |
+| Period | Payments | Evaluated days | Purpose |
 |---|---:|---|---|
-| Training | 354,324 | None | Fitting. Three windows inside it (days 41 to 100) compared the setups |
-| Development | 118,108 | 102 to 140: 115,790 payments | Choosing A0, then checking N3 once |
-| Held out | 118,108 | 142 to 181: 112,780 payments | One final test |
+| Training | 354,324 | Three research windows inside it, days 41 to 100 | Model fitting and comparison of setups |
+| Development | 118,108 | 102 to 140: 115,790 payments | Selection of A0, then one check of N3 |
+| Held out | 118,108 | 142 to 181: 112,780 payments | One final evaluation |
 
-The two cuts fall inside a day. Only complete days are scored, so each day's capacity is right. The cut-off payments still count as earlier history.
+Both boundaries fall inside a day. Only complete days are evaluated, which keeps each day's capacity correct. Payments on the boundary days still count as earlier history.
 
-**Left out on purpose:**
+**Preprocessing.** Encodings and imputation values are learned from training payments only. A category that first appears later is treated as unknown. A missing value stays identifiable as missing and never joins a shared "unknown" history.
 
-| Columns | Why |
+**Excluded columns.**
+
+| Columns | Reason |
 |---|---|
-| `V`, `C`, `D`, `M` and distance columns | The dataset does not say when their values became known. A rough, exploratory test suggested that some of them carry signal. It is not a ReviewBound result. **They stay out, because an input whose timing is unknown may look ahead** ([note](research/2026-12-23-feature-headroom/README.md)) |
-| Device and identity columns | No recorded time. Used only to split results into two groups |
-| Payment ID, raw time | Order only. A time input was tried in N3 as the hour of the day |
+| `V`, `C`, `D`, `M` and distance columns | The dataset does not document when their values became available, so they could contain later information. An exploratory check suggested that some carry signal ([note](research/2026-12-23-feature-headroom/README.md)). That check is not a ReviewBound result |
+| Device and identity columns | No recorded availability time. Used only to report results by group |
+| Payment identifier and raw time | Used for ordering only. N3 includes the hour of the day |
 
-## 3. Inputs that never look ahead
+## 3. Feature engineering and leakage prevention
 
-**A0 uses 16 inputs:** the amount; the product, six masked card fields, two address fields and two email domains; and four history values, which are the count and the average amount of earlier payments on two card groups.
+**A0 uses 16 inputs:** the amount, the product, six masked card fields, two address fields, two email domains, and four history values. The history values are the count and the average amount of earlier payments for two card groups.
 
-**N3 uses 38 inputs:** A0's without the raw card number, plus 23 about recent behaviour ([reference](research/m2-feature-engineering/FEATURE_REFERENCE.md)):
+**N3 uses 38 inputs:** A0's inputs without the raw card number, plus 23 behavioural features ([feature reference](research/m2-feature-engineering/FEATURE_REFERENCE.md)).
 
 | Family | Inputs | Example |
 |---|---:|---|
-| Velocity | 10 | Payments on this card group in the last hour, day and week |
-| Amount | 5 | This amount against the group's usual one |
-| Change | 4 | First time this card group uses this email domain |
+| Velocity | 10 | Payments by this card group in the last hour, day and week |
+| Amount | 5 | This amount compared with the group's usual amount |
+| Change | 4 | First use of this email domain by the card group |
 | Sharing | 3 | The same amount charged across many cards in a day |
 | Time | 1 | Hour within the dataset's day |
 
-**Rules:**
+**Point-in-time rule.** For a payment $i$ at second $t_i$, a history feature uses only earlier seconds:
 
-- A history value counts only payments from **earlier seconds**. Payments in the same second never see each other.
-- No input uses a label.
-- A missing value stays missing. It never joins a shared "unknown" history.
-- Encodings are learned from training payments only. A value first seen later is treated as unknown.
+```math
+x_i = f(\{\, j : t_j < t_i \,\})
+```
 
-**How this was checked:**
+Payments in the same second never contribute to each other, and no feature uses a label.
 
-| Check | Result |
+| Verification | Result |
 |---|---|
-| A second calculator that shares no code with the first | 165,600 values equal |
-| Later payments added or changed, labels changed | Earlier inputs did not move |
-| 17 bugs planted on purpose | All caught |
+| Independent calculator that shares no code with the first | 165,600 values equal |
+| Later payments added or changed, and labels changed | Earlier inputs unchanged |
+| 17 planted implementation errors | All detected |
 | N3's 38 inputs rebuilt in the product code | Equal for 472,006 payments |
 
 Code: [`core/features.py`](../core/features.py), [`core/n3_features.py`](../core/n3_features.py), [`experiments/features.py`](../experiments/features.py). Tests: [`test_feature_timeline.py`](../tests/test_feature_timeline.py), [`test_experiment_features.py`](../tests/test_experiment_features.py). Report: [M2](research/m2-feature-engineering/M2_REPORT.md).
 
 ## 4. Experiments
 
-### Simple models first
+```mermaid
+flowchart LR
+    B["Baselines<br/>rule, logistic, trees"] --> A0["A0<br/>LightGBM, 16 inputs"]
+    A0 --> M2["M2<br/>23 features, rules fixed"]
+    M2 --> M3A["M3a, 27 runs<br/>encoding, tree count"]
+    M3A --> M3B["M3b, 51 runs<br/>source of the gain"]
+    M3B --> M3B2["M3b-2, 87 runs<br/>feature families"]
+    M3B2 --> M3C["M3c-1, 210 runs<br/>seed stability"]
+    M3C --> M4["M4, 2 runs<br/>N3 selected, checked"]
+    M4 --> S5["Held-out<br/>evaluation"]
+```
 
-An amount rule, three logistic regressions, four shallow trees, then LightGBM. The 16 LightGBM settings were compared on the last 20% of the training period. The chosen one, **A0,** has 626 trees, 31 leaves, depth 8 and a learning rate of 0.07. Reports: [phase 1](PHASE_1_RESULTS.md), [phase 2](PHASE_2_RESULTS.md).
+### 4.1 Baseline development
 
-### Then 377 controlled training runs
+Simple methods were evaluated first, so that additional complexity had to be justified: an amount rule, three logistic regressions, four shallow decision trees and then LightGBM. Sixteen LightGBM configurations were compared on the last 20% of the training period. The selected model, **A0**, has 626 trees, 31 leaves, a maximum depth of 8 and a learning rate of 0.07. It exceeded all seven simpler trained models at the 1% capacity with intervals above zero. Reports: [phase 1](PHASE_1_RESULTS.md), [phase 2](PHASE_2_RESULTS.md), [selection](PHASE_2_SELECTION.md).
 
-Every run was fitted on training payments only. M3a to M3c-1 were scored on days 41 to 100, with 1,848 reviews for each setup. Those days were used many times, so the best setups look a little better than they are. M4B was scored on the development days, with 1,143 reviews.
+### 4.2 The 377 training runs
 
-| Phase | Question | Runs | Answer |
-|---|---|---:|---|
-| [M3a](research/m3a-encoding-and-iterations/M3A_REPORT.md) | Do encoding or tree count matter? | 27 | Treating card fields as categories found 1,115 frauds against 1,002. Choosing the tree count automatically did not help |
-| [M3b](research/m3b-diagnostics-and-behaviour/M3B_REPORT.md) | Is that gain real? | 51 | It came from cards with a known fraud. On a card's first fraud, the new encoding was worse: 12 against 31 |
-| [M3b-2](research/m3b2-family-attribution/M3B2_REPORT.md) | Which behaviour family helps? | 87 | No single family is a proven gain. Three of five written predictions were wrong |
-| [M3c-1](research/m3c1-seed-stability/M3C1_REPORT.md) | Do the gains hold with other random seeds? | 210 | Five setups beat A0 for every seed. One earlier high point did not repeat |
-| [M4B](research/m4-model-selection/M4B_REPORT.md) | Does the one candidate beat A0 on development days? | 2 | Yes, narrowly. Both runs gave the same file |
-| **Total** | | **377** | 368 saved models, and 9 runs that only chose a tree count ([inventory](research/evidence/README.md)) |
+Each phase began with a written protocol. All runs were fitted on training payments. M3a to M3c-1 were evaluated on days 41 to 100, with 1,848 reviews for each setup. Because these days were used repeatedly, the best setups are likely to look slightly better than they are. M4B was evaluated on the development days, with 1,143 reviews.
 
-**CatBoost was never trained on this data.** A safety test on invented payments showed that its time setting lets one payment's label affect another in the same second, and that a default input counts later payments. Nothing is claimed about how good it would be ([report](research/m3c2-catboost/SAFETY_REPORT.md)).
+| Phase | Objective | Runs | Observed result | Decision |
+|---|---|---:|---|---|
+| [M3a](research/m3a-encoding-and-iterations/M3A_REPORT.md) | Effect of categorical encoding and tree count | 27 | Native categories found 1,115 labelled frauds against 1,002 for A0. Automatic selection of the tree count gave no reliable gain | Native categories become the base. 626 trees are kept |
+| [M3b](research/m3b-diagnostics-and-behaviour/M3B_REPORT.md) | Source of the encoding gain, and its sensitivity to missing recent history | 51 | The gain came from cards with an earlier fraud. First frauds on a card fell from 31 to 12. Behavioural features helped when recent fitting days were removed | Report first frauds separately and study the feature families |
+| [M3b-2](research/m3b2-family-attribution/M3B2_REPORT.md) | Contribution of each behavioural family | 87 | No single family gave an established gain | Carry six setups and one reference into the stability study |
+| [M3c-1](research/m3c1-seed-stability/M3C1_REPORT.md) | Stability over five random seeds | 210 | Five setups exceeded A0 for every seed. One earlier high result was not repeated | Apply the selection order fixed in advance |
+| [M4B](research/m4-model-selection/M4B_REPORT.md) | One check of N3 on development days | 2 | N3 found 599 against 542 for A0. Both fits produced identical files | Nominate N3 for the held-out evaluation |
+| **Total** | | **377** | 368 saved models, and 9 runs that only determined a tree count ([evidence index](research/evidence/README.md)) | |
 
-### How N3 was chosen
+### 4.3 Hypotheses and outcomes
 
-The order between setups was agreed **before** the five-seed results: among those that pass six promotion rules, the result without the last 28 training days comes first. That put N3 ahead, with a mean of 666.6 frauds against 656.2 and 651.6. The three cannot be separated statistically, and N3's first place rests on one of the five seeds: without it, N3 averages 658 and N2 660. It is a rule being followed, not proof that N3 is best. With all training days, N3 was not the best setup. An earlier draft picked another setup with a tie-break written after the results. It was withdrawn for that reason ([M4A](research/m4-model-selection/M4A_REPORT.md)).
+Hypotheses were recorded before training. Unsupported ones are retained because they determined later decisions.
 
-## 5. Development results
+| Hypothesis | Method | Outcome | Interpretation and consequence |
+|---|---|---|---|
+| Native categories find more fraud than one-hot columns | M3a, equal tree count | **Supported:** +113, interval +48 to +174 | The effect also includes unfilled missing values and unscaled numbers, which the design cannot separate |
+| A tree count chosen by early stopping improves the ranking | M3a, three encodings | **Not supported:** −32, −25 and +7 | Selected counts ranged from 82 to 1,656. One short stopping period is an unreliable guide |
+| Grouping rare values reduces noise | M3a | **Not supported at 1%:** −39 against A2 | It had the best average precision and may suit a larger capacity |
+| Velocity is the most useful family | M3b-2 | **Not supported** | No single family explained the gain, so the families were kept together |
+| Sharing features help to find first frauds | M3b-2 | **Not supported:** the effect was small | First frauds remain the main detection gap |
+| Families help more when recent labels are missing | M3b-2 | **Supported** for the families as a group | Led to the emphasis on recent-history sensitivity |
+| The time feature adds little | M3b-2 | **Supported** | |
+| Without card codes, the model relies on region and email | M3b-2 | **Not supported** | The model moved to behavioural features instead |
 
-Days 102 to 140. 115,790 payments, 4,551 labelled frauds, **1,143 reviews for each method.** These days helped choose A0, so they are not an independent test. **Do not compare them with section 6.**
+### 4.4 CatBoost safety assessment
 
-![Frauds found in 1,143 reviews on development days: amount rule 65, best logistic regression 372, best shallow tree 384, A0 542, N3 599](research/evidence/equal_workload.svg)
+- **Objective:** determine whether CatBoost can respect the rule that only earlier seconds count.
+- **Method:** 16 tests with planted errors, on synthetic payments only.
+- **Result:** the `has_time` setting lets one payment's label influence another in the same second, and a default counter includes later payments. A safe configuration exists, but it drops 3% to 4% of the fitting payments.
+- **Decision:** CatBoost was not trained on project data. Its predictive performance is unknown here ([report](research/m3c2-catboost/SAFETY_REPORT.md)).
 
-| Method | Frauds found | False positives | Precision | Recall |
+### 4.5 Model selection
+
+Six promotion rules were fixed before training. They cover the gain in precision, its interval, each window, each seed, recent-history sensitivity and average precision ([definitions](research/m2-feature-engineering/EXPERIMENT_MATRIX.md#promotion-rules)). The order between setups that pass all six was also fixed before the five-seed results: the result with the last 28 fitting days removed comes first.
+
+| Setup | Mean labelled frauds, last 28 fitting days removed |
+|---|---:|
+| **N3** | **666.6** |
+| N2 | 656.2 |
+| L5 | 651.6 |
+
+This order selected N3. The three setups are not statistically distinguishable, and N3's position depends on one of the five seeds: without it, N3 averages 658 and N2 660. With all fitting days, N3 was not the strongest setup. An earlier draft recommended L5 by a tie-break written after the results. That recommendation was withdrawn to preserve the agreed procedure ([M4A](research/m4-model-selection/M4A_REPORT.md)).
+
+## 5. Development validation
+
+Days 102 to 140: 115,790 payments, 4,551 labelled frauds and **1,143 reviews for each method**. These days contributed to the selection of A0, so they are not an independent evaluation and are not comparable with section 6.
+
+![Labelled frauds found in 1,143 reviews on development days: amount rule 65, best logistic regression 372, best shallow tree 384, A0 542, N3 599](research/evidence/equal_workload.svg)
+
+| Method | Labelled frauds found | False positives | Precision | Recall |
 |---|---:|---:|---:|---:|
 | Amount rule | 65 | 1,078 | 5.7% | 1.4% |
 | Best logistic regression | 372 | 771 | 32.5% | 8.2% |
@@ -118,57 +175,80 @@ Days 102 to 140. 115,790 payments, 4,551 labelled frauds, **1,143 reviews for ea
 | A0, LightGBM | 542 | 601 | 47.4% | 11.9% |
 | N3, LightGBM | 599 | 544 | 52.4% | 13.2% |
 
-1,143 reviews cannot reach 4,551 frauds. A perfect ranking would reach 25.1% recall.
-
+- At this capacity, a perfect ranking would reach 25.1% recall.
 - N3 minus A0: recall +1.3 points (95% interval +0.2 to +2.3). Most of the gain is in the first half of the period.
-- 95% of the frauds N3 finds are on a card group with an earlier fraud. It finds 28 of 271 first ones.
+- 95% of the frauds N3 finds are on a card group with an earlier fraud. It finds 28 of 271 first frauds.
 
-More, with four capacities and all models: [model comparison](MODEL_COMPARISON.md).
+Four capacities and all models: [model comparison](MODEL_COMPARISON.md).
 
-## 6. Held-out result
+## 6. Held-out evaluation
 
-Days 142 to 181. 112,780 payments, 3,823 labelled frauds, **1,106 reviews for each method.** Run once, on 26 December 2026.
+Days 142 to 181: 112,780 payments, 3,823 labelled frauds and **1,106 reviews for each method**. The evaluation ran once, on 26 December 2026.
 
-**How it was protected.** The protocol, limits, code and model hashes were fixed and approved first. All scores were frozen in Git before any label was opened. The labels were opened once. The code now refuses a second run.
+**Evaluation controls.** The protocol, acceptance criteria, code and model hashes were approved first. Both models were scored first. The hashes of the private score files and the aggregate review counts were committed to Git before any label was opened ([committed record](results/final-test/final_frozen.json)). The labels were opened once, and the code refuses a second run.
 
-| Method | Frauds found | Precision (95%) | Recall (95%) | False positives per 1,000 (95%) |
+| Method | Labelled frauds found | Precision (95%) | Recall (95%) | False positives per 1,000 (95%) |
 |---|---:|---|---|---|
 | N3, candidate | 404 | 36.53% (32.23 to 40.54) | 10.57% (9.39 to 11.74) | 6.22 (5.84 to 6.64) |
 | A0, baseline | 381 | 34.45% (30.58 to 38.44) | 9.97% (8.92 to 11.01) | 6.43 (6.03 to 6.80) |
 | Amount rule | 45 | 4.07% (2.82 to 5.31) | 1.18% (0.82 to 1.55) | 9.41 (9.28 to 9.53) |
 
-| Limit, set before the test | N3 | Met |
+| Acceptance criterion, fixed before the evaluation | N3 | Met |
 |---|---|---|
 | Precision interval, lower end at least 40% | 32.23% | **No** |
 | False positives per 1,000, upper end at most 6 | 6.64 | **No** |
 
-- **N3 failed. It stays inactive.** A0 would not have met the limits either. It stays because the rule keeps the existing baseline when a candidate fails, not because it passed.
-- **The test does not show N3 better than A0.** Every interval of the difference includes zero.
-- **Both trained models clearly beat the simple rule.** For N3, the whole interval of the difference is above zero: +8.2 to +10.6 points of recall.
-- **The two failures are one shortfall seen twice.** At a fixed number of reviews, false positives and precision move together.
+**Findings**
 
-**Why it was lower than on development days, as far as we can tell:** fewer frauds to find (3.39% against 3.93%), and a weaker ranking further from the training period. This fits the published totals. No experiment tested it, and none is allowed on these days.
+- **Learned ranking against the rule.** Both trained models clearly exceed the amount rule. For N3, the interval of the difference in recall is +8.2 to +10.6 points.
+- **N3 against A0.** Every interval of the difference includes zero, so the evaluation does not establish an improvement over A0.
+- **Relationship between the criteria.** At a fixed number of reviews, precision and false positives determine each other. The two results describe one shortfall.
 
-Report: [S5](results/final-test/S5_REPORT.md). Files: [frozen](results/final-test/final_frozen.json), [result](results/final-test/final_result.json), [receipt](results/final-test/final_receipt.json). Intervals: 2,000 draws of whole days. Code: [`experiments/final_test.py`](../experiments/final_test.py).
+**Release decision.** N3 was not adopted and stays inactive. A0 would not have met the criteria either. It remains the research baseline because the protocol keeps the existing baseline when a candidate is not accepted.
 
-The website shows the same method and results from the committed files:
+**Difference from development results.** The label was less frequent (3.39% against 3.93%), and the ranking was weaker further from the training period. This interpretation is consistent with the published totals. It was not tested experimentally, and the protocol permits no further use of these days.
 
-![The Research page: how the data was split, how inputs were made, and what was tried](screenshots/research-methodology.webp)
+Report: [held-out evaluation](results/final-test/S5_REPORT.md). Data: [frozen record](results/final-test/final_frozen.json), [result](results/final-test/final_result.json), [receipt](results/final-test/final_receipt.json). Code: [`experiments/final_test.py`](../experiments/final_test.py).
 
-## 7. Limits
+![The Research page: data separation, input construction and the experiments](screenshots/research-methodology.webp)
 
-- **The limits were chosen after seeing development results.** They asked whether that level would repeat. They are not a cost threshold of a real merchant.
-- **One dataset, one period, masked fields.** Nothing here measures Razorpay data, another merchant or another year.
-- **The dataset does not record when a fraud was reported.** Real reporting delays cannot be measured. As a stress test, the last 28 training days were removed, and every setup lost 30% to 47% of its finds.
-- **Mostly repeated fraud.** New fraud on unseen cards is found rarely.
-- **Scores are not probabilities,** and a found label is not money saved.
-- **Both models were fitted once.** A model like this would probably need regular refitting. That was not tested.
+## 7. Evaluation boundaries
 
-## 8. Check it yourself
-
-| You have | You can |
+| Topic | Boundary |
 |---|---|
-| This repository | Read every aggregate result, run the public tests, redraw the charts |
-| The dataset too | Rebuild the inputs and the replay ([steps](REPRODUCIBILITY.md)) |
+| **Acceptance criteria** | Chosen after inspecting development results and before the held-out evaluation. They test whether that level is maintained. They are not a merchant's cost threshold |
+| **Population** | One public dataset, one period and masked fields. Performance on Razorpay data, other merchants or other years was not measured |
+| **Label timing** | The dataset does not record when fraud was reported, so real reporting delays cannot be measured. In a sensitivity test without the last 28 fitting days, every setup lost 30% to 47% of its finds |
+| **Known and new cards** | Detection is concentrated on card groups with earlier fraud. First frauds are found rarely |
+| **Score meaning** | Scores rank payments. They are not calibrated probabilities |
+| **Financial effect** | A labelled fraud found is not a measured saving |
+| **Refitting** | Both models were fitted once. The effect of regular refitting was not tested |
 
-The story in five minutes: [AI research journey](AI_RESEARCH_JOURNEY.md). Each phase with files and commits: [evidence index](research/evidence/README.md).
+## 8. Explanation method
+
+For historical cases prepared with explanations, LightGBM's native contribution output assigns a signed value to every encoded column. ReviewBound groups these into readable input groups $g$ and verifies that they reproduce the model's raw score $s$ within a tolerance of $10^{-8}$:
+
+```math
+s = b + \sum_{g} \phi_g
+```
+
+Here $b$ is the base value, and a positive $\phi_g$ raises the ranking. The values describe associations within the model, not causes of fraud. Code: [`core/explanations.py`](../core/explanations.py).
+
+## 9. Lessons learned
+
+- **Fix the selection rules first.** Written hypotheses, promotion rules and a selection order prevented a later preference from deciding the candidate.
+- **Use several seeds.** One strong result from a single run was not repeated over five seeds.
+- **Separate repeated from first fraud.** The overall gain from native categories concealed weaker detection of first frauds.
+- **Recent history matters.** Removing 28 fitting days had a larger effect than the choice between the leading setups.
+- **Development results need independent confirmation.** The held-out evaluation gave lower results than the days used for selection.
+
+**Further work** would require new data with recorded label times, evaluation with regular refitting, and validation on a merchant's own payments.
+
+## 10. Verification
+
+| Available material | Possible verification |
+|---|---|
+| This repository | Read all aggregate results, run the public tests, redraw the charts |
+| The dataset as well | Rebuild the inputs and the historical replay ([guide](REPRODUCIBILITY.md)) |
+
+Research narrative: [AI research journey](AI_RESEARCH_JOURNEY.md). Files, hashes and commits for each phase: [evidence index](research/evidence/README.md).

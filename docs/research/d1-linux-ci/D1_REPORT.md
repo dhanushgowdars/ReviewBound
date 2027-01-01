@@ -1,6 +1,8 @@
 # D1: Linux CI corrections
 
-25 December 2026. D1A was diagnostic only. D1B makes the corrections on `duet/d1b-linux-ci`, and D1C hardens two tests after the owner's verification gate. All three were approved by the owner on the same day. Both ran in a Claude Duet cloud task, not on the owner's computer.
+> **Historical implementation record.** It documents the work as it was planned and carried out at the dates given. For the released system see the [documentation index](../../README.md).
+
+25 December 2026. D1A was diagnostic only. D1B makes the corrections on `duet/d1b-linux-ci`, and D1C hardens two tests after the owner's verification gate. All three were approved by the owner on the same day. The work was done by the cloud AI agent in a cloud environment, not on the project owner's computer.
 
 **Result:** both failures of the first GitHub CI run on `main` (`70aba0e`, run 51745551653) were in the tests, not in product code. No production file changed.
 
@@ -86,7 +88,7 @@
   - releases the worker after the real deadline, so the service refuses with `ReceiptDeadline`
   - checks that no receipt was written and that redelivery gives 201, then 200
 
-**Checks that the new tests are not empty.**
+**Checks that the new tests can fail.**
 
 - With the worker thread started 60 ms late, the old race, the rewritten and the started-storage tests still pass. Scheduling no longer decides the result.
 - With storage never dispatched, both started-storage tests fail. They cannot pass merely because storage never started.
@@ -138,7 +140,7 @@ Two small differences, both stricter:
 - `requires_private` checks `exists()` where the old skip checked `is_file()`. A folder at a private path now makes the test run and fail instead of skip.
 - On Windows, the new refusal test briefly sets `os.name` to `"posix"` inside `supervise()` only.
 
-### 7.3 Do the manual-clock tests keep the real guarantees?
+### 7.3 Guarantees kept by the manual-clock tests
 
 - **Deadline:** the route's own `asyncio.wait_for` timer still produces the 503. The test proves the request is pending before the budget passes and answered after it. The service's own deadline uses real `monotonic()` and is exercised for real: the started-storage test ends in `ReceiptDeadline`.
 - **Cancellation:** the route's cancellation reaches a held dispatch (recorded as `cancelled`). A route that let storage continue was caught.
@@ -149,7 +151,7 @@ Two small differences, both stricter:
 
 ### 7.4 The late-commit test
 
-`test_committed_late_acknowledgement_recovers_exactly_on_redelivery` (unchanged on the branch) is genuinely unreliable, for the same cause:
+`test_committed_late_acknowledgement_recovers_exactly_on_redelivery` (unchanged on the branch) is unreliable, for the same cause:
 
 - **Normal load:** passed 50 of 50 runs.
 - **Contention:** failed 2 of 300 runs, three processes with separate databases. Both times `receive` was never entered, so `committed.wait(timeout=0.2)` failed.
@@ -179,7 +181,7 @@ Two small differences, both stricter:
 | `set REVIEWBOUND_P3_T5_ARTIFACT_DIRECTORY` | 1 | `test_model_contributions`, real frozen artifact |
 | `platform not supported: needs Windows job objects` | 4 | `test_experiment_m4b.SupervisorTests` |
 
-**Do the skips hide failures?** Every skip is decided by a decorator before its test body runs, so a skipped test cannot hide a failure in its own body. Every module's unittest total matched the skip lines the runner read. Every skipped test is still untested in Linux CI, and needs the owner's Windows run with private files.
+**Effect of the skips on failure detection.** Every skip is decided by a decorator before its test body runs, so a skipped test cannot hide a failure in its own body. Every module's unittest total matched the skip lines the runner read. Every skipped test is still untested in Linux CI, and needs the owner's Windows run with private files.
 
 **Compared with main:** the 19 private skips that CI already accepted are unchanged. The m4b private skip is the same test as before, now with the standard reason. The 4 platform skips are the same tests as before, minus the refusal test that now runs.
 

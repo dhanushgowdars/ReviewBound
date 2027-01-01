@@ -1,13 +1,16 @@
 # Phase 0 — feasibility and repository foundation
 
-**Goal:** establish durable source control, permitted data access, a point-in-time feature contract, and an honest Test Mode boundary before training. No claimed accuracy or production payment action in this phase.
+> **Historical implementation record.** It documents the work as it was planned and carried out at the dates given. For the released system see the [documentation index](../README.md).
+
+
+**Goal:** establish durable source control, permitted data access, a point-in-time feature contract, and a documented Test Mode boundary before training. No claimed accuracy or production payment action in this phase.
 
 Each task should fit a focused 1–2 hour session; split a task if its actual scope grows. A blocked remote task does not prevent read-only feasibility checks, but do not move to Phase 1 until the gate at the end passes.
 
 ## P0-T0 — lock name and execution roadmap
 
 - **Allowed files:** `README.md`, `AGENTS.md`, `docs/ROADMAP.md`, `docs/DECISIONS.md`, `docs/PROPOSALS.md`, `docs/PROGRESS.md`, this phase file.
-- **Work:** use ReviewBound publicly, record the owner's name/scope decisions, and preserve the source blueprint byte-for-byte with its checksum.
+- **Work:** use ReviewBound publicly, record the project owner's name/scope decisions, and preserve the source blueprint byte-for-byte with its checksum.
 - **Checks:** roadmap lists F1–F11, phase gates, stack, dataset/model/evaluation and project workflow; no stale public-facing name except when identifying the original blueprint; checksum passes.
 - **Out of scope:** repository creation, dataset acquisition, training, UI implementation.
 

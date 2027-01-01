@@ -1,5 +1,8 @@
 # Phase 3 integration verification and gate evidence
 
+> **Historical implementation record.** It documents the work as it was planned and carried out at the dates given. For the released system see the [documentation index](README.md).
+
+
 **Verification date:** 30 November 2026
 
 **Implementation reviewed:** `ba6eb1f9b5135d1509cd3962a32818efc187e31a` (`phase3/investigator-workflow`)
@@ -44,7 +47,7 @@ Observed runtime and principal pins:
 - React/React DOM 19.3.1, TypeScript 7.0.2, Vite 8.4.0, Vitest 5.1.2, Playwright 1.65.1 and `pg` 8.23.1.
 - PostgreSQL image/version remains 17.11; Docker engine reported 28.5.1.
 
-The first `npm ls --depth=0` was accidentally issued from the checkout root and inspected an unrelated parent package. The correctly scoped command from `web` passed with the dependency tree above.
+The first `npm ls --depth=0` was issued from the checkout root and inspected an unrelated parent package. The correctly scoped command from `web` passed with the dependency tree above.
 
 ## 2. Integrity identities
 
@@ -221,7 +224,7 @@ The first sandboxed Vitest invocation could not spawn workers (`EPERM`) and ran 
 - Previous evidence databases were not truncated, rewritten or used as P3-T9 gate targets.
 - Final-test rows and labels remain closed.
 - The frozen model, preprocessor, feature schema and 1% policy are unchanged.
-- Every observed ReclaimRail container remains exited or created as before; all ReclaimRail networks, volumes and data remain present. No ReclaimRail resource was started, stopped, restarted, deleted or modified.
+- Every observed unrelated container remains exited or created as before; all unrelated networks, volumes and data remain present. No unrelated resource was started, stopped, restarted, deleted or modified.
 - Docker Desktop had to be started because its engine was initially unavailable. Only `reviewbound-p3-postgres` was explicitly started. No Docker teardown, prune or volume removal was used.
 - Ignored outputs include the two isolated environments, `web/node_modules`, `web/dist`, Playwright cache/results, preparation/explanation checkpoints, raw data, artifacts and disposable PostgreSQL data.
 
@@ -244,7 +247,7 @@ Two attempts to bootstrap a venv inside the system-temp checkout failed because 
 | Required automated/browser checks | Pass | Backend 133/133, frontend 28/28, typecheck/build, and all decision/reveal/missed/restart browser cases passed. |
 | Preservation/scope | Pass | Only five P3-T9-allowed tracked files; blueprint/decisions/product source/dependencies/frozen assets/resources unchanged. |
 
-## 11. Honest limitations and handoff
+## 11. Limitations and scope boundary
 
 - This is a local historical IEEE-CIS validation replay, not production authentication, multitenancy, deployment or a live payment action system.
 - Scores remain uncalibrated risk scores. Masked attributes and history keys remain proxies, not verified identities or causal explanations.

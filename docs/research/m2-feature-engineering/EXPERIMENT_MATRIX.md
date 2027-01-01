@@ -1,5 +1,7 @@
 # M3 experiment matrix
 
+> **Research record.** Results are reported as measured at the dates given. Summary: [ML research summary](../../ML_RESEARCH_SUMMARY.md).
+
 Part of [the M2 report](M2_REPORT.md). **Stages A to C are milestone [M3a](../m3a-encoding-and-iterations/PROTOCOL.md). Later stages need approval.** [M3a results](../m3a-encoding-and-iterations/M3A_REPORT.md) are in. [M3b](../m3b-diagnostics-and-behaviour/PROTOCOL.md), [M3b-2](../m3b2-family-attribution/PROTOCOL.md) and [M3c-1](../m3c1-seed-stability/PROTOCOL.md) ran their own fixed lists, not stages D to H. It replaces the experiment table in [the M1 plan](../model-improvement-audit/EXPERIMENT_PLAN.md); the changes are listed below.
 
 Plan `m3-plan-v2`, hash `8f304c1dcc1a34cfa74d0ad9ed95df8c68b3469f33f74412930488e646375a52`. Any edit to [`experiments/plan.py`](../../../experiments/plan.py) changes the hash, and old results are then refused.

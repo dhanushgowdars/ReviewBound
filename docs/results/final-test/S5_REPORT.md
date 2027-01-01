@@ -2,7 +2,7 @@
 
 **Evaluation completed. The candidate acceptance gate failed.** N3 did not meet either D-008 limit. Following D-019 point 5, the failure is published, A0 stays as the existing historical baseline without being called the gate winner, and N3 stays inactive.
 
-Run once on the owner's computer on 26 December 2026, under the protocol approved at SHA-256 `cdf20350b2e6c31fa154ba0c89b37a62f1662a4415c552ec2efe3ad679638e0e`. Nothing was retrained, rerun or changed after the labels opened. This report is aggregate only: no payment ID, row, score or label is published.
+Run once, locally, on 26 December 2026, under the protocol approved at SHA-256 `cdf20350b2e6c31fa154ba0c89b37a62f1662a4415c552ec2efe3ad679638e0e`. Nothing was retrained, rerun or changed after the labels opened. This report is aggregate only: no payment ID, row, score or label is published.
 
 ## 1. Files and hashes
 
@@ -12,7 +12,7 @@ Run once on the owner's computer on 26 December 2026, under the protocol approve
 | `final_result.json` | `8067976acc64a6cfab76e64f082bbe93e5ef9f6351fedb7be3abd8224f1a934a` | Equals the receipt's entry. `COMPLETED_RESULT_SHA256` now holds it, so every real stage refuses |
 | `final_receipt.json` | `acbf6841de7560b90c2666afa3afbf87cadce04faceaa05fa7930d5e1d6fe5ba` | Its code hashes equal the code at the result commit; its N3 hashes equal D-019 |
 
-The pass and fail decision and every interval were recomputed from the published day totals with the committed `judge` code, and match the result exactly. The commit that sets `COMPLETED_RESULT_SHA256` changes `experiments/final_test.py`, so that one file's hash now differs from the receipt, on purpose, as with M4B.
+The pass and fail decision and every interval were recomputed from the published day totals with the committed `judge` code, and match the result exactly. The commit that sets `COMPLETED_RESULT_SHA256` changes `experiments/final_test.py`, so that one file's hash now differs from the receipt. This is intentional, as with M4B.
 
 ## 2. Scope
 
@@ -118,7 +118,7 @@ Development figures: [M4B report](../../research/m4-model-selection/M4B_REPORT.m
 Two things changed between the periods.
 
 1. **There were fewer frauds to find.** The fraud rate fell from 3.93% to 3.39%. Had N3 kept the same ratio (13.3 times the fraud rate), its precision would have been about 45%. That accounts for about 7 of the 16 points lost.
-2. **The ranking was weaker.** The other 9 points or so. N3's ratio fell from 13.3 to 10.8 and its recall from 13.2% to 10.57%, about a fifth lower. A0 fell by a similar share.
+2. **The ranking was weaker.** This accounts for the other 9 points, approximately. N3's ratio fell from 13.3 to 10.8 and its recall from 13.2% to 10.57%, about a fifth lower. A0 fell by a similar share.
 
 A likely cause of the second point is the age of the fitting data. Both models were fitted once, on the same 354,324 training payments (D-019), and were never refitted. The held-out days are further from that data than the development days. The research had already seen this kind of sensitivity: with the last 28 days of fitting history removed, every model lost 30% to 47% of its finds ([AI research journey](../../AI_RESEARCH_JOURNEY.md)). The loss here is smaller than that. The two are not a matched comparison.
 

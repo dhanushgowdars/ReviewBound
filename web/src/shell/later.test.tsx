@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { later } from "./later";
@@ -12,7 +12,9 @@ describe("a page that loads when it is opened", () => {
     const Page = later<{ word: string }>("Research", async () => ({ default: Real }));
     render(<main><Page word="one" /></main>);
     screen.getByRole("heading", { name: "Research" }).focus();
-    expect(await screen.findByRole("heading", { name: "The real page, one" })).toHaveFocus();
+    const heading = await screen.findByRole("heading", { name: "The real page, one" });
+    // The focus moves just after the heading appears.
+    await waitFor(() => expect(heading).toHaveFocus());
   });
 
   it("takes no focus from someone who has moved on, and is there at once the second time", async () => {

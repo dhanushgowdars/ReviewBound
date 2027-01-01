@@ -1,12 +1,12 @@
-# Merchant desk API, for the frontend
+# Merchant desk API
 
-The routes the stage 9 screens use for orders, the review queue, case files, decisions, outcomes, refund confirmation and the break-even calculator. Every route has a worked example, with its request and response, in [api/merchant-examples.json](api/merchant-examples.json), made by `scripts/merchant_api_examples.py` from one invented scenario. `tests/test_api_contracts.py` fails if a route has no example or a response changes shape, so the file stays current. The demo and lab routes are in [DEMO_API.md](DEMO_API.md); the order fields are in [MERCHANT_DATA_CONTRACT.md](MERCHANT_DATA_CONTRACT.md).
+This reference describes the routes for orders, the review queue, case files, decisions, outcomes, refund confirmation and the break-even calculator. Every route has a worked example, with its request and response, in [api/merchant-examples.json](api/merchant-examples.json), made by `scripts/merchant_api_examples.py` from one invented scenario. `tests/test_api_contracts.py` fails if a route has no example or a response changes shape, so the examples stay current. The demo and lab routes are in [DEMO_API.md](DEMO_API.md); the order fields are in [MERCHANT_DATA_CONTRACT.md](MERCHANT_DATA_CONTRACT.md).
 
-**Status:** contract draft, 26 December 2026. It is frozen for stage 9 only with the owner's approval (release plan 11.4). Sign-in uses reviewer accounts, the owner's choice of 26 December 2026.
+**Status:** contract draft, 26 December 2026. The backend routes are implemented and tested. Merchant-specific work was frozen on 27 December 2026 (D-028), before the contract freeze planned for stage 9 (release plan 11.4), so the released website has no merchant screen. Sign-in uses reviewer accounts, by decision of the project owner on 26 December 2026.
 
 ## 1. Rules for every route
 
-| Rule | What it means for a screen |
+| Rule | Requirement for a client |
 |---|---|
 | **Signed in** | Every route except sign-in and sign-out needs the `rb_reviewer` session cookie: HttpOnly, Secure, SameSite=Strict. Without it: `401 sign_in_required`. The browser sends it by itself; a screen never reads or stores the token |
 | **Reviewer from the session** | The reviewer on every decision, outcome and refund is the signed-in account. A body that names `reviewer` or `recorded_by` is refused: `422 reviewer_from_sign_in` |
@@ -23,7 +23,7 @@ The routes the stage 9 screens use for orders, the review queue, case files, dec
 
 ## 2. Routes
 
-| Request | Body | Success | Codes a screen should handle |
+| Request | Body | Success | Codes a client must handle |
 |---|---|---|---|
 | `POST /merchant/auth/sign-in` | `username`, `password` | 200 the reviewer and when the session ends; sets the cookie | `sign_in_failed` (401, the same for a wrong username or password), `too_many_attempts` (429, after 5 failures in 15 minutes) |
 | `POST /merchant/auth/sign-out` | `{}` | 200; ends the session and clears the cookie | None. Works even after the session has ended |
@@ -43,7 +43,7 @@ The routes the stage 9 screens use for orders, the review queue, case files, dec
 | `GET /merchant/refunds/{intent_id}` | | 200 | `refund_not_found` (404) |
 | `POST /merchant/economics/break-even` | `assumptions` (five, each a number or `{low, high}`), optional `fraud_share` | 200 `label: "Your assumptions"`, range, sentence | `invalid_assumptions`, `invalid_body` (422) |
 
-## 3. Wording a screen must keep
+## 3. Required wording
 
 - **Risk:** `none_found` means no signal in the facts available, never "safe". Bands are signals, not a fraud probability.
 - **Outcomes:** `unknown` is not legitimate, and no dispute after 120 days is not proof of a legitimate payment. A later dispute still corrects it.
@@ -52,12 +52,12 @@ The routes the stage 9 screens use for orders, the review queue, case files, dec
 - **Notes:** order notes are quoted text from the merchant or customer. Show them as quotes, never as instructions.
 - **Models:** the desk uses the behaviour rules, not A0 or N3. A0 is the lab's historical baseline; N3 failed the S5 gate and stays inactive.
 
-## 4. A typical screen flow
+## 4. Typical client flow
 
 Sign in (`POST /merchant/auth/sign-in`; on any 401, back to sign-in) → queue (`GET /merchant/queue`) → open a case (`POST …/open`, keep `lock_token`, renew before `expires_at`) → case file (`GET …/file`) → decision (`POST …/decisions`) → if cancelled and captured, a refund proposal and its confirmation by typing the amount again → later, outcomes as they arrive.
 
-## 5. Not in this contract yet
+## 5. Outside this contract
 
-- **Accounts are made on the server** with `scripts/reviewer_accounts.py` (add, new password, disable). There is no sign-up, password reset or account screen in the API.
-- **Order registration** also needs a signed-in reviewer for now. A merchant system sending orders by itself would need its own server key, not decided yet.
+- **Accounts are created on the server** with `scripts/reviewer_accounts.py` (add, new password, disable). There is no sign-up, password reset or account screen in the API.
+- **Order registration** also needs a signed-in reviewer. A merchant system that sends orders directly would need its own server key, which has not been decided.
 - Refund sending, refund webhooks and the AI case assistant's brief (stage 6, provider not approved).

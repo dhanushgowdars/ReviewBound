@@ -1,11 +1,14 @@
-# Step 5: the professional frontend
+# Step 5: investigation frontend
 
-**Status: the lab contract is frozen at `a29c3de` (confirmed by the owner, 28 December 2026). The [design addendum](../FRONTEND_DESIGN_ADDENDUM.md) was accepted by the owner on 29 December 2026 (D-029). Part 5.0 is merged. Part 5.1 is accepted and merged (`a9889de`). Part 5.2 is accepted and merged (`2fcbf63`). Parts 5.3, 5.4 and 5.5 are merged (pull requests 40 to 42), and the owner accepted the complete frontend on 30 December 2026 (D-030). This task is closed. The owner allowed 5.3, 5.4, 5.5 and step 6 to follow each other without a stop between them (29 December 2026);** the entry gates are listed in [PROGRESS](../PROGRESS.md). **Authority:** D-028, [release plan 11.10](../V1_RELEASE_PLAN.md#1110-correction-of-27-december-2026-d-028), and the [T1 audit](../research/2026-12-23-t1-frontend-audit.md#findings-tracker) for the 22 findings. Prepared API answers in tests.
+> **Historical implementation record.** It documents the work as it was planned and carried out at the dates given. For the released system see the [documentation index](../README.md).
+
+
+**Status: the lab contract is frozen at `a29c3de` (confirmed by the project owner, 28 December 2026). The [design addendum](../FRONTEND_DESIGN_ADDENDUM.md) was accepted by the owner on 29 December 2026 (D-029). Part 5.0 is merged. Part 5.1 is accepted and merged (`a9889de`). Part 5.2 is accepted and merged (`2fcbf63`). Parts 5.3, 5.4 and 5.5 are merged (pull requests 40 to 42), and the owner accepted the complete frontend on 30 December 2026 (D-030). This task is closed. The owner allowed 5.3, 5.4, 5.5 and step 6 to follow each other without a stop between them (29 December 2026);** the entry gates are listed in [PROGRESS](../PROGRESS.md). **Authority:** D-028, [release plan 11.10](../V1_RELEASE_PLAN.md#1110-correction-of-27-december-2026-d-028), and the [T1 audit](../research/2026-12-23-t1-frontend-audit.md#findings-tracker) for the 22 findings. Prepared API answers in tests.
 
 | | |
 |---|---|
 | **Task ID** | WP-7, in parts 5.0 to 5.5 |
-| **Branches, owners** | One `duet/s5-…` branch for each part, one at a time. Claude Duet, or local Claude Code when the owner asks for it (D-029). Browser checks: the owner or local Claude Code, recorded on `local/s5-browser-checks` (documents only) |
+| **Branches, owners** | One `duet/s5-…` branch for each part, one at a time. The cloud AI agent, or the local AI agent (Claude Code) when the owner asks for it (D-029). Browser checks: the owner or the local AI agent, recorded on `local/s5-browser-checks` (documents only) |
 | **Starts from** | Private `main` after the freeze. Each part starts after the part before it is merged |
 | **Step** | 5 of D-028 |
 | **Rows** | FA-21, FA-04, FA-14, FA-27, FA-28, FA-29, the screens of S1, S6, S11 and S12, findings B1 to B12 and P1 to P10 |
@@ -13,13 +16,13 @@
 
 ## 1. Before any part: the design addendum
 
-The [frontend specification of 4 December 2026](../ReviewBound-Frontend-Implementation-Spec.md) is the starting point again. A short addendum, accepted by the owner before part 5.0, covers what it lacks: the shell, the Evidence screen, the three data labels of release plan 11.10, and the four screen sizes. It is a document, not a screen.
+The frontend specification of 4 December 2026 is the starting point again. A short addendum, accepted by the owner before part 5.0, covers what it lacks: the shell, the Evidence screen, the three data labels of release plan 11.10, and the four screen sizes. It is a document, not a screen.
 
 **Accepted 29 December 2026:** [FRONTEND_DESIGN_ADDENDUM.md](../FRONTEND_DESIGN_ADDENDUM.md). It holds the owner's eight refinements and the part each belongs to. **Every part also updates the [coverage register](../FRONTEND_COVERAGE.md)** and records its hours there.
 
 ## 2. Parts, in order
 
-The existing components are kept and improved: `ReplayQueue`, `CasePanel`, `ContributionList`, `DecisionForm`, `OutcomePanel`, `MissedCases`, `RunSummary`, `PolicyLab`. None is written again from nothing.
+The existing components are kept and improved: `ReplayQueue`, `CasePanel`, `ContributionList`, `DecisionForm`, `OutcomePanel`, `MissedCases`, `RunSummary`, `PolicyLab`. None is rewritten from scratch.
 
 | Part | Branch | Screen | Done when |
 |---|---|---|---|
@@ -36,7 +39,7 @@ The existing components are kept and improved: `ReplayQueue`, `CasePanel`, `Cont
 - Keyboard use throughout, visible focus, and labels that say what a control does.
 - **The data label on every view:** historical, synthetic, or Razorpay Test Mode. A synthetic view never says IEEE-CIS, LightGBM or fraud. A historical view names A0 as a research baseline that did not meet the acceptance limits.
 - No chat box, no chance of fraud, no claim of savings.
-- **A finding is closed only after it is seen in a real browser.** The owner or local Claude Code checks each part at all four sizes and by keyboard. Screens with real dataset rows stay out of Git.
+- **A finding is closed only after it is seen in a real browser.** The owner or the local AI agent checks each part at all four sizes and by keyboard. Screens with real dataset rows stay out of Git.
 
 ## 4. Allowed files
 
@@ -57,15 +60,15 @@ npx playwright test
 
 run in `web/`, and `python scripts/check_docs.py` at the top.
 
-## 7. Hand-back
+## 7. Completion records
 
-Each part: its findings marked "Closed in a real browser" with the date, only after the browser check. Edit `docs/PROGRESS.md` and `docs/REQUIREMENTS.md` last.
+Each part: its findings marked "Closed in a real browser" with the date, only after the browser check.
 
 ---
 
-## Record: this file as approved under D-027
+## Superseded specification (D-027)
 
-**Not current.** Kept unchanged so that frozen work can be reopened without being written again. Where it disagrees with the text above, the text above is the task.
+**Superseded by the text above.** The original scope and acceptance criteria are retained so that deferred work can be reopened without being specified again. Names and wording were edited for publication; where the two texts differ, the text above applies.
 
 **Package 7: the desk and lab screens**
 
@@ -74,7 +77,7 @@ Each part: its findings marked "Closed in a real browser" with the date, only af
 | | |
 |---|---|
 | **Task ID** | WP-7, in parts WP-7.0 to WP-7.8 |
-| **Branches, owners** | One `duet/s9-…` branch for each part, Claude Duet, one at a time. Browser checks: the owner with local Claude Code, recorded on `local/s9-browser-checks` (documents only) |
+| **Branches, owners** | One `duet/s9-…` branch for each part, the cloud AI agent, one at a time. Browser checks: the owner with the local AI agent, recorded on `local/s9-browser-checks` (documents only) |
 | **Starts from** | Private `main` after the freeze. Each part starts after the part before it is merged |
 | **Stage** | 9 |
 | **Rows** | FA-21, FA-04, FA-14, FA-27, FA-28, FA-29, S1, S6, S11 (on A0), S12, findings B1 to B12 and P1 to P10 |
@@ -82,7 +85,7 @@ Each part: its findings marked "Closed in a real browser" with the date, only af
 
 ### 1. Before any screen: the design specification
 
-Written by local Claude Code while packages 2 to 5 run. It replaces the frontend specification of 4 December 2026 for the desk. It fixes the layout, typeface, colours, spacing, table and form patterns, the wording rules of `docs/MERCHANT_API.md` section 3, and the four screen sizes. It is a document, not a screen.
+Written by the local AI agent while packages 2 to 5 run. It replaces the frontend specification of 4 December 2026 for the desk. It fixes the layout, typeface, colours, spacing, table and form patterns, the wording rules of `docs/MERCHANT_API.md` section 3, and the four screen sizes. It is a document, not a screen.
 
 ### 2. Parts, in order
 
@@ -104,7 +107,7 @@ Written by local Claude Code while packages 2 to 5 run. It replaces the frontend
 - Keyboard use throughout, visible focus, and labels that say what a control does.
 - The data label on every page: historical research, synthetic, Test Mode, or your assumptions.
 - No chat box, no fraud score, no probability, no claim of savings.
-- **A finding is closed only after it is seen in a real browser.** The owner or local Claude Code checks each part at all four sizes and by keyboard, and records it with screenshots.
+- **A finding is closed only after it is seen in a real browser.** The owner or the local AI agent checks each part at all four sizes and by keyboard, and records it with screenshots.
 
 ### 4. Allowed files
 
@@ -125,6 +128,6 @@ npx playwright test
 
 run in `web/`, and `python scripts/check_docs.py` at the top.
 
-### 7. Hand-back
+### 7. Completion records
 
-Each part: its findings marked "Closed in a real browser" with the date, only after the browser check. Edit `docs/PROGRESS.md` and `docs/REQUIREMENTS.md` last.
+Each part: its findings marked "Closed in a real browser" with the date, only after the browser check.

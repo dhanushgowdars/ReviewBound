@@ -1,14 +1,16 @@
-# M3c-1 report: do the gains hold over five seeds?
+# M3c-1 report: stability of the gains over five seeds
 
-**23 December 2026.** Branch `v1/m3c1-seed-stability`, local only. 210 fits, none failed or retried.
+> **Research record.** Results are reported as measured at the dates given. Summary: [ML research summary](../../ML_RESEARCH_SUMMARY.md).
 
-| Question | Answer |
+**23 December 2026.** Branch `v1/m3c1-seed-stability`. 210 fits, none failed or retried.
+
+| Topic | Finding |
 |---|---|
-| Do the challengers beat A0? | **Yes, on these training days.** A2, B4, L5, N2 and N3 beat it for all five seeds, with full and late labels. All five pass all six rules. |
-| Which is best with late labels? | **N3 by the average (667), but N2 (656) and L5 (652) are level with it.** The data cannot separate them. |
-| Is N2's lead stable? | **Over A2, yes: 5 of 5 seeds. Over L5, no: 3 of 5.** The written test needed both, so it fails. |
-| Is N2's 255 in W2 repeated? | **No.** Sampled runs find 218 to 230. N2 still beats A2 there for every seed. |
-| Is P1's 710 stable? | **Yes:** 713 on average. It still fails the rules with full labels, so it stays a reference. |
+| Challengers against A0 | **Ahead on these training days.** A2, B4, L5, N2 and N3 beat it for all five seeds, with full and late labels. All five pass all six rules. |
+| Ranking with late labels | **N3 by the average (667), but N2 (656) and L5 (652) are level with it.** The data cannot separate them. |
+| Stability of N2's lead | **Stable over A2 (5 of 5 seeds), not stable over L5 (3 of 5).** The predefined test required both, so it fails. |
+| Repetition of N2's 255 in W2 | **Not repeated.** Sampled runs find 218 to 230. N2 still beats A2 there for every seed. |
+| Stability of P1's 710 | **Stable:** 713 on average. It still fails the rules with full labels, so it stays a reference. |
 | Shortlist | **N3, N2 and L5** |
 
 **No model is promoted.** Validation and the final period stayed closed.
@@ -19,7 +21,7 @@
 | [results.md](results.md) | Every seed, metric, window and interval |
 | [Section 15](#15-evidence-closure-24-december-2026) | Later checks: rule sources, actual rows, direct comparisons and corrections |
 
-**Names.** *Full labels*: fitted on all fitting days. *Late labels*: the last 28 fitting days removed, inputs and labels together. This tests sensitivity to missing recent history. It is not proof of real reporting delays. *Sampled*: this run, where each tree sees a random 90% of the rows. *Unsampled*: the earlier runs, which see all rows. Every count is out of 1,848 reviews.
+**Names.** *Full labels*: fitted on all fitting days. *Late labels*: the last 28 fitting days removed, inputs and labels together. This measures sensitivity to missing recent history, not real reporting delays ([definition](#definition-of-the-28-day-test)). *Sampled*: this run, where each tree sees a random 90% of the rows. *Unsampled*: the earlier runs, which see all rows. Every count is out of 1,848 reviews.
 
 ## 1. Setups
 
@@ -35,7 +37,7 @@ All use LightGBM 4.6.0 with 626 trees, 31 leaves, depth 8 and rate 0.07. The fiv
 | **N3** | N2 without raw `card1` | 38 |
 | **P1** (reference only) | N2 without raw `card1` and `card2` | 37 |
 
-**Sampling was real.** All 210 models contain `bagging_fraction=0.9`, `bagging_freq=1` and the planned seed. The number of rows sampled for each of the 626 trees is identical across all seven setups within each seed, window and condition. A test on made-up data gives the same result. [Section 15](#15-evidence-closure-24-december-2026) checks the actual rows.
+**Sampling verification.** All 210 models contain `bagging_fraction=0.9`, `bagging_freq=1` and the planned seed. The number of rows sampled for each of the 626 trees is identical across all seven setups within each seed, window and condition. A test on generated data gives the same result. [Section 15](#15-evidence-closure-24-december-2026) checks the actual rows.
 
 ## 2. Full labels
 
@@ -65,7 +67,7 @@ All use LightGBM 4.6.0 with 626 trees, 31 leaves, depth 8 and rate 0.07. The fiv
 
 **N3's first place rests on one seed.** Seed 20261127 gives it 702. Without that seed, N3 averages 658 and N2 averages 660. This check was made after seeing the results and changes nothing in the written order.
 
-**Every model still loses 30% to 47% when labels are late.** That is a much larger effect than the choice between these setups.
+**Every model loses 30% to 47% when labels are late.** That is a much larger effect than the choice between these setups.
 
 ## 4. First frauds and new cards
 
@@ -98,7 +100,7 @@ Missing-region results are almost the same as product C, because nearly all of t
 
 The five eligible setups win every seed. P1 loses one with full labels.
 
-## 6. Is N2 stable?
+## 6. Stability of N2
 
 Late labels, same seed.
 
@@ -121,9 +123,9 @@ Late labels, same seed.
 | **L5** | 208 | 219 / 240 / 227 / 219 / 214 | 223.8 |
 | **N3** | 236 | 231 / 251 / 229 / 230 / 237 | 235.6 |
 
-- **The level of 255 is not repeated,** so by the written test the answer is no. The mean is nearer A2's old 217 than 255.
+- **The level of 255 is not repeated,** so the predefined test is not met. The mean is nearer A2's old 217 than 255.
 - **The lead in W2 is repeated.** N2 beats A2 there for all five seeds, by 24 on average.
-- **What this shows:** 255 is unusually high for this setup when its rows change slightly. It does not show that 255 was an error or luck. That model saw all the rows, these saw 90%, and we did not retrain it here.
+- **What this shows:** 255 is unusually high for this setup when its rows change slightly. It does not show that 255 was an error or a chance result. That model saw all the rows, these saw 90%, and it was not retrained here.
 
 **Where N2's +51 over A2 comes from:**
 
@@ -168,20 +170,20 @@ Mean extra frauds. No new training.
 
 ## 8. P1, research only
 
-| Does removing raw `card1` and `card2`… | Against N2 | Against N3 |
+| Effect of removing raw `card1` and `card2` | Against N2 | Against N3 |
 |---|---|---|
-| Improve late-label results? | **Yes, 5 of 5 seeds:** +57 (−4 to +118) | **Yes, 4 of 5:** +47 (−12 to +107) |
-| Find more first frauds, late? | 51 against 7 | 51 against 28 |
-| Find more on unseen cards, late? | 16 against 7 | 16 against 12 |
-| Fall less when labels are late? | 30% against 41% | 30% against 38% |
-| Spread over more cards, late? | 204 proxies against 112 | 204 against 141 |
-| Cost anything with full labels? | **−99** (−147 to −53) | **−46** (−82 to −9) |
+| Late-label results | **Improved in 5 of 5 seeds:** +57 (−4 to +118) | **Improved in 4 of 5:** +47 (−12 to +107) |
+| First frauds found, late | 51 against 7 | 51 against 28 |
+| Found on unseen cards, late | 16 against 7 | 16 against 12 |
+| Fall when labels are late | 30% against 41% | 30% against 38% |
+| Spread over cards, late | 204 proxies against 112 | 204 against 141 |
+| Cost with full labels | **−99** (−147 to −53) | **−46** (−82 to −9) |
 
 - **P1's result is stable,** by the test written beforehand. The intervals over days still just include zero.
 - **The gain is in W3:** +57 of the +57 over N2. W1 is −18 and W2 is +19.
 - **It stays a reference.** It fails rules 1, 2 and 4.
 
-**For a later, separate decision only:** if real labels usually arrive weeks late, rules based on full labels may prefer the wrong model. That is a question about the rules for a future experiment, not a reason to change these.
+**For a later, separate decision only:** if real labels usually arrive weeks late, rules based on full labels may prefer the wrong model. That is a question for the rules of a future experiment. It does not change these rules.
 
 ## 9. Uncertainty
 
@@ -198,8 +200,7 @@ Mean extra frauds. No new training.
 - **Seeds are averaged before days are resampled,** so each payment counts once.
 - **3, 7 and 14-day blocks agree** on every lead over A0 for the five eligible setups. The 14-day intervals look narrow only because few blocks fit in 20 days.
 - **Five seeds are not five datasets.** They share the same payments and days. They cannot show how a model does on new months.
-- **The best setup is probably flattered.** These days have been used to compare many setups. The intervals do not correct for that.
-- **The late-label test removes fitting history.** It does not measure real reporting delays.
+- **The leading result is probably optimistic.** These days have been used to compare many setups. The intervals do not correct for that.
 
 ## 10. The six rules
 
@@ -225,7 +226,7 @@ Rule 4 uses this run. The others use the unsampled runs, as written before train
 | 3 | **L5** | 651.6 | 1,110.6 | 21.2 | Level with N2 without the time input | Finds fewer first frauds than A0 |
 
 - **A2 and B4 pass every rule but leave the shortlist.** N3 is clearly ahead of both with late labels: +61 (+23 to +101) and +44 (+8 to +81).
-- **Our engineering preference is to carry N3 and L5 forward.** This is not a statistical result: see [section 15](#15-evidence-closure-24-december-2026). No winner is declared.
+- **The engineering preference is to carry N3 and L5 forward.** This is not a statistical result: see [section 15](#15-evidence-closure-24-december-2026). No winner is declared.
 
 ## 12. Time, memory and size
 
@@ -291,7 +292,7 @@ The setups therefore used the same rows for the same seed, window and condition.
 
 **The one difference:** in one A0 tree (seed 20261128, W2, full labels), 19 of 201,375 rows sit in another leaf. The sample is right, because every split above that point matches. The rows part at one split on a rare one-hot `card3` value. The likely cause is that LightGBM packs rare one-hot columns together and [allows a few overlaps](https://github.com/microsoft/LightGBM/blob/v4.6.0/src/io/dataset.cpp). We did not inspect the packing itself. Saved scores and results are unaffected.
 
-### Where each rule's number comes from
+### Source of each rule's measurement
 
 **The mix is deliberate, and was written in the protocol before training.** There is no calculation error. Rules 1, 2, 3, 5 and 6 test the model that would be used, which sees all rows. Rule 4 tests whether the gain survives small changes in the training rows.
 
@@ -315,9 +316,9 @@ So A2's +113 (rule 1) and +118 (five-seed mean) are different measurements. The 
 | N3 | W1, +1.06 | +0.033 / +0.032 / +0.043 | +0.036 |
 | P1 | W1, −0.89 | +0.021 / +0.026 / +0.027 | +0.024 |
 
-**New finding: rule 3 is close for N2 and L5.** If the unsampled rules are applied to each sampled run, for information only, both would fail rule 3 for seed 20261127: N2 at −3.01 points and L5 at −2.13, both in W1. A2, B4 and N3 would pass for every seed. The written rules do not use this, so eligibility does not change.
+**Additional finding: the rule 3 margin is narrow for N2 and L5.** If the unsampled rules are applied to each sampled run, for information only, both would fail rule 3 for seed 20261127: N2 at −3.01 points and L5 at −2.13, both in W1. A2, B4 and N3 would pass for every seed. The written rules do not use this, so eligibility does not change.
 
-### N3, N2 and L5 directly
+### Direct comparison of N3, N2 and L5
 
 Differences in frauds found.
 
@@ -373,7 +374,7 @@ N3 removes one column, the raw `card1` code. Card information stays in through:
 
 N3 therefore relies less on remembering a single card value. It is not independent of card history.
 
-### What the 28-day test is
+### Definition of the 28-day test
 
 It is a **sensitivity experiment on the supervised fitting history:** the last 28 fitting days are removed, inputs and labels together. The dataset does not record when a fraud was reported, so this does **not** show real reporting delays, and 28 days is an assumption. "Late labels" in this report is only a short name for it.
 
@@ -390,9 +391,9 @@ It is a **sensitivity experiment on the supervised fitting history:** the last 2
 | Late labels described as a stress test | Described exactly, above |
 | Rule 3 weakness of N2 and L5 was not reported | Reported above |
 
-### What was not verified
+### Items not verified
 
 - **Linux and GitHub CI:** not run for M3c-1 or for this closure.
 - **Tests:** the full suite was not run again, because no tested code changed since 351 of 351 passed. 43 tests in four experiment modules were run and pass. One of them fits a 30-tree model on invented rows. No model was fitted on project data.
 - **PostgreSQL 17:** tests used a temporary PostgreSQL 18. The project normally uses 17.
-- **Backups:** on the same laptop only. They hold Git history, not the 833 MB of private models and scores. Those can only be rebuilt by training again.
+- **Private artefacts:** the 833 MB of models and scores are not in Git. They can only be rebuilt by training again.

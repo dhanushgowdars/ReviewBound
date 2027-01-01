@@ -1,6 +1,6 @@
 # IEEE-CIS dataset inventory
 
-**Status (26 November 2026): real permitted training-file inventory complete.** The owner accepted the competition terms. This report contains aggregate results only; the raw CSVs and local JSON manifest remain Git-ignored.
+**Status (26 November 2026): inventory of the two training files complete.** The files were obtained under the competition terms ([access record](DATA_ACCESS.md)). This report contains aggregate results only; the raw CSVs and local JSON manifest remain Git-ignored.
 
 ## Reproduce locally
 

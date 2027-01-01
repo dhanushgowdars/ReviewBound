@@ -1,14 +1,12 @@
 # Model comparison
 
-25 December 2026. Every number comes from a saved result. Names are explained in [section 5](#5-names).
+25 December 2026, with the held-out results added on 26 December 2026 and wording revised on 1 January 2027. This document compares every evaluated model at equal review capacity. All figures come from saved results. Model names are defined in [section 5](#5-model-names).
 
-**Updated 30 December 2026, wording only.** These are development results. On the held-out days N3 later failed both limits ([report](results/final-test/S5_REPORT.md)), so neither model is approved for live payments.
+The results cover three separate sets of days: development validation, research windows and the held-out evaluation. **Figures from different sets are not comparable.** The release decision rests on the held-out evaluation in section 3, where N3 did not meet the acceptance criteria. Neither model is approved for live payments.
 
-**Three sets of days, kept apart:** development validation, research windows and the final test. **Numbers from different sets must not be compared.**
+## 1. Development validation
 
-## 1. Development validation: the main comparison
-
-Days 102 to 140. 115,790 payments, 4,551 with a fraud label. **Every model gets the same 1,143 reviews,** 1% of each day.
+Days 102 to 140. 115,790 payments, 4,551 with a fraud label. **Every model receives the same 1,143 reviews,** 1% of each day.
 
 ![Frauds found in 1,143 reviews: amount rule 65, best logistic regression 372, best shallow tree 384, A0 542, N3 599](research/evidence/equal_workload.svg)
 
@@ -25,7 +23,7 @@ Days 102 to 140. 115,790 payments, 4,551 with a fraud label. **Every model gets 
 | **A0, historical baseline** | **542** | **601** | **47.4%** | **11.9%** |
 | **N3, evaluated, not adopted** | **599** | **544** | **52.4%** | **13.2%** |
 
-1,143 reviews cannot reach 4,551 frauds. A perfect model would reach 25.1% recall.
+At this capacity, a perfect ranking would reach 25.1% recall, because 1,143 reviews cannot cover 4,551 labelled frauds.
 
 ### N3 against A0
 
@@ -45,18 +43,18 @@ Days 102 to 140. 115,790 payments, 4,551 with a fraud label. **Every model gets 
 
 ![N3 minus A0 by group: earlier fraud +42, first observed positive +15, card proxy not seen in training +6, region missing −56, product C −59](research/evidence/n3_groups.svg)
 
-**Read this result with care**
+**Interpretation**
 
-- These days also helped choose A0, so this is **not an independent test.**
-- The gain could be as small as about 7 frauds or as large as about 105.
-- Most of it, +47 of +57, is in the first half. With 7-day blocks, the interval touches zero.
+- These days contributed to the selection of A0, so this is **not an independent evaluation.**
+- The interval of the gain extends from about 7 to about 105 labelled frauds.
+- Most of the gain, +47 of +57, is in the first half of the period. With 7-day blocks, the interval touches zero.
 - 95% of the frauds N3 finds are on a card proxy with an earlier fraud. It finds 28 of 271 first observed positives.
 
 Source: [M4B report](research/m4-model-selection/M4B_REPORT.md), [Phase 1](PHASE_1_RESULTS.md), [Phase 2](PHASE_2_RESULTS.md).
 
-## 2. Research windows: how N3 was found
+## 2. Research windows
 
-Days 41 to 100, inside the training period. 187,435 payments, 7,371 frauds, 1,848 reviews. **The same days were used many times,** so the best setups look a little better than they are.
+Days 41 to 100, inside the training period. 187,435 payments, 7,371 frauds, 1,848 reviews. The same days were used repeatedly, so the best setups are likely to look slightly better than they are.
 
 ![Mean frauds found over five seeds, with all fitting days and with the last 28 removed](research/evidence/research_windows.svg)
 
@@ -70,17 +68,17 @@ Days 41 to 100, inside the training period. 187,435 payments, 7,371 frauds, 1,84
 | **N3** | 38 | 1,075 | 1,067.2 | 647 | **666.6** | **40.0** |
 | P1, reference only | 37 | 1,025 | 1,020.8 | 710 | 713.2 | 55.4 |
 
-- **N3 was not the best with all fitting days.** It found about 43 to 53 fewer frauds than the other four candidates.
-- **It was chosen by a rule agreed before the five-seed run:** among setups that pass all six promotion rules, the result without the last 28 fitting days comes first.
-- **N3, N2 and L5 cannot be separated on that measure.** Every interval includes zero.
+- **Selection rule, agreed before the five-seed run:** among setups that pass all six promotion rules, the result without the last 28 fitting days comes first.
+- **With all fitting days,** N3 found about 43 to 53 fewer labelled frauds than the other four candidates.
+- **N3, N2 and L5 are not statistically distinguishable on the selection measure.** Every interval includes zero.
 - **Removing 28 fitting days is a sensitivity test.** The dataset does not say when a fraud was reported, so this does not measure real delays.
 - First observed positives: five-seed means with all fitting days.
 
-All setups, also the ones that failed: [M3a](research/m3a-encoding-and-iterations/M3A_REPORT.md), [M3b](research/m3b-diagnostics-and-behaviour/M3B_REPORT.md), [M3b-2](research/m3b2-family-attribution/M3B2_REPORT.md), [M3c-1](research/m3c1-seed-stability/M3C1_REPORT.md).
+Complete results for all setups, including those not selected: [M3a](research/m3a-encoding-and-iterations/M3A_REPORT.md), [M3b](research/m3b-diagnostics-and-behaviour/M3B_REPORT.md), [M3b-2](research/m3b2-family-attribution/M3B2_REPORT.md), [M3c-1](research/m3c1-seed-stability/M3C1_REPORT.md).
 
-## 3. Final test
+## 3. Held-out evaluation
 
-Days 142 to 181. **Run once, on 26 December 2026, and closed for good.** 112,780 payments, 3,823 fraud labels, 1,106 reviews for each method. Intervals, identity groups and hashes: [S5 report](results/final-test/S5_REPORT.md).
+Days 142 to 181. **Run once, on 26 December 2026, and closed.** 112,780 payments, 3,823 fraud labels, 1,106 reviews for each method. Intervals, identity groups and hashes: [S5 report](results/final-test/S5_REPORT.md).
 
 | Method | Frauds found | Precision | Recall | False positives per 1,000 |
 |---|---:|---:|---:|---:|
@@ -88,18 +86,20 @@ Days 142 to 181. **Run once, on 26 December 2026, and closed for good.** 112,780
 | A0, historical baseline | 381 | 34.45% | 9.97% | 6.43 |
 | Amount rule | 45 | 4.07% | 1.18% | 9.41 |
 
-- **N3 failed both acceptance limits** (precision interval at least 40% at its lower end; false positives per 1,000 at most 6 at its upper end). N3 stays inactive. A0 stays as the existing baseline and is not called the winner.
-- Every N3 minus A0 interval includes zero. **This test does not show N3 better than A0.**
-- These days are a different set from sections 1 and 2. Their numbers are lower, and must not be mixed with the development or research figures.
+- **Comparison with the rule:** both trained models find eight to nine times as many labelled frauds as the amount rule.
+- **Acceptance decision:** N3 met neither criterion (precision interval at least 40% at its lower end; false positives per 1,000 at most 6 at its upper end). N3 stays inactive. A0 remains the existing baseline. It would not have met the criteria either.
+- **N3 against A0:** every interval of the difference includes zero, so an improvement over A0 is not established.
 
-## 4. What these numbers are not
+## 4. Interpretation boundaries
 
-- **Not money saved.** A found fraud label does not prove that a review would have prevented a loss.
-- **Not Razorpay data.** The labels come from a public, anonymised dataset.
-- **Not probabilities.** Scores only rank payments.
-- **Not a real customer view.** `card1` is a masked number. One value can cover many cards.
+| Topic | Boundary |
+|---|---|
+| **Financial effect** | Finding a labelled fraud does not establish that a review would have prevented a loss |
+| **Data source** | The labels come from a public, anonymised dataset, not from Razorpay |
+| **Scores** | Scores rank payments. They are not probabilities |
+| **Card groups** | `card1` is a masked number. One value can cover many cards |
 
-## 5. Names
+## 5. Model names
 
 | Name | Meaning |
 |---|---|

@@ -1,6 +1,10 @@
 # B1.1: the 38 N3 inputs in the product
 
-25 December 2026. Branch `duet/b1-1-production-features`, from `main` at `df1f79f` (the D1 merge). Done in a Claude Duet cloud task. **N3 is not active. A0 is unchanged and stays the live model.**
+> **Historical implementation record.** It documents the work as it was planned and carried out at the dates given. For the released system see the [documentation index](../../README.md).
+
+25 December 2026. Branch `duet/b1-1-production-features`, from `main` at `df1f79f` (the D1 merge). Done by the cloud AI agent. **N3 is not active. A0 is unchanged and stays the current model.**
+
+**Later status:** the local checks listed below as pending passed later, as recorded in the [progress record](../../PROGRESS.md).
 
 Governed by [feature contract 2](../../FEATURE_CONTRACT_V2.md) (D-014). Defined by the [M4B protocol](../m4-model-selection/M4B_PROTOCOL.md#the-38-inputs) and the [feature reference](../m2-feature-engineering/FEATURE_REFERENCE.md). Neither was changed.
 
@@ -75,7 +79,7 @@ All on invented payments from [`tests/experiment_fixtures.py`](../../../tests/ex
 
 **This is not real-data parity.** It shows the product and research code agree on invented payments. Equality with the saved research values needs the private files, section 8.
 
-## 6. Time safety, and proof the tests can fail
+## 6. Time safety and test sensitivity
 
 The same four checks run against the product and against broken calculators:
 
@@ -112,7 +116,7 @@ Plus a window-edge check: a payment exactly 1 hour, 24 hours or 7 days earlier c
 | Research window edge made exclusive | 4 |
 | A0 calculator lets a payment see its own second | 12 |
 
-## 7. Product against research: what differs, and what to know
+## 7. Differences between product and research
 
 | Point | Detail |
 |---|---|
@@ -126,7 +130,7 @@ Plus a window-edge check: a payment exactly 1 hour, 24 hours or 7 days earlier c
 
 Nothing in the contract was ambiguous enough to need a new definition.
 
-## 8. Remaining local checks, on the owner's computer
+## 8. Remaining local checks with private files
 
 1. **Real-data parity (B1.1's own local check):** replay the M4B payments, from the training file's first row to day 140, through `batch_n3_features` and `numeric_matrix`. The 38 values must equal M4B's saved research rows exactly. Needs the private files. No label is needed.
 2. **Full Windows run with private artifacts, still outstanding from D1:** `python scripts/run_tests.py`, where no skip is allowed. It is the only run that executes the 24 tests skipped in CI. It now also runs the 29 new tests.
@@ -182,7 +186,7 @@ B1.1 implements none of B1.5. These are recorded in the handover plan and the [r
 | **More than six decimals: refused** | Same function and line. Amounts are kept as whole millionths so running totals stay exact | **Frozen research semantics** |
 | Missing: allowed | Both calculators | Both contracts |
 
-- **The B1.1 adapter adds no amount rule of its own.** It passes the research refusal on, and stops the replay so the two calculators can't fall out of step.
+- **The B1.1 adapter adds no amount rule of its own.** It passes the research refusal on, and stops the replay so the two calculators cannot fall out of step.
 - **A0 is unchanged.** It accepts negative and long amounts, as before. A test proves it.
 - **Contract 1** says only "dataset USD; preserve missingness". **Contract 2** says nothing more about amounts than the feature reference. The API's `PermittedFacts` field is `float | None` for display. The Test Mode tables hold provider amounts in their own non-negative column, which never reaches N3.
 - **Saved evidence:** M4B ran the research calculator over all 472,006 payments up to day 140, and every stage passed (`m4b_frozen.json`, checks P1 to P7). So no payment in that window was refused. M2 recorded refused amounts only for invented values with rounding noise. The final period was never read, so whether it holds an amount outside the domain is not known.

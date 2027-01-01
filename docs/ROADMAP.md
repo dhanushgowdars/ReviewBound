@@ -1,8 +1,18 @@
 # ReviewBound Final Project Roadmap
 
+> **Historical implementation record.** It documents the work as it was planned and carried out at the dates given. For the released system see the [documentation index](README.md).
+
 **Razorpay AI Buildathon Track 02 — AI Risk Manager**  
 **Plan version:** 1.0, 26 November 2026  
-**Status:** planning baseline from the start of the project. For current status and task order, see [V1_RELEASE_PLAN.md](V1_RELEASE_PLAN.md) and [PROGRESS.md](PROGRESS.md). Since 23 December 2026, model work (M1 to M4, B1) comes before the remaining screens. M1 and [M2](research/m2-feature-engineering/M2_REPORT.md) are accepted, and [M3a](research/m3a-encoding-and-iterations/M3A_REPORT.md), [M3b](research/m3b-diagnostics-and-behaviour/M3B_REPORT.md), [M3b-2](research/m3b2-family-attribution/M3B2_REPORT.md) and [M3c-1](research/m3c1-seed-stability/M3C1_REPORT.md) are complete. The [M3c-2A](research/m3c2-catboost/SAFETY_REPORT.md) CatBoost safety check is complete. [M3c-2B](research/m3c2-catboost/PROPOSED_PROTOCOL.md), training on project data, is deferred. [M4A](research/m4-model-selection/M4A_REPORT.md) closed model research. [M4B](research/m4-model-selection/M4B_REPORT.md) is complete: N3 passed and is approved for integration preparation only (D-012); A0 stays installed. See the [evidence index](research/evidence/README.md) and handover guide. B1 is approved under [feature contract 2](FEATURE_CONTRACT_V2.md) (D-014). [B1.1](research/b1-1-production-features/B1_1_REPORT.md), the 38 N3 inputs in the product, is accepted and merged. [B1.2](research/b1-2-model-packaging/B1_2_REPORT.md), the N3 model and codes as a checked package, is accepted and merged, and its local check of the real files is not done. B1.3 to B1.7 have not started. The CI and environment check is done as [D1A to D1C](research/d1-linux-ci/D1_REPORT.md). The full Windows run with private artifacts is still an outstanding local check.
+**Status:** planning baseline from the start of the project. Version 1.0.0 is released and the development scope is frozen (D-032). For task order and dated status, see [V1_RELEASE_PLAN.md](V1_RELEASE_PLAN.md) and [PROGRESS.md](PROGRESS.md).
+
+**Contents**
+
+- [Changes of direction](#direction-since-25-december-2026) and [status at the end of model research](#status-recorded-at-the-end-of-model-research)
+- [Purpose](#1-decision-and-purpose), [finished product](#2-finished-product) and [feature inventory](#3-feature-inventory-and-acceptance)
+- [AI and model methodology](#4-ai-and-model-methodology) and [data, splits and evaluation](#5-data-splits-and-evaluation)
+- [Workflow and screens](#6-product-workflow-and-screens), [architecture](#7-architecture-and-data-contracts) and [technical stack](#8-technical-stack)
+- [Build phases](#9-build-phases-and-proof-gates), [development workflow](#10-small-task-workflow-and-repository-memory) and [definition of done and limitations](#11-definition-of-done-and-stated-limitations)
 
 ## Direction since 25 December 2026
 
@@ -23,13 +33,19 @@ Sections 1 to 11 below are the original plan and stay as written. This is what c
 
 **Amended 27 December 2026 ([D-027](DECISIONS.md#d-027-p-038-finish-the-roadmap-with-targeted-improvements)):** the ten stages stay. The lab runs on A0, and the N3 replay waits while N3 is inactive. The desk gains Razorpay payment evidence, a case brief that always has a template, the finished Test Mode refund, the merchant's own results, a demo store and one end-to-end check. Packages and order: [release plan, section 11.9](V1_RELEASE_PLAN.md#119-amendment-of-27-december-2026-d-027).
 
-**Corrected 27 December 2026 ([D-028](DECISIONS.md#d-028-ml-first-reviewbound)):** the trained fraud-ranking engine is the centre of the product again, as in sections 1 to 11 below. In the table above, the "Now" column for Product, Razorpay Test Mode and Refunds describes the merchant backend that was built. It is kept and frozen, and it is not the centre of the product. The work that remains is eight steps: one-click synthetic entry and setup → verify model inference, replay and capacity → explanations, investigation, blind decision and reveal → debrief, Policy Lab, economics and evidence → professional frontend → verify both journeys → an optional Test Mode preview → release. **27 December 2026:** step 1 is merged and waits only for the owner's look; steps 2 and 3 are merged and checked on the owner's laptop. Details: [release plan, section 11.10](V1_RELEASE_PLAN.md#1110-correction-of-27-december-2026-d-028).
+**Corrected 27 December 2026 ([D-028](DECISIONS.md#d-028-ml-first-reviewbound)):** the trained fraud-ranking engine is the centre of the product again, as in sections 1 to 11 below. In the table above, the "Now" column for Product, Razorpay Test Mode and Refunds describes the merchant backend that was built. It is kept and frozen, and it is not the centre of the product. The work that remains is eight steps: one-click synthetic entry and setup → verify model inference, replay and capacity → explanations, investigation, blind decision and reveal → debrief, Policy Lab, economics and evidence → professional frontend → verify both journeys → an optional Test Mode preview → release. **27 December 2026:** step 1 is merged and waits only for the owner's visual review; steps 2 and 3 are merged and checked on the project owner's computer. Details: [release plan, section 11.10](V1_RELEASE_PLAN.md#1110-correction-of-27-december-2026-d-028).
 
 **Design accepted 29 December 2026 ([D-029](DECISIONS.md#d-029-concept-d-and-the-frontend-acceptance-contract)):** step 5, the frontend, is open in parts 5.0 to 5.5. Part 5.0, the shell and the design system, is merged. Part 5.1, the Concept D entry page, is accepted by the owner and merged (pull request 38, `a9889de`). Part 5.2, the investigation workspace, is accepted by the owner (29 December 2026, subject to its recorded verification limits) and merged (pull request 39, `2fcbf63`). Part 5.3, the debrief, part 5.4, the Policy Lab, and part 5.5, Research, were built the same day. Step 6, both journeys, passed on 29 December 2026 ([record](results/journeys/2026-12-29-journeys.md)). After its release the product is frozen.
+
+**Status, 30 December 2026, evening: released (D-032).** Version 1.0.0 is public at commit `442a37a`. **The development scope is frozen.** Hosting and the Test Mode preview stay deferred.
 
 **Status, 30 December 2026:** pull requests 40 to 43 are merged (private `main` at `a3b66e5`). The owner accepted the complete frontend and step 6, froze the scope and deferred step 7 ([D-030](DECISIONS.md#d-030-frontend-accepted-scope-frozen-step-7-deferred)). Step 8 is open: the release documents and the plan for the public copy are prepared, and the release waits for the owner's separate approval.
 
 **Details:** [release plan, section 11](V1_RELEASE_PLAN.md#11-roadmap-s0-to-s13). **Every requirement:** [REQUIREMENTS.md](REQUIREMENTS.md). **Decisions:** [DECISIONS.md](DECISIONS.md).
+
+## Status recorded at the end of model research
+
+Since 23 December 2026, model work (M1 to M4, B1) comes before the remaining screens. M1 and [M2](research/m2-feature-engineering/M2_REPORT.md) are accepted, and [M3a](research/m3a-encoding-and-iterations/M3A_REPORT.md), [M3b](research/m3b-diagnostics-and-behaviour/M3B_REPORT.md), [M3b-2](research/m3b2-family-attribution/M3B2_REPORT.md) and [M3c-1](research/m3c1-seed-stability/M3C1_REPORT.md) are complete. The [M3c-2A](research/m3c2-catboost/SAFETY_REPORT.md) CatBoost safety check is complete. [M3c-2B](research/m3c2-catboost/PROPOSED_PROTOCOL.md), training on project data, is deferred. [M4A](research/m4-model-selection/M4A_REPORT.md) closed model research. [M4B](research/m4-model-selection/M4B_REPORT.md) is complete: N3 passed and is approved for integration preparation only (D-012); A0 stays installed. See the [evidence index](research/evidence/README.md) and handover guide. B1 is approved under [feature contract 2](FEATURE_CONTRACT_V2.md) (D-014). [B1.1](research/b1-1-production-features/B1_1_REPORT.md), the 38 N3 inputs in the product, is accepted and merged. [B1.2](research/b1-2-model-packaging/B1_2_REPORT.md), the N3 model and codes as a checked package, is accepted and merged, and its local check of the real files is not done. B1.3 to B1.7 have not started. The CI and environment check is done as [D1A to D1C](research/d1-linux-ci/D1_REPORT.md). The full Windows run with private artifacts is still an outstanding local check.
 
 ## 1. Decision and purpose
 
@@ -37,7 +53,7 @@ The project name is **ReviewBound**. Its purpose is to help a merchant review a 
 
 The supplied *ChargeShield Final Blueprint (Track 02, AI Risk Manager)* remains the owner-controlled technical source. “ChargeShield” was explicitly a working name. This roadmap applies the name ReviewBound and the owner's later clarifications without rewriting that source: individual transaction scores use only information available at that transaction's time; the daily queue is ranked after the replay day closes; the replay, case workflow, human decision, audit, and policy lab are essential; and the Razorpay Test Mode integration is separate evidence, never a fraud-accuracy test. Any substantive change to the source blueprint must be proposed and accepted by the owner.
 
-This is a **defense-only detector and reviewer tool for one loss class**, transactions carrying the IEEE-CIS dataset fraud label. The honest claim is prediction of that label, not proof of every real chargeback. The official Track 02 bar is a working detector, verifier, or auto-responder for one loss class, held-out precision and recall, honest false-positive cost, and defense-only behavior. Source: https://razorpay.com/buildathon/ (checked 26 November 2026).
+This is a **defense-only detector and reviewer tool for one loss class**, transactions carrying the IEEE-CIS dataset fraud label. The claim is limited to prediction of that label, not proof of every real chargeback. The official Track 02 bar is a working detector, verifier, or auto-responder for one loss class, held-out precision and recall, honest false-positive cost, and defense-only behavior. Source: https://razorpay.com/buildathon/ (checked 26 November 2026).
 
 ## 2. Finished product
 
@@ -146,7 +162,7 @@ The most valuable CI checks are future-leak, label-leak, split isolation, increm
 
 The eventual repository is **ReviewBound** under the owner's GitHub account. Set it up after the name/roadmap are reviewed. It contains scripts and documentation, never raw competition data or secrets. A public submission can be prepared later; repository visibility and publishing are separate from model evidence.
 
-## 11. Definition of done and honest limitations
+## 11. Definition of done and stated limitations
 
 A new developer can clone the repo, obtain the permitted data under its rules, run the documented pipeline, reproduce each reported table, start the local application, play a replay day, inspect a case, record a decision, reveal its outcome, review missed cases, change policy assumptions, and see verified Test Mode events in their separate view. The README and demo distinguish benchmark measurement, cost assumptions, synthetic demonstrations, and payment integration.
 

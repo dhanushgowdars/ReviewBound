@@ -1,11 +1,14 @@
 # Step 2: verify model inference, replay and capacity
 
-**Status: merged** in pull request 24 (`09a8a94`), 27 December 2026. **Authority:** D-016, D-028, [release plan 11.10](../V1_RELEASE_PLAN.md#1110-correction-of-27-december-2026-d-028). CI uses invented data only. The private data is used on the owner's computer only, by the owner.
+> **Historical implementation record.** It documents the work as it was planned and carried out at the dates given. For the released system see the [documentation index](../README.md).
+
+
+**Status: merged** in pull request 24 (`09a8a94`), 27 December 2026. **Authority:** D-016, D-028, [release plan 11.10](../V1_RELEASE_PLAN.md#1110-correction-of-27-december-2026-d-028). CI uses invented data only. The private data is used on the project owner's computer only, by the owner.
 
 | | |
 |---|---|
 | **Task ID** | WP-5 |
-| **Branch, owner** | `duet/s2-ml-verification`, Claude Duet. The laptop run is the owner's, recorded on `local/s2-ml-verification-run` (documents only) |
+| **Branch, owner** | `duet/s2-ml-verification`, the cloud AI agent. The local run is the owner's, recorded on `local/s2-ml-verification-run` (documents only) |
 | **Starts from** | Private `main` after step 1 is merged |
 | **Step** | 2 of D-028 |
 | **Rows** | F2, F5, F8, FA-03, FA-08, LC-4, LC-5 |
@@ -14,7 +17,7 @@
 
 ## 1. Goal
 
-Show, at the current commit, that the trained model really works inside the application: A0 scores historical payments through its frozen feature contract, the replay advances in time order, and each day's queue holds exactly its capacity. **Verify first. Complete only what is found missing or broken.** Nothing that works is rebuilt.
+Show, at the current commit, that the trained model works inside the application: A0 scores historical payments through its frozen feature contract, the replay advances in time order, and each day's queue holds exactly its capacity. **Verify first. Complete only what is found missing or broken.** Nothing that works is rebuilt.
 
 ## 2. Work
 
@@ -26,7 +29,7 @@ Where a test already shows an item, name the test in the pull request and add no
 | 2 | **The inference path** | A test follows one invented payment from the feature engine, through the loader, to a score and into a queue. The model named in the run is the one that scored. Data of another kind is refused before a model loads (FA-08). A model with the wrong feature version is refused |
 | 3 | **Time order** | A test shows that adding or changing a later payment changes no value and no score of an earlier one (F2), and that a replay only moves forward |
 | 4 | **Capacity** | A test shows that each closed day's queue holds exactly `floor(0.01 × count)`, for days of 99, 100, 199, 200 and 3,000 payments, and that every selected case has a recorded reason (F5) |
-| 5 | **Laptop run, by the owner,** with the private data | LC-4 passes again: the full test run, 0 failures and 0 skips. LC-5 passes again: A0 reproduces its 115,790 saved development scores, with equal hashes. `python scripts/browser_acceptance.py` passes. Results come back as totals, hashes and PASS or FAIL only |
+| 5 | **Local run, by the owner,** with the private data | LC-4 passes again: the full test run, 0 failures and 0 skips. LC-5 passes again: A0 reproduces its 115,790 saved development scores, with equal hashes. `python scripts/browser_acceptance.py` passes. Results come back as totals, hashes and PASS or FAIL only |
 | 6 | **Anything found broken** | Its own failing test first, then the smallest fix, named in the pull request |
 
 ## 3. Allowed files
@@ -46,15 +49,15 @@ python scripts/run_tests.py --public
 
 Then item 5, by the owner.
 
-## 6. Hand-back
+## 6. Completion records
 
-`docs/REQUIREMENTS.md`: LC-4 and LC-5 with the new date and commit. `docs/PROGRESS.md`: the table of item 1, and anything found. Edit both last.
+`docs/REQUIREMENTS.md`: LC-4 and LC-5 with the new date and commit. `docs/PROGRESS.md`: the table of item 1, and anything found.
 
 ---
 
-## Record: this file as approved under D-027
+## Superseded specification (D-027)
 
-**Not current.** Kept unchanged so that frozen work can be reopened without being written again. Where it disagrees with the text above, the text above is the task.
+**Superseded by the text above.** The original scope and acceptance criteria are retained so that deferred work can be reopened without being specified again. Names and wording were edited for publication; where the two texts differ, the text above applies.
 
 **Package 5: complete the desk API contract, then freeze it**
 
@@ -63,7 +66,7 @@ Then item 5, by the owner.
 | | |
 |---|---|
 | **Task ID** | WP-5 |
-| **Branch, owner** | `duet/s8-contract-freeze`, Claude Duet. The owner records the freeze |
+| **Branch, owner** | `duet/s8-contract-freeze`, the cloud AI agent. The owner records the freeze |
 | **Starts from** | Private `main` after packages 2, 3 and 4 are merged |
 | **Stage** | 8 |
 | **Rows** | FA-48, FA-45, TB-11, TB-13 |
@@ -103,6 +106,6 @@ python scripts/check_docs.py
 python scripts/run_tests.py --public
 ```
 
-### 6. Hand-back
+### 6. Completion records
 
-`docs/REQUIREMENTS.md`: FA-48 and FA-45 route merged, TB-11 and TB-13 fixed. The freeze is the owner's line in `docs/PROGRESS.md`. Edit both last.
+`docs/REQUIREMENTS.md`: FA-48 and FA-45 route merged, TB-11 and TB-13 fixed. The freeze is the owner's line in `docs/PROGRESS.md`.

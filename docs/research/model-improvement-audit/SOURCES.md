@@ -1,6 +1,8 @@
 # Sources for the M1 audit
 
-Read on 23 December 2026. **Level** shows how closely each was read: *page* means the relevant text, *abstract* means the abstract only.
+> **Research record.** Results are reported as measured at the dates given. Summary: [ML research summary](../../ML_RESEARCH_SUMMARY.md).
+
+Sources were read on 23 December 2026. **Level** shows how closely each was read: *page* means the relevant text, *abstract* means the abstract only.
 
 ## Research
 
@@ -32,7 +34,6 @@ Read on 23 December 2026. **Level** shows how closely each was read: *page* mean
 | [Razorpay AI Buildathon](https://razorpay.com/buildathon) | 2026 | Track 02 wording. Shows no scoring weights or deadline that we could find. |
 | [Real-time features at Razorpay](https://www.ververica.com/blog/flink-powered-model-serving-real-time-feature-generation-at-razorpay) | 2020 | "Hundreds of features on the fly". May be outdated. |
 | [Razorpay anomaly detection on AWS](https://aws.amazon.com/blogs/big-data/how-razorpay-built-real-time-anomaly-detection-with-amazon-msk/) | 13 Jul 2026 | Card testing, velocity abuse, five declines then a success |
-| [Razorpay Vulcan](https://www.dqindia.com/news/razorpay-vulcan-8x-fraud-detection-baseline-12398348) | 20 Aug 2026 | Large in-house payment model, and questions about its missing baseline |
 | [How we built it: Stripe Radar](https://stripe.com/blog/how-we-built-it-stripe-radar) | 29 Mar 2023 | Moved from trees plus a network to a network only. Shows reasons to users. |
 | [How Adyen does AI](https://www.adyen.com/knowledge-hub/how-adyen-does-ai) | 16 Aug 2024 | Tree models for transaction fraud |
 | [Adyen seller fraud with graph networks](https://www.adyen.com/knowledge-hub/combating-marketplace-seller-fraud-with-graph-neural-networks) | 12 Sep 2023 | Graphs work for *seller* fraud, with real identities and a Spark cluster |

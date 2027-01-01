@@ -36,7 +36,7 @@ def save(name, height, title, notes, body, description):
 def equal_workload(result):
     n3, a0 = result["primary"]["found"], result["primary"]["a0_found"]
     rows = [("Amount rule", 65), ("Best logistic regression", 372), ("Best shallow tree", 384),
-            ("A0, the installed model", a0), ("N3, approved, not active", n3)]
+            ("A0, trained baseline", a0), ("N3, evaluated, not adopted", n3)]
     x = lambda v: 220 + v * 440 / 650
     body = [f'<line x1="220" x2="220" y1="92" y2="{92 + 38 * len(rows)}" stroke="{SOFT}"/>']
     for i, (name, value) in enumerate(rows):

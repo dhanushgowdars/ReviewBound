@@ -1,15 +1,18 @@
 # Stage 4: behaviour rules and bridge test (S3 rules)
 
-**Status:** **frozen by the owner, 26 December 2026:** the six rules with 30, 20, 20, 25, 10 and 0 points, the shared 30-point cap and the bands 0 to 9, 10 to 34 and 35 or more (tables A and B), together with the earlier approvals of evidence quality, missing-evidence handling, the read-only Test Mode approach and the bridge method (table E). Every earlier safeguard stands. **BR-1 stays off for merchant use** until the Razorpay verification passes. The rules stay separate from the frozen S5 final test. A change is a new version, never an edit.
-**Code:** `core/behaviour_rules.py` holds the frozen version `behaviour-rules-v1`, with BR-1 switched off for merchant orders. No route, queue or screen uses it yet. The bridge test uses it only through `bridge_points`. [Bridge test laptop steps](s3-bridge-local-check.md).
-**Owner:** Claude Duet writes the code and tests it on invented orders. The bridge test runs once, on the owner's computer.
+> **Historical implementation record.** It documents the work as it was planned and carried out at the dates given. For the released system see the [documentation index](../README.md).
+
+
+**Status:** **frozen by the project owner, 26 December 2026:** the six rules with 30, 20, 20, 25, 10 and 0 points, the shared 30-point cap and the bands 0 to 9, 10 to 34 and 35 or more (tables A and B), together with the earlier approvals of evidence quality, missing-evidence handling, the read-only Test Mode approach and the bridge method (table E). Every earlier safeguard stands. **BR-1 stays off for merchant use** until the Razorpay verification passes. The rules stay separate from the frozen S5 final test. A change is a new version, never an edit.
+**Code:** `core/behaviour_rules.py` holds the frozen version `behaviour-rules-v1`, with BR-1 switched off for merchant orders. No route, queue or screen uses it yet. The bridge test uses it only through `bridge_points`. [Bridge test procedure and result](s3-bridge-local-check.md).
+**Implementation:** The cloud AI agent writes the code and tests it on invented orders. The bridge test runs once, on the project owner's computer.
 **Authority:** D-015, D-016, D-019 point 3, D-021, the [merchant data contract, version 1](../MERCHANT_DATA_CONTRACT.md), and the direction reconciliation, sections 6.3 and 8.2. **Covers:** FA-09 definitions and FA-20. **Size:** 3 to 5 agent hours after approval.
 
 ## 1. Goal
 
 A merchant order gets a **band** and plain **reasons** from published whole-number points, plus a separate **evidence quality** label. No probability, no model. The same rule code is then run once on historical days 102 to 140, where real labels exist, for the rules that can be tested there.
 
-**Limits that do not move:**
+**Fixed constraints:**
 
 - A0 and N3 never see merchant data (D-016). Rules never feed the benchmark (D-021).
 - Missing data adds **0 points** and lowers evidence quality. Being a new customer adds **0 points**.
@@ -17,7 +20,7 @@ A merchant order gets a **band** and plain **reasons** from published whole-numb
 - The rules are **not part of the final test**: they were not frozen before the S4 rehearsal (D-019, point 3). Nothing here delays it, and nothing is added after its protocol is frozen.
 - No Razorpay call. Class B facts wait for the owner's separate provider approval.
 
-## 2. What exists
+## 2. Existing components
 
 | Part | State |
 |---|---|
@@ -30,8 +33,8 @@ A merchant order gets a **band** and plain **reasons** from published whole-numb
 
 | ID | Signal | Evidence (contract field, class) | Fires when | Points | Cap | Why these points |
 |---|---|---|---|---|---|---|
-| **BR-1** | Several failed attempts before success | `razorpay.order_attempts` (B) | 3 or more failed attempts on the order before the paid one | 30 | Burst | The strongest behaviour signal in the reconciliation. Bank and OTP trouble cause failures too, so it needs 3 |
-| **BR-2** | Several paid orders in a short time, same customer | `order.customer.customer_ref` (C), orders held by ReviewBound (D) | 3 or more orders with this reference first registered within 24 hours | 20 | Burst | Real signal, but sales, gifts and resellers do the same |
+| **BR-1** | Several failed attempts before success | `razorpay.order_attempts` (B) | 3 or more failed attempts on the order before the paid one | 30 | Burst | The strongest behaviour signal in the reconciliation. Bank and OTP problems also cause failed attempts, so the threshold is 3 |
+| **BR-2** | Several paid orders in a short time, same customer | `order.customer.customer_ref` (C), orders held by ReviewBound (D) | 3 or more orders with this reference first registered within 24 hours | 20 | Burst | A real signal, but sales, gifts and resellers produce the same pattern |
 | **BR-3** | Amount far above this customer's usual | `order.amount`, `order.currency` (C), earlier orders held (D) | At least 3 earlier orders in the same currency, and this amount is at least 3 times their median | 20 | – | Needs history, so new customers never trigger it. A genuine large purchase is the main false positive |
 | **BR-4** | Earlier dispute by this customer | `order.customer.chargeback_count` (C); later `razorpay.disputes` (B) | At least 1 from either source | 25 | – | Strong history signal, but a dispute can be a delivery complaint, so the reason names the source |
 | **BR-5** | Billing and delivery country differ | `order.billing_address.country`, `order.shipping_address.country` (C) | Both present and different | 10 | – | Weak: gifts are common |
@@ -96,7 +99,7 @@ The merchant sees these; **nothing is shown to the buyer.** Every line also says
 - **Not called:** refunds (`GET /v1/payments/{id}/refunds`), because no rule uses them. Contact, email, card last 4 and issuer are not kept.
 - **Limits:** one case at a time, on request, never on a schedule. 10-second timeout, at most one retry. C-2 looks back 180 days and stops after 10 pages.
 
-**Verification, after the owner's separate authorization, run once by the owner with a Test Mode key.** The exact steps are in [the verification procedure](s3-razorpay-verification.md).
+**Verification, after the owner's separate authorization, run once by the owner with a Test Mode key.** The exact steps are in the verification procedure.
 
 | Check | Setup | Pass |
 |---|---|---|
@@ -105,7 +108,7 @@ The merchant sees these; **nothing is shown to the buyer.** Every line also says
 | **V-3** | Any Test Mode account | C-2 returns a collection (possibly empty); no dispute outside the customer's payments is saved |
 | **V-4** | A deliberate POST through the same client | Refused by our code before any request leaves the server |
 
-## 7. Decision table E: bridge experiment, once, on the laptop (method approved)
+## 7. Decision table E: bridge experiment, single local run (method approved)
 
 | Item | Proposal |
 |---|---|
@@ -118,7 +121,7 @@ The merchant sees these; **nothing is shown to the buyer.** Every line also says
 | **Metrics** | Frauds found, precision, recall and false positives per 1,000 at each budget. Paired day intervals from 2,000 draws with seed 20261126. Late-label and first-fraud groups, as M4B reported them |
 | **Points revision** | At most one, using training days only, before the run. **No tuning on days 102 to 140** |
 | **Success wording, fixed now** | "The testable rules show signal" if, at the 1% budget, the lower end of their precision interval is above the fraud rate of these days. Beating the amount rule, A0 or N3 is reported, not required |
-| **Accepted when** | Rules frozen in a commit before the run; one run; published whatever it shows, with: "The testable part of our rules was measured on real labels. The rest was not." It is development evidence, never a final-test result, and **historical proxy results never establish real merchant effectiveness** |
+| **Accepted when** | Rules frozen in a commit before the run; one run; published regardless of the result, with: "The testable part of our rules was measured on real labels. The rest was not." It is development evidence, never a final-test result, and **historical proxy results never establish real merchant effectiveness** |
 | **Approved by the owner** | 26 December 2026, keeping the frozen baselines, equal review budgets, time-order safeguards (each rule sees only earlier payments, and no day after 140 is read) and the existing research restrictions |
 
 ## 8. Decisions
@@ -126,14 +129,14 @@ The merchant sees these; **nothing is shown to the buyer.** Every line also says
 1. **Tables A and B: frozen by the owner, 26 December 2026.**
 2. **The Razorpay verification procedure:** waits for the owner's separate authorization. BR-1 stays off for merchant use until it passes.
 3. **The stage 5 proposal in table C** for a data problem before Release: decided with stage 5.
-4. **The bridge test run:** once, on the owner's computer, after this pull request is merged.
+4. **The bridge test run:** once, on the project owner's computer, after this pull request is merged.
 
 ## 9. Files after approval
 
-`core/behaviour_rules.py` (pure functions over contract facts), `tests/test_behaviour_rules.py`, `experiments/bridge_test.py`, `tests/test_bridge_test.py`, a short laptop checklist, `docs/PROGRESS.md`, `docs/REQUIREMENTS.md`. No migration, no route and no screen: the queue and its screens are stage 5 and stage 9.
+`core/behaviour_rules.py` (pure functions over contract facts), `tests/test_behaviour_rules.py`, `experiments/bridge_test.py`, `tests/test_bridge_test.py`, a short local checklist, `docs/PROGRESS.md`, `docs/REQUIREMENTS.md`. No migration, no route and no screen: the queue and its screens are stage 5 and stage 9.
 
 ## 10. Accepted when
 
 1. Section 8 is answered and the rules are frozen in a commit before any bridge result exists.
 2. Tests on invented orders show: points add up; missing facts and new customers add 0; the cap holds; the same input gives the same band and reasons; no probability or "safe" appears.
-3. CI passes. The owner merges. The bridge test runs once on the laptop and is published.
+3. CI passes. The owner merges. The bridge test runs once on the project owner's computer and is published.

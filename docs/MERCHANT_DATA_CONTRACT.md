@@ -1,6 +1,6 @@
 # Merchant data contract, version 1
 
-**Status: version 1, with the owner's four decisions (FA-07).** Proposed in stage 3 on 25 December 2026. The owner approved its four open points on 26 December 2026 (last section). It is accepted and frozen when the owner merges the pull request that adds it. After that, a change is a new version in a new file.
+**Status: version 1, accepted and frozen (FA-07).** Proposed in stage 3 on 25 December 2026. The project owner approved its four open points on 26 December 2026 (last section), and the merge of its pull request accepted it. A change requires a new version in a new file. Merchant-specific work was frozen on 27 December 2026 (D-028).
 
 **Basis:** the direction reconciliation, section 6.2, D-015, D-016 and D-021. **Code:** `core/merchant_contract.py` holds the same table. A test fails if this file and the code differ.
 
@@ -12,7 +12,7 @@
 4. **A0 and N3 never read it** (D-016). Nothing in this contract scores, ranks or judges a payment. Behaviour rules are stage 4. The queue is stage 5.
 5. **The merchant scope is set by the server**, from its configured Test Mode account. A request cannot name a merchant. An order with any field this table does not list is refused.
 6. **Missing stays missing.** Nothing is filled in, defaulted or guessed. Missing facts are listed. Later stages may lower an evidence quality label for them, and must add no risk points (D-016).
-7. **Ages are always shown.** Version 1 calls no fact fresh or stale by a threshold. A threshold would be a new rule for the owner.
+7. **Ages are always shown.** Version 1 calls no fact fresh or stale by a threshold. A threshold would be a new rule and needs the project owner's approval.
 8. **Errors give a fixed code and the field's path.** They never repeat a sent value.
 9. Personal data is kept small: an address is country, postal code and city only. No name, street, email or phone is accepted in an order.
 
@@ -128,7 +128,7 @@ The database enforces the same: versions cannot be changed or deleted, and the c
 
 ## Owner decisions on the four open points, 26 December 2026
 
-The owner approved these four answers in the project chat on 26 December 2026. They are part of version 1. Building them belongs to the stages named.
+The project owner approved these four answers on 26 December 2026. They are part of version 1. Implementation belongs to the stages named. The access method in point 1 was later built differently: `/merchant/*` routes require a signed-in reviewer account instead of one shared token ([merchant desk API](MERCHANT_API.md)).
 
 1. **Who may call these routes:** one merchant API token, set only in the server's environment, required on every `/merchant/*` route and on the Test Mode evidence routes (`/test-mode/events`), and compared in constant time. Without a configured token, these routes refuse with 503. No request may name a merchant. User accounts are not needed while there is one demo merchant (FA-39 is deferred). **Built in stage 8, before any hosting.** Until then the app stays local only.
 2. **Stale facts:** no time threshold in version 1. Every answer keeps showing ages. In stage 5, a decision is refused with "this case has changed" when the order or payment version changed after the case was opened. A fixed threshold would be a guess without merchant data; a version check is exact and testable.

@@ -1,22 +1,25 @@
 # S1: one-click demo
 
-**Status: merged** in pull requests 22 and 23, 27 December 2026. [The owner's look](s1-owner-look.md) is closed (30 December 2026, D-030). This is step 1 of [D-028](../V1_RELEASE_PLAN.md#1110-correction-of-27-december-2026-d-028): part A first, then parts B and C, then the [reproducible setup](wp06-demo-store-setup.md). Each part starts on the owner's go-ahead. Before D-028 the [ten-stage order](../V1_RELEASE_PLAN.md#111-the-ten-stages) put it later.
+> **Historical implementation record.** It documents the work as it was planned and carried out at the dates given. For the released system see the [documentation index](../README.md).
+
+
+**Status: merged** in pull requests 22 and 23, 27 December 2026. The visual acceptance check is closed (30 December 2026, D-030). This is step 1 of [D-028](../V1_RELEASE_PLAN.md#1110-correction-of-27-december-2026-d-028): part A first, then parts B and C, then the [reproducible setup](wp06-demo-store-setup.md). Each part starts after the project owner's approval. Before D-028 the [ten-stage order](../V1_RELEASE_PLAN.md#111-the-ten-stages) put it later.
 
 | Part | Stage | Branch | Can start |
 |---|---|---|---|
-| **A.** Backend: TB-1 to TB-4 | 8 | `duet/s1-demo-backend` | **Now** (D-028, step 1). It depends on nothing |
+| **A.** Backend: TB-1 to TB-4 | 8 | `duet/s1-demo-backend` | At once (D-028, step 1). No dependency |
 | **B and C.** Website and its browser check | 9 | `duet/s1-demo-entry` | After part A is merged and the owner has recorded the demo API freeze in `docs/PROGRESS.md`. Under D-028 that freeze is [DEMO_API.md](../DEMO_API.md) as part A leaves it, by the rule of the [contract freeze](../V1_RELEASE_PLAN.md#114-contract-freeze-between-stages-8-and-9) |
 
-**Owner:** Claude Duet, from the current private `main`. **Authority:** D-010, D-022, D-028. **Replaces:** T2c. **Size:** 2.5 to 4 agent hours in all.
+**Implementation:** The cloud AI agent, from the current private `main`. **Authority:** D-010, D-022, D-028. **Replaces:** T2c. **Size:** 2.5 to 4 agent hours in all.
 
 ## 1. Goal
 
-A new visitor presses one button and is looking at a labelled synthetic case. They can finish both cases, refresh at any point, and start again. The demo backend is then safe enough to host later.
+A new visitor reaches a labelled synthetic case with one action, can complete both cases, refresh at any point and start again. The same work prepares the demo backend for later hosting.
 
-## 2. Read first
+## 2. Reference documents
 
-1. [AGENTS.md](../../AGENTS.md) and the workflow
-2. [Release plan, section 7](../V1_RELEASE_PLAN.md#7-t2c-work-order): the detailed steps, states and "done when" list. **It is part of this task.** One line there is out of date: TB-1 to TB-4 do need backend changes
+1. AGENTS.md and the workflow
+2. [Release plan, section 7](../V1_RELEASE_PLAN.md#7-t2c-work-order): the detailed steps, states and "done when" list. **It is part of this task.** One line there is superseded: TB-1 to TB-4 require backend changes
 3. [DEMO_API.md](../DEMO_API.md) and [SYNTHETIC_DEMO.md](../SYNTHETIC_DEMO.md)
 4. [T1 audit](../research/2026-12-23-t1-frontend-audit.md#findings-tracker)
 
@@ -35,10 +38,10 @@ A new visitor presses one button and is looking at a labelled synthetic case. Th
 
 - **No migration.** Session rows cannot be changed, so work out "unused" when reading. Number 0007 is reserved for stage 3.
 - Count addresses in memory only. Never save or log one. The app runs as one API process.
-- Use the address of the direct connection. **Do not trust `X-Forwarded-For`.** Which proxy to trust is decided at hosting, in stage 10. Write that down in DEMO_API.md.
+- Use the address of the direct connection. **Do not trust `X-Forwarded-For`.** Which proxy to trust is decided at hosting, in stage 10. DEMO_API.md documents this.
 - Bound the memory: old addresses must be dropped.
 - New limits go in `DemoSettings`, with defaults and reasons in DEMO_API.md. Suggested: 6 starts a minute and 20 an hour per address, and 1 hour for an unused session.
-- A second click may now get `state: preparing` with a 200. It is already in the API. If `test_first_clicks_at_the_same_moment_make_one_run` or a similar test needs changing for that, keep its real promise, one session and one run, and name the change in the pull request.
+- A second click may now get `state: preparing` with a 200. It is already in the API. If `test_first_clicks_at_the_same_moment_make_one_run` or a similar test needs changing for that, keep its guarantee, one session and one run, and name the change in the pull request.
 
 ### Part B: website, stage 9
 
@@ -82,9 +85,9 @@ The cloud environment cannot install Chromium, and today's CI browser tests use 
 | `scripts/local_app.py`, only if the CI job needs it | `scripts/n3_package.py` |
 | `docs/DEMO_API.md`, T1 audit status, `REQUIREMENTS.md`, `PROGRESS.md`, release plan status | Everything else in `docs/` |
 
-If something else must change, stop and ask.
+Any other change requires a task amendment.
 
-## 5. Not in S1
+## 5. Out of scope
 
 - The debrief and four-budget comparison (S11), case reasons and the decision form (S6), TB-5 (S8).
 - Merchant orders, rules, live queue or refunds.
@@ -120,30 +123,6 @@ Part A alone: points 2, 3 (existing jobs), 5 and 6. Parts B and C: all of them.
 5. DEMO_API.md matches the new behaviour.
 6. The pull request has the handoff note, and lists any changed test.
 
-**Laptop look before merging, by the owner or local Claude:** run the app, open the demo at 1440×900, 390×844, 320 px and 200% zoom, and check that a historical replay still opens. Findings close only then, with date and screenshot. Screens with real dataset rows stay out of Git.
+**Local browser check before merging, by the owner or the local AI agent:** run the app, open the demo at 1440×900, 390×844, 320 px and 200% zoom, and check that a historical replay still opens. Findings close only then, with date and screenshot. Screens with real dataset rows stay out of Git.
 
-**Merge:** after independent review and the owner's yes. Then update the active-work table. **Stop. Do not start another step.**
-
-## 8. Text to paste into Duet
-
-Use it when the owner starts a part, and name the part. **Part A is the first implementation task under D-028.**
-
-```text
-Task: S1, one-click demo, part A only [or: parts B and C only].
-Work in dhanushgowdars/ReviewBound-dev.
-
-1. Fetch main. Report its full commit and its latest CI result. Stop if CI is not green,
-   or if the active-work table in docs/PROGRESS.md shows this part already started or its
-   files held. For parts B and C, stop if part A is not merged or the contract freeze is
-   not recorded in docs/PROGRESS.md.
-2. Read AGENTS.md, docs/DUET_HANDOVER.md section 7 and docs/phases/s1-demo-entry.md in full.
-3. Create the part's branch, named in the table at the top of the task file, from that
-   commit. Fill in the active-work table.
-4. Do only the named part, in focused commits, failing tests first.
-5. Commit as the repository owner, as in the commits already on main. No tool credits.
-6. Push the branch by name, open a pull request with the handoff note, and wait for CI.
-7. Report the commit, pull request, tests, changed files and open laptop checks. Then stop.
-
-Do not merge. Do not start another step. No dataset, model, N3, final-test data, Razorpay call,
-LLM call, secret or deployment. If a rule and this task disagree, stop and ask.
-```
+**Merge:** after independent review and the owner's approval. The active-work table is then updated. The next step needs a separate approval.

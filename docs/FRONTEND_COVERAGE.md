@@ -1,6 +1,8 @@
 # Frontend coverage register
 
-**Kept current through parts 5.0 to 5.5 and step 6.** Set up before part 5.0, on the owner's instruction of 29 December 2026 ([D-029](DECISIONS.md#d-029-concept-d-and-the-frontend-acceptance-contract)). It says where every backend feature and every API route goes in the website. The design is in the [addendum](FRONTEND_DESIGN_ADDENDUM.md), the task in [WP-7](phases/wp07-desk-frontend.md), and the requirements in [REQUIREMENTS](REQUIREMENTS.md).
+> **Historical implementation record.** It documents the work as it was planned and carried out at the dates given. For the released system see the [documentation index](README.md).
+
+**Scope.** This register maps every backend feature and API route to its place in the website, with the check that verified it. It was maintained through parts 5.0 to 5.5 and step 6, and set up before part 5.0 at the project owner's request of 29 December 2026 ([D-029](DECISIONS.md#d-029-concept-d-and-the-frontend-acceptance-contract)). The design is in the [addendum](FRONTEND_DESIGN_ADDENDUM.md), the task in [WP-7](phases/wp07-desk-frontend.md), and the requirements in [REQUIREMENTS](REQUIREMENTS.md).
 
 ## 1. Rules
 
@@ -15,7 +17,7 @@
 | User-facing | A person sees or uses it |
 | Research-only | Shown as research, never as a live feature |
 | Internal | Works behind the screens |
-| Disabled | Built and switched off. Needs the owner's yes |
+| Disabled | Built and switched off. Needs the project owner's approval |
 | Frozen | Merchant desk, kept as built (D-028) |
 | Deferred | Not built, not adopted or replaced |
 
@@ -26,11 +28,11 @@
 | Integrated | The approved screen uses it with the real API, with evidence |
 | Not needed | No screen is planned. The row says why |
 
-## 2. What the finished frontend must explain
+## 2. Required explanations in the frontend
 
 | # | Point | Where | Part | State |
 |---:|---|---|---|---|
-| 1 | The Track 02 problem and our solution | Entry | 5.1 | Done. Accepted by the owner on 29 December 2026 |
+| 1 | The Track 02 problem and the solution | Entry | 5.1 | Done. Accepted by the owner on 29 December 2026 |
 | 2 | The complete review workflow | Entry, Workspace, Debrief | 5.1 to 5.3 | Done on the demo: entry (5.1), review of a payment (5.2), debrief (5.3), all on the real demo API. The real historical run: passed (step 6) |
 | 3 | Dataset, features and model research | Research, methodology | 5.5 | Done: six steps with drawings, details and records (5.5) |
 | 4 | Historical investigations ranked by the model | Workspace, historical run | 5.1, 5.2 | Done (5.1, 5.2). The real historical run: passed (step 6) |
@@ -97,7 +99,7 @@ Source: the backend feature inventory made for the design work at `d56bbdf`. "Da
 | BF-48 | Demo review with the shared services | FA-28, T2b | Built | The 10 routes under `/demo/runs/{id}/…` for cases, next case, investigation, decision, reveal, outcome, missed cases and debrief | As the lab, with invented outcomes | Workspace and Debrief, the same components as the historical run | 5.2, 5.3 | User-facing | Integrated | 5.2 and 5.3: the same components as the historical run, `demo_entry.spec.ts` on the real demo API |
 | BF-49 | Finish and start again | FA-04, T2b | Built | `POST /demo/runs/{id}/complete`, `POST /demo/start-again` | Receipt, runs left | Workspace: finish. Debrief: start again | 5.2, 5.3 | User-facing | Integrated | 5.2: finish. 5.3: start again asks first and keeps the finished run, `demo_entry.spec.ts` on the real demo API |
 | BF-50 | Demo limits and clear refusals | FA-04, TB-1 to TB-4 | Built | All `/demo` routes: `code`, `Retry-After` | Full, too many starts, unavailable | Entry: full, too many starts, five runs, session ended, offline | 5.1 | User-facing | Integrated | 5.1: `start_page.spec.ts` for full, too many, five runs, ended, offline (prepared answers); refusal codes as before |
-| BF-51 | Policy Lab release | F10 | Built | `GET /evaluations/{id}` | Counts, intervals, amounts, limits | Policy Lab: closed "Full release" block, private set-up only | 5.4 | User-facing | Integrated | 5.4: in the closed block, read only when it is opened. Seen with the owner's real private file on this laptop. `policy_lab.spec.ts` with prepared answers |
+| BF-51 | Policy Lab release | F10 | Built | `GET /evaluations/{id}` | Counts, intervals, amounts, limits | Policy Lab: closed "Full release" block, private set-up only | 5.4 | User-facing | Integrated | 5.4: in the closed block, read only when it is opened. Seen with the real private release file on the project owner's machine. `policy_lab.spec.ts` with prepared answers |
 | BF-52 | Cost scenario on measured counts | F10 | Built | `POST /policies/simulate` | Estimate in dataset USD and its parts | Policy Lab: closed "Full release" block, private set-up only | 5.4 | User-facing | Integrated | 5.4: in the closed block, with its assumptions named. Unit tests and `policy_lab.spec.ts`; the block seen on the real private file |
 | BF-53 | Budget comparison from committed results | FA-27, T5 | Built, API only | `GET /policies/budget-comparison` | Reviewed, found, false positives, measures with intervals | Policy Lab: four capacities with intervals | 5.4 | User-facing | Integrated | 5.4: four capacities, three measures, intervals and a table. `demo_entry.spec.ts` on the real public API, in CI, where no private file exists |
 | BF-54 | Review economics from the user's assumptions | FA-19, S12, T5 | Built, API only | `POST /policies/review-economics` | A range and a sentence, labelled "Your assumptions" | Policy Lab: review economics | 5.4 | User-facing | Integrated | 5.4: each input and output explained, own fraud share, wrong numbers named. `demo_entry.spec.ts` on the real public API |
@@ -204,7 +206,7 @@ Source: the backend feature inventory made for the design work at `d56bbdf`. "Da
 
 **Totals:** 37 routes are called today (both next-case routes since 5.2, both debrief routes since 5.3, the budget comparison and review economics since 5.4). No other route is planned. `GET /replays/{id}/events` stays unused by the owner's decision. 17 merchant routes are frozen. The webhook route is server to server.
 
-## 5. Owner's refinements
+## 5. Design refinements
 
 | # | Refinement | Part | State |
 |---:|---|---|---|
@@ -219,18 +221,18 @@ Source: the backend feature inventory made for the design work at `d56bbdf`. "Da
 
 ## 6. Open items until the final release
 
-Made on 29 December 2026, before part 5.1, on the owner's instruction. It joins the 22 findings, the owner's refinements, the historical run, the open checks and the evidence work. **Rule:** an item leaves "Open" only with evidence. No item is dropped or moved without a reason in this table.
+Created on 29 December 2026, before part 5.1, at the project owner's request. It combines the 22 findings, the design refinements, the historical run, the open checks and the evidence work. **Rule:** an item leaves "Open" only with evidence. No item is dropped or moved without a reason in this table.
 
 ### 6.1 The 22 findings of the T1 audit
 
-Full text and acceptance: [findings tracker](research/2026-12-23-t1-frontend-audit.md#findings-tracker). "Seen" means seen in a real browser. The owner closes a finding after a look.
+Full text and acceptance: [findings tracker](research/2026-12-23-t1-frontend-audit.md#findings-tracker). "Seen" means seen in a real browser. The project owner closes a finding after review.
 
 | Finding | Screen | Part | State |
 |---|---|---|---|
 | B1 | Case on a phone | 5.2 | **Closed.** Seen (5.2): view and focus go to the case at 390 and 320 px. "Go to the decision" stays in reach |
 | B2 | Missed cases, length | 5.3 | **Open in one part.** 20 for each page, facts open on request (5.3). The page length asked for is not met: 4,145 px on desktop, 7,986 px at 390 px. Known limit |
 | B3 | Policy Lab details cut on a phone | 5.4 | **Closed.** Seen: no sideways scroll at 390 and 320 px, with the block open and closed (5.4) |
-| B4 | "Loading…" for ever on a completed run | 5.3 | **Closed.** Seen: no endless loading on a completed run, on the demo and with invented historical rows (5.3) |
+| B4 | Endless "Loading…" on a completed run | 5.3 | **Closed.** Seen: no endless loading on a completed run, on the demo and with invented historical rows (5.3) |
 | B5 | "Continue reviewing" on a completed run | 5.3 | **Closed.** Seen: a completed run leads to its debrief, on the entry, in the menu and in the queue (5.1, 5.3) |
 | B6 | Score badge stretched | 5.3 | **Closed.** Seen: the old badge is gone, the score is one line of text (5.3) |
 | B7 | Faint hashes: case, missed cases, Methodology | 5.2, 5.3, 5.4 | **Closed.** Case (5.2), missed cases (5.3), Policy Lab (5.4): full contrast, with a copy button on the first two and on the source file |
@@ -249,7 +251,7 @@ Full text and acceptance: [findings tracker](research/2026-12-23-t1-frontend-aud
 | P9 | Text under 12 px | Final recheck in 5.5 | **Closed.** No text under 11.5 px on any page (5.5) |
 | P10 | "Unnecessary reviews" | 5.4 | **Closed.** Seen: "false positives" for historical results, "unnecessary reviews" only in a review a person did (5.4) |
 
-### 6.2 Everything else that is still open
+### 6.2 Other open items
 
 | ID | Item | From | Part | Accepted when | State |
 |---|---|---|---|---|---|
@@ -263,7 +265,7 @@ Full text and acceptance: [findings tracker](research/2026-12-23-t1-frontend-aud
 | OI-08 | The historical run, rule 7 | Addendum 11 | 5.3 | Unfinished run and missed cases in pages of 20 | **Closed.** Seen on the owner's real prepared run in step 6 |
 | OI-09 | Where a historical score comes from: "scored offline by A0", version, "ranking score" | [Inference assessment](research/2026-12-29-historical-inference-feasibility.md), option a | 5.2 | Shown in the case, from saved provenance | **Closed.** Seen on the owner's real prepared run in step 6 |
 | OI-10 | Real historical journey on the new screens: open, play, decide, reveal, complete | 5.0 | Before 5.2 is accepted, again in step 6 | `decision_reveal.spec.ts` and `missed_cases.spec.ts` pass on the owner's databases | **Closed.** All six tests passed on the owner's data, with two restarts ([real run, step 6](results/journeys/2026-12-29-journeys.md)) |
-| OI-11 | Saved Test Mode events on the new screen | 5.0 | With OI-10 | The saved events show, with nothing sent | **Cannot be met as written.** No local database holds an event from Razorpay: the earlier receipts were in a database that kept nothing after its stop. The screen was checked with two locally signed events, its history and a note. Nothing was sent to Razorpay. New events need the owner's yes (step 7) |
+| OI-11 | Saved Test Mode events on the new screen | 5.0 | With OI-10 | The saved events show, with nothing sent | **Cannot be met as written.** No local database holds an event from Razorpay: the earlier receipts were in a temporary database whose data was lost when it stopped. The screen was checked with two locally signed events, its history and a note. Nothing was sent to Razorpay. New events need the project owner's approval (step 7) |
 | OI-12 | `capture_screens.mjs` on the new menu | 5.0 | With OI-10 | One full run | **Closed.** Full run on the real data at four sizes. The pictures stay private |
 | OI-13 | A hosted copy has no Policy Lab figures: `artifacts/p4_t6_policy_lab/release.json` is private | 5.0 | 5.4, before hosting | The owner chooses: publish approved totals, or keep the plain message | **Closed by the public route.** The page uses `GET /policies/budget-comparison`, made from a committed result (`docs/results/bridge-test/bridge_result.json`). CI runs it without the private file. The full release says it is private and is not needed. Nothing private was published |
 | OI-14 | A chosen action, and a half-written historical reason, are lost on leaving | 5.0 | 5.2 | Both are still there after coming back | **Closed.** Built (5.2), kept for this browser tab, accepted on 29 December 2026 |
@@ -271,19 +273,19 @@ Full text and acceptance: [findings tracker](research/2026-12-23-t1-frontend-aud
 | OI-16 | Engineering journey and evidence index, proof of work kept | D-029, WP-10 item 4b | Step 8 | Every phase links to its real files, commits and checks | **Closed.** [ENGINEERING_JOURNEY.md](ENGINEERING_JOURNEY.md), 30 December 2026. Missing evidence is named there |
 | OI-17 | Final check of all 91 features, 56 routes, 22 findings and this table | Owner | 5.5, then step 6 | Both journeys, with evidence for each row | **Done** in step 6: section 8. The owner accepted the result (D-030) |
 
-## 7. Effort
+## 7. Recorded implementation effort
 
-The owner's target is 20 to 25 more hours in all, and a new look at the plan near 30.
+The planning target was 20 to 25 further hours in all, with a plan review near 30. The hours are the working time of the AI coding assistant. The project owner's review time is not included.
 
 | Part | Hours | Note |
 |---|---|---|
-| 5.0 | 0.6 | 29 December 2026, 17:18 to 17:55 IST. Assistant work, with the approval records. The owner's review is not counted |
-| 5.1 | 0.5 | 29 December 2026, 18:01 to 18:32 IST. Assistant work, with the merges of 36 and 37, the open-items register and the inference assessment. Total so far: 1.1 |
-| 5.2 | 0.9 | 29 December 2026, 18:53 to 19:45 IST. Assistant work, with the merge of 38, the independent review and ten corrections. Total so far: 2.0 |
-| 5.3 | 0.4 | 29 December 2026, 19:54 to 20:17 IST. Assistant work, with the merge of 39 and the acceptance records. Total so far: 2.4 |
-| 5.4 | 0.2 | 29 December 2026, 20:17 to 20:27 IST. Assistant work. Total so far: 2.6 |
+| 5.0 | 0.6 | 29 December 2026, 17:18 to 17:55 IST. AI assistant work, with the approval records |
+| 5.1 | 0.5 | 29 December 2026, 18:01 to 18:32 IST. AI assistant work, with the merges of 36 and 37, the open-items register and the inference assessment. Total so far: 1.1 |
+| 5.2 | 0.9 | 29 December 2026, 18:53 to 19:45 IST. AI assistant work, with the merge of 38, the independent review and ten corrections. Total so far: 2.0 |
+| 5.3 | 0.4 | 29 December 2026, 19:54 to 20:17 IST. AI assistant work, with the merge of 39 and the acceptance records. Total so far: 2.4 |
+| 5.4 | 0.2 | 29 December 2026, 20:17 to 20:27 IST. AI assistant work. Total so far: 2.6 |
 | 5.5 | 0.2 | 29 December 2026, 20:24 to 20:37 IST, with the correction to 5.4. Assistant work. Total so far: 2.8 |
-| Step 6 | 1.0 | 29 December 2026, 20:40 to 21:31 IST, with waiting for test runs. Assistant work, with the independent review, its 16 corrections and both journeys. Total so far: 3.8 |
+| Step 6 | 1.0 | 29 December 2026, 20:40 to 21:31 IST, with waiting for test runs. AI assistant work, with the independent review, its 16 corrections and both journeys. Total so far: 3.8 |
 
 ## 8. Final check, 29 December 2026
 
@@ -301,4 +303,4 @@ Checked in step 6 against the built screens, the real demo API and the owner's r
 
 **Accepted by the owner on 30 December 2026** ([D-030](DECISIONS.md#d-030-frontend-accepted-scope-frozen-step-7-deferred)), after a visual walkthrough and subject to the documented limits.
 
-**Still open, as known limits:** OI-11 as written, because no saved Razorpay event is left and step 7 is deferred; and the page length of B2.
+**Known limitations that remain open:** OI-11 as written, because no saved Razorpay event is left and step 7 is deferred; and the page length of B2.

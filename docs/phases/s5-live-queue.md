@@ -1,6 +1,9 @@
 # Stage 5: live review queue, decisions and action eligibility (S8 queue and decisions)
 
-**Status:** parts 1 and 2 built at the owner's request of 26 December 2026, as stage 5 of the approved roadmap (D-018, D-024). The owner approved the four points in section 3 the same day, with the safeguards written there. **No money action, no Razorpay call and no screen** in this stage. Refunds are stage 7 (D-021).
+> **Historical implementation record.** It documents the work as it was planned and carried out at the dates given. For the released system see the [documentation index](../README.md).
+
+
+**Status:** parts 1 and 2 built at the project owner's request of 26 December 2026, as stage 5 of the approved roadmap (D-018, D-024). The owner approved the four points in section 4 the same day, with the safeguards written there. **No money action, no Razorpay call and no screen** in this stage. Refunds are stage 7 (D-021).
 **Authority:** D-016, D-018, D-021, D-024, the merchant data contract, the frozen behaviour rules (`behaviour-rules-v1`). **Covers:** FA-10, FA-11, FA-12, FA-13, FA-15; FA-25, FA-26, FA-30, FA-31 and FA-32 in part 3.
 
 ## 1. Part 1: the rules of the queue, as pure code
